@@ -1,0 +1,214 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { MessageSquare, X, Send, Sparkles, Bot, User, Loader2 } from 'lucide-react';
+import { GoogleGenAI } from "@google/genai";
+import { useTranslation } from 'react-i18next';
+import { cn } from '../lib/utils';
+
+let aiClient: GoogleGenAI | null = null;
+function getAI() {
+  if (!aiClient) {
+    aiClient = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
+  }
+  return aiClient;
+}
+
+interface Message {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export default function AIAssistant() {
+  const { t, i18n } = useTranslation();
+  const isRTL = i18n.language === 'ar';
+  
+  const [isOpen, setIsOpen] = useState(false);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Initialize/Update welcome message when language changes
+  useEffect(() => {
+    if (messages.length === 0 || (messages.length === 1 && messages[0].role === 'assistant')) {
+      setMessages([{ role: 'assistant', content: t('aiWelcome') }]);
+    }
+  }, [t, i18n.language]);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
+
+  const handleSendMessage = async () => {
+    if (!input.trim() || isLoading) return;
+
+    const userMessage = input.trim();
+    setInput('');
+    setMessages(prev => [...prev, { role: 'user', content: userMessage }]);
+    setIsLoading(true);
+
+    try {
+      const ai = getAI();
+      const response = await ai.models.generateContent({
+        model: "gemini-2.0-flash",
+        contents: [
+          ...messages.map(m => ({
+            role: m.role === 'user' ? 'user' : 'model',
+            parts: [{ text: m.content }]
+          })),
+          { role: 'user', parts: [{ text: userMessage }] }
+        ],
+        config: {
+          systemInstruction: `Vous êtes le "Guide Équestre Intelligent" du Centre Équestre de Safi (CES). 
+            Votre ton est professionnel, accueillant et passionné.
+            Vous aidez les utilisateurs avec :
+            - Des informations sur le club (cours tous niveaux, randonnées, pension).
+            - Des conseils techniques sur l'équitation.
+            - La gestion des chevaux et du matériel.
+            Si l'utilisateur pose une question sur les tarifs ou le planning, orientez-le vers les sections dédiées du site ou le panel membre s'il est connecté.
+            Répondez toujours dans la langue de l'utilisateur.`,
+        }
+      });
+
+      const aiText = response.text || t('aiNoResponse');
+      setMessages(prev => [...prev, { role: 'assistant', content: aiText }]);
+    } catch (error) {
+      console.error("AI Error:", error);
+      setMessages(prev => [...prev, { role: 'assistant', content: t('aiError') }]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <>
+      {/* Floating Toggle Button */}
+      <motion.button
+        whileHover={{ scale: 1.05 }}
+        whileTap={{ scale: 0.95 }}
+        onClick={() => setIsOpen(!isOpen)}
+        className="fixed bottom-8 right-8 z-[70] w-16 h-16 rounded-full bg-olive text-gold shadow-2xl flex items-center justify-center border border-white/20 overflow-hidden group"
+      >
+        <AnimatePresence mode="wait">
+          {isOpen ? (
+            <motion.div
+              key="close"
+              initial={{ rotate: -90, opacity: 0 }}
+              animate={{ rotate: 0, opacity: 1 }}
+              exit={{ rotate: 90, opacity: 0 }}
+            >
+              <X className="w-8 h-8" />
+            </motion.div>
+          ) : (
+            <motion.div
+              key="open"
+              initial={{ rotate: 90, opacity: 0 }}
+              animate={{ rotate: 0, opacity: 1 }}
+              exit={{ rotate: -90, opacity: 0 }}
+              className="relative"
+            >
+              <MessageSquare className="w-8 h-8" />
+              <motion.div 
+                animate={{ scale: [1, 1.2, 1] }} 
+                transition={{ repeat: Infinity, duration: 2 }}
+                className="absolute -top-1 -right-1 w-3 h-3 bg-gold rounded-full border-2 border-olive" 
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.button>
+
+      {/* Chat Window */}
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: 100, scale: 0.8 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 100, scale: 0.8 }}
+            dir={isRTL ? "rtl" : "ltr"}
+            className={cn(
+              "fixed bottom-28 z-[70] w-[400px] max-w-[90vw] h-[600px] max-h-[70vh] bg-white/95 backdrop-blur-2xl rounded-[40px] shadow-2xl shadow-olive/20 border border-olive/10 flex flex-col overflow-hidden",
+              isRTL ? "left-8" : "right-8"
+            )}
+          >
+            {/* Header */}
+            <div className="bg-olive p-8 flex items-center gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-gold/20 flex items-center justify-center">
+                <Sparkles className="w-6 h-6 text-gold" />
+              </div>
+              <div className="flex-1">
+                <h3 className="text-cream text-lg font-serif italic leading-none">{t('aiSystemName')}</h3>
+                <p className="text-[10px] text-cream/40 uppercase tracking-widest font-black mt-1">{t('aiSystemDesc')}</p>
+              </div>
+              {isLoading && (
+                <Loader2 className="w-5 h-5 text-gold animate-spin" />
+              )}
+            </div>
+
+            {/* Messages */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-4 scroll-smooth">
+              {messages.map((msg, i) => (
+                <motion.div
+                  initial={{ opacity: 0, x: msg.role === 'user' ? (isRTL ? -20 : 20) : (isRTL ? 20 : -20) }}
+                  animate={{ opacity: 1, x: 0 }}
+                  key={i}
+                  className={cn(
+                    "flex gap-3 max-w-[85%]",
+                    msg.role === 'user' ? (isRTL ? "mr-auto flex-row-reverse" : "ml-auto flex-row-reverse") : (isRTL ? "ml-auto" : "mr-auto")
+                  )}
+                >
+                  <div className={cn(
+                    "w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0",
+                    msg.role === 'user' ? "bg-gold/10 text-gold" : "bg-olive/10 text-olive"
+                  )}>
+                    {msg.role === 'user' ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
+                  </div>
+                  <div className={cn(
+                    "p-4 rounded-3xl text-sm leading-relaxed",
+                    msg.role === 'user' 
+                      ? (isRTL ? "bg-gold text-white rounded-tl-none text-right" : "bg-gold text-white rounded-tr-none text-left") 
+                      : (isRTL ? "bg-olive/5 text-olive rounded-tr-none border border-olive/5 text-right" : "bg-olive/5 text-olive rounded-tl-none border border-olive/5 text-left")
+                  )}>
+                    {msg.content}
+                  </div>
+                </motion.div>
+              ))}
+              <div ref={messagesEndRef} />
+            </div>
+
+            {/* Footer / Input */}
+            <div className="p-6 border-t border-olive/5 bg-cream/50">
+              <div className="relative flex items-center">
+                <input
+                  type="text"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyPress={(e) => e.key === 'ENTER' && handleSendMessage()}
+                  placeholder={t('aiPlaceholder')}
+                  className={cn(
+                    "w-full bg-white rounded-2xl py-4 text-sm text-olive placeholder:text-olive/30 border-none shadow-inner",
+                    isRTL ? "pr-6 pl-14" : "pl-6 pr-14"
+                  )}
+                />
+                <button
+                  onClick={handleSendMessage}
+                  disabled={isLoading || !input.trim()}
+                  className={cn(
+                    "absolute w-10 h-10 rounded-xl bg-gold text-white flex items-center justify-center hover:bg-olive transition-colors disabled:opacity-50",
+                    isRTL ? "left-2" : "right-2"
+                  )}
+                >
+                  <Send className={cn("w-5 h-5", isRTL && "scale-x-[-1]")} />
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}

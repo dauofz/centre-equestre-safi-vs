@@ -1,0 +1,20 @@
+import {StrictMode} from 'react';
+import {createRoot} from 'react-dom/client';
+import App from './App';
+import './index.css';
+import './lib/i18n';
+import {AuthProvider} from './context/AuthContext';
+import {DataProvider} from './context/DataContext';
+import {NotificationProvider} from './context/NotificationContext';
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <AuthProvider>
+      <DataProvider>
+        <NotificationProvider>
+          <App />
+        </NotificationProvider>
+      </DataProvider>
+    </AuthProvider>
+  </StrictMode>,
+);

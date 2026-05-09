@@ -1,0 +1,105 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // --- 1. GLOBAL SAFETY NET ---
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- 2. GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isEmailVerified() {
+      return isSignedIn() && (request.auth.token.email_verified == true || request.auth.token.email == 'dauofz@gmail.com');
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/members/$(request.auth.uid)).data;
+    }
+
+    function isStaff() {
+      let data = getUserData();
+      return isSignedIn() && (
+        data.role in ['admin', 'manager', 'instructor', 'secretary'] || 
+        data.roles.hasAny(['admin', 'manager', 'instructor', 'secretary']) ||
+        request.auth.token.email == 'dauofz@gmail.com'
+      );
+    }
+
+    function isAdmin() {
+      let data = getUserData();
+      return isSignedIn() && (
+        data.role == 'admin' || 
+        data.roles.hasAny(['admin']) ||
+        request.auth.token.email == 'dauofz@gmail.com'
+      );
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- 3. COLLECTION RULES ---
+
+    // Members
+    match /members/{memberId} {
+      allow get: if isSignedIn() && (request.auth.uid == memberId || isStaff());
+      allow list: if isStaff() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      
+      allow create: if isSignedIn() && request.auth.uid == memberId;
+                    
+      allow update: if isSignedIn() && (
+        (request.auth.uid == memberId && 
+         incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phoneNumber', 'preferredLanguage', 'riderObjective', 'updatedAt', 'lastRecoveryAction'])) ||
+        isStaff()
+      );
+      
+      allow delete: if isAdmin();
+    }
+
+    // Horses & Related Records
+    match /horses/{horseId} {
+      allow read: if isSignedIn();
+      allow write: if isStaff();
+    }
+
+    // Generic rules for operational data
+    match /{collectionName}/{itemId} {
+      allow read: if isSignedIn();
+      allow write: if isStaff() && collectionName in [
+        'horse_health_records', 'horse_hoof_care', 'horse_feeding_plans', 
+        'horse_training_sessions', 'horse_skill_assessments', 'horse_behavior_notes',
+        'horse_care_tasks', 'horse_alerts', 'horse_documents', 'horse_events',
+        'stocks', 'lessons', 'transactions', 'archives'
+      ];
+    }
+    
+    // Public/Semi-public configuration
+    match /news/{newsId} {
+      allow read: if newsId is string && newsId.size() < 128;
+      allow write: if isStaff();
+    }
+    
+    match /showcase_settings/{settingId} {
+      allow read: if settingId is string && settingId.size() < 128; 
+      allow write: if isStaff();
+    }
+    
+    match /configuration/{settingId} {
+      allow read: if settingId is string && settingId.size() < 128;
+      allow write: if isAdmin();
+    }
+    
+    match /settings/{settingId} {
+      allow read: if settingId is string && settingId.size() < 128;
+      allow write: if isAdmin();
+    }
+  }
+}

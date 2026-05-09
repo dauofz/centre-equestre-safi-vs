@@ -1,0 +1,129 @@
+{
+  "entities": {
+    "Member": {
+      "title": "Member",
+      "description": "App users and club members",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "manager", "instructor", "secretary", "rider"] },
+        "roles": { "type": "array", "items": { "type": "string" } },
+        "status": { "type": "string", "enum": ["pending", "active", "suspended", "inactive"] },
+        "phoneNumber": { "type": "string" },
+        "galop": { "type": "number" },
+        "preferredLanguage": { "type": "string" }
+      },
+      "required": ["uid", "displayName", "email"]
+    },
+    "Horse": {
+      "title": "Horse",
+      "description": "Horses managed by the center",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "breed": { "type": "string" },
+        "status": { "type": "string", "enum": ["Active", "Resting", "Injured", "Retired"] },
+        "level": { "type": "string" }
+      },
+      "required": ["id", "name", "breed", "status", "level"]
+    },
+    "Lesson": {
+      "title": "Lesson",
+      "description": "Equestrian lessons and activities",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "lessonType": { "type": "string", "enum": ["Dressage", "Jumping", "Cross", "Walk", "Theory"] }
+      }
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Financial documents (invoices, payments, expenses)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "status": { "type": "string" },
+        "type": { "type": "string" },
+        "totalTTC": { "type": "number" }
+      }
+    }
+  },
+  "firestore": {
+    "members": {
+      "schema": "Member",
+      "description": "Collection of club members"
+    },
+    "horses": {
+      "schema": "Horse",
+      "description": "Collection of horses"
+    },
+    "lessons": {
+      "schema": "Lesson",
+      "description": "Scheduled lessons"
+    },
+    "transactions": {
+      "schema": "Transaction",
+      "description": "Financial records"
+    },
+    "configuration": {
+      "schema": "ClubSettings",
+      "description": "Global club settings"
+    },
+    "settings": {
+      "schema": "any",
+      "description": "App settings like languages"
+    },
+    "showcase_settings": {
+      "schema": "VitrineConfig",
+      "description": "Vitrine content"
+    },
+    "news": {
+      "schema": "any",
+      "description": "Public news"
+    },
+    "horse_health_records": {
+      "schema": "HorseHealthRecord",
+      "description": "Medical history for horses"
+    },
+    "horse_hoof_care": {
+      "schema": "HorseHoofCare",
+      "description": "Ferrier and hoof maintenance records"
+    },
+    "horse_feeding_plans": {
+      "schema": "HorseFeedingPlan",
+      "description": "Daily food rations and supplements"
+    },
+    "horse_training_sessions": {
+      "schema": "HorseTrainingSession",
+      "description": "Exercise and training logs"
+    },
+    "horse_skill_assessments": {
+      "schema": "HorseSkillAssessment",
+      "description": "Skill level tracking for dressage, jumping, etc."
+    },
+    "horse_behavior_notes": {
+      "schema": "HorseBehaviorNote",
+      "description": "Observations on horse temperament and behavior"
+    },
+    "horse_care_tasks": {
+      "schema": "HorseCareTask",
+      "description": "Daily maintenance tasks for specific horses"
+    },
+    "horse_alerts": {
+      "schema": "HorseAlert",
+      "description": "System-generated or manual alerts for horses"
+    },
+    "horse_documents": {
+      "schema": "HorseDocument",
+      "description": "Identity papers, contracts, and other horse docs"
+    },
+    "horse_events": {
+      "schema": "HorseEvent",
+      "description": "General audit log of all horse activities"
+    }
+  }
+}
