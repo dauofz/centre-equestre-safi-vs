@@ -96,23 +96,39 @@ export const Navbar: React.FC<NavbarProps> = ({ onLoginClick, showNav, setShowNa
       <header className={cn(
         "fixed left-0 right-0 z-[100] transition-all duration-700 pointer-events-none",
         "top-0",
+<<<<<<< HEAD
         (showNav && (isScrolled || !isHome))
+=======
+        (showNav && (isScrolled || activeTab !== 'home'))
+>>>>>>> f8b234e26f3b17821c42fff1f15a68ce7993c93f
           ? "translate-y-0 opacity-100" 
           : "-translate-y-full opacity-0"
       )}>
         <div className={cn(
           "mx-auto transition-all duration-700 w-full px-4 md:px-6",
+<<<<<<< HEAD
           isHome ? "max-w-7xl" : "max-w-full"
+=======
+          activeTab === 'home' ? "max-w-7xl" : "max-w-full"
+>>>>>>> f8b234e26f3b17821c42fff1f15a68ce7993c93f
         )}>
           <div className={cn(
             "flex items-center justify-between px-8 py-4 transition-all duration-700 pointer-events-auto",
             "w-full mx-auto",
+<<<<<<< HEAD
             (isScrolled || !isHome)
+=======
+            (isScrolled || activeTab !== 'home')
+>>>>>>> f8b234e26f3b17821c42fff1f15a68ce7993c93f
               ? "glass-blur shadow-2xl shadow-olive/10 border-olive/5 rounded-full" 
               : "bg-transparent border-transparent"
           )}>
               <div className="flex-1 flex items-center justify-start min-w-[200px]">
+<<<<<<< HEAD
                 <Link to="/" className="flex items-center gap-4 cursor-pointer" onClick={() => isHome && window.scrollTo({ top: 0, behavior: 'smooth' })}>
+=======
+                <div className="flex items-center gap-4 cursor-pointer" onClick={() => setActiveTab('home')}>
+>>>>>>> f8b234e26f3b17821c42fff1f15a68ce7993c93f
               <div className={cn(
                 "w-10 h-10 bg-olive rounded-xl flex items-center justify-center text-cream shadow-inner transition-transform hover:rotate-6 overflow-hidden",
                 vitrineConfig?.logoUrl && "bg-transparent shadow-none"
@@ -131,7 +147,11 @@ export const Navbar: React.FC<NavbarProps> = ({ onLoginClick, showNav, setShowNa
                   {vitrineConfig?.heroTitle || t('appName')}
                 </h1>
               </div>
+<<<<<<< HEAD
             </Link>
+=======
+            </div>
+>>>>>>> f8b234e26f3b17821c42fff1f15a68ce7993c93f
           </div>
 
             <nav className="hidden lg:flex items-center gap-12 flex-none">
