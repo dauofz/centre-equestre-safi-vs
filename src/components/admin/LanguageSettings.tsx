@@ -27,7 +27,7 @@ const DEFAULT_CONFIG: LanguageConfig = {
 };
 
 import { seedHorses } from '../../seeders/horseSeeder';
-import { runFullSeeder as seedApp } from '../../seeders/fullSeeder';
+import { runFullSeeder } from '../../seeders/fullSeeder';
 import { useNotifications } from '../../context/NotificationContext';
 import { Database, Zap, RefreshCcw } from 'lucide-react';
 
@@ -56,14 +56,27 @@ export const LanguageSettings: React.FC = () => {
 
   const handleFullSeed = async () => {
     showConfirm({
-      title: 'Simulation Complète',
-      message: 'Attention : Cela va injecter des membres, chevaux, transactions et cours de test. Continuer ?',
+      title: 'Réinitialisation des données',
+      message: 'Souhaitez-vous supprimer TOUTES les données existantes avant de générer le nouveau jeu de données réaliste ?',
+      confirmLabel: 'Oui, tout effacer',
+      cancelLabel: 'Non, ajouter seulement',
       type: 'warning',
       onConfirm: async () => {
         setIsSeeding(true);
         try {
-          await seedApp();
-          showNotification({ message: 'Simulation terminée avec succès' });
+          await runFullSeeder(true);
+          showNotification({ message: 'Base de données nettoyée et simulée avec succès', type: 'success' });
+        } catch (err: any) {
+          showNotification({ message: `Erreur: ${err.message}`, type: 'error' });
+        } finally {
+          setIsSeeding(false);
+        }
+      },
+      onCancel: async () => {
+        setIsSeeding(true);
+        try {
+          await runFullSeeder(false);
+          showNotification({ message: 'Données ajoutées avec succès', type: 'success' });
         } catch (err: any) {
           showNotification({ message: `Erreur: ${err.message}`, type: 'error' });
         } finally {
@@ -270,7 +283,11 @@ export const LanguageSettings: React.FC = () => {
               disabled={isSeeding}
               className="w-full text-[10px] uppercase font-black"
             >
-              {isSeeding ? 'Opération...' : 'Synchroniser les chevaux'}
+              {isSeeding ? (
+                <span className="flex items-center gap-2">
+                  <Loader2 className="w-3 h-3 animate-spin" /> Opération...
+                </span>
+              ) : 'Synchroniser les chevaux'}
             </Button>
           </div>
 
@@ -287,7 +304,11 @@ export const LanguageSettings: React.FC = () => {
               disabled={isSeeding}
               className="w-full text-[10px] uppercase font-black bg-gold hover:bg-gold/90 shadow-lg shadow-gold/20"
             >
-              {isSeeding ? 'Simulation...' : 'Lancer la simulation complète'}
+              {isSeeding ? (
+                <span className="flex items-center gap-2">
+                  <Loader2 className="w-3 h-3 animate-spin" /> Simulation...
+                </span>
+              ) : 'Lancer la simulation complète'}
             </Button>
           </div>
         </div>

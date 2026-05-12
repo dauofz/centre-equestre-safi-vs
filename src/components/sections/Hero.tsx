@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, useScroll, useTransform } from 'motion/react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '../ui/Button';
 import { VideoPlayer } from '../ui/VideoPlayer';
 import { getTranslatedConfig } from '../../lib/utils';
@@ -8,15 +9,15 @@ import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
 
 interface HeroProps {
-  setActiveTab: (tab: string) => void;
   setIsLoginModalOpen: (open: boolean) => void;
 }
 
-export const Hero: React.FC<HeroProps> = ({ setActiveTab, setIsLoginModalOpen }) => {
+export const Hero: React.FC<HeroProps> = ({ setIsLoginModalOpen }) => {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const { vitrineConfig } = useData();
   const { scrollY } = useScroll();
+  const navigate = useNavigate();
 
   const heroOpacity = useTransform(scrollY, [0, 400], [1, 0]);
   const heroScale = useTransform(scrollY, [0, 800], [1, 1.2]);
@@ -110,7 +111,7 @@ export const Hero: React.FC<HeroProps> = ({ setActiveTab, setIsLoginModalOpen })
                 <Button 
                   onClick={() => {
                     if (user) {
-                      setActiveTab('schedule');
+                      navigate('/schedule');
                     } else {
                       setIsLoginModalOpen(true);
                     }

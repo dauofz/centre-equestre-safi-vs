@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { motion } from 'motion/react';
+import { motion, AnimatePresence } from 'motion/react';
 import { 
   TrendingUp, 
   Users, 
@@ -12,606 +12,671 @@ import {
   Download, 
   Bell, 
   CheckCircle2, 
-  Plus, 
   Activity, 
   FileText, 
-  Share2, 
   ShieldAlert, 
-  TrendingDown,
   ArrowUpRight,
   ArrowDownRight,
   Search,
-  Trophy,
-  ShieldCheck,
   Database,
   Upload,
   Mail,
-  MessageCircle
+  MessageCircle,
+  ArrowRightCircle,
+  Stethoscope,
+  Edit,
+  LayoutDashboard,
+  Filter,
+  BarChart3,
+  Clock,
+  Trophy as HorseIcon,
+  Loader2,
+  GripVertical
 } from 'lucide-react';
 import { 
-  AreaChart, 
-  Area, 
   XAxis, 
   YAxis, 
   CartesianGrid, 
   Tooltip, 
   ResponsiveContainer,
-  BarChart,
-  Bar
+  Bar,
+  ComposedChart,
+  Line,
+  Legend,
+  Area
 } from 'recharts';
+import {
+  DndContext, 
+  closestCenter,
+  closestCorners,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  rectSortingStrategy,
+  useSortable,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { restrictToWindowEdges } from '@dnd-kit/modifiers';
+
 import { Button } from '../ui/Button';
+import { ModuleControls } from '../ui/ModuleControls';
 import { cn, exportToCSV } from '../../lib/utils';
 import { useResponsive } from '../../hooks/useResponsive';
 import { runFullSeeder } from '../../seeders/fullSeeder';
+import { useNotifications } from '../../context/NotificationContext';
 
-// --- Sub-Components ---
-interface StatCardProps {
-  title: string;
-  value: string | number;
-  change: string;
-  icon: any;
-  trend: 'up' | 'down';
-}
+import { useAuth } from '../../context/AuthContext';
 
-const StatCard: React.FC<StatCardProps> = ({ title, value, change, icon: Icon, trend }) => (
-  <motion.div 
-    whileHover={{ y: -5 }}
-    className="bg-white/40 backdrop-blur-xl border border-white/20 p-6 rounded-[32px] shadow-sm flex flex-col gap-4 relative overflow-hidden group"
-  >
+// --- Sortable Components ---
+
+const SortableKPI: React.FC<{ kpi: any }> = ({ kpi }) => {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging
+  } = useSortable({ id: kpi.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    zIndex: isDragging ? 50 : 'auto',
+    opacity: isDragging ? 0.3 : 1,
+  };
+
+  return (
+    <div ref={setNodeRef} style={style} {...attributes} {...listeners} className="relative group cursor-grab active:cursor-grabbing">
+      <div className="absolute top-4 right-4 p-2 opacity-0 group-hover:opacity-100 transition-opacity text-stone-300 hover:text-olive z-10">
+        <GripVertical className="w-4 h-4" />
+      </div>
+      <KPICard kpi={kpi} />
+    </div>
+  );
+};
+
+const SortableAlert: React.FC<{ alert: any, onEdit: any, members: any[] }> = ({ alert, onEdit, members }) => {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging
+  } = useSortable({ id: alert.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    zIndex: isDragging ? 50 : 'auto',
+    opacity: isDragging ? 0.3 : 1,
+  };
+
+  return (
+    <div ref={setNodeRef} style={style} {...attributes} {...listeners} className="relative group cursor-grab active:cursor-grabbing">
+      <div className="absolute top-4 right-4 p-2 opacity-0 group-hover:opacity-100 transition-opacity text-stone-300 hover:text-olive z-10">
+        <GripVertical className="w-4 h-4" />
+      </div>
+      <AlertItem alert={alert} onEdit={onEdit} members={members} />
+    </div>
+  );
+};
+
+// --- UI Components ---
+
+const KPICard: React.FC<{ kpi: any }> = ({ kpi }) => (
+  <div className="bg-white border border-stone-100 p-8 rounded-[32px] shadow-sm hover:shadow-md transition-all group flex flex-col gap-5 h-full">
     <div className="flex justify-between items-start">
-      <div className="w-12 h-12 rounded-2xl bg-olive/10 flex items-center justify-center text-olive group-hover:bg-olive group-hover:text-cream transition-all duration-500">
-        <Icon className="w-6 h-6" />
+      <div className="w-14 h-14 rounded-2xl bg-stone-50 flex items-center justify-center text-stone-400 group-hover:bg-olive group-hover:text-cream transition-all duration-500">
+        <kpi.icon className="w-7 h-7" />
       </div>
       <div className={cn(
-        "px-2 py-1 rounded-full text-[10px] font-black tracking-wider flex items-center gap-1",
-        trend === 'up' ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"
+        "px-3 py-1 rounded-full text-[10px] font-black tracking-wider flex items-center gap-1.5",
+        kpi.trend === 'up' ? "bg-emerald-50 text-emerald-600" : "bg-rose-50 text-rose-600"
       )}>
-        {trend === 'up' ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
-        {change}
+        {kpi.trend === 'up' ? <ArrowUpRight className="w-3.5 h-3.5" /> : <ArrowDownRight className="w-3.5 h-3.5" />}
+        {kpi.change}
       </div>
     </div>
     <div>
-      <p className="text-olive/60 text-[clamp(0.6rem,1.2vw,0.75rem)] uppercase tracking-[0.2em] font-bold mb-1">{title}</p>
-      <h3 className="text-[clamp(1.5rem,4vw,2.25rem)] font-serif italic text-olive">{value}</h3>
+      <p className="text-stone-400 text-[10px] uppercase font-black tracking-[0.2em] mb-1">{kpi.title}</p>
+      <h3 className="text-3xl font-serif italic text-olive">{kpi.value}</h3>
     </div>
-    <div className="absolute -bottom-4 -right-4 w-24 h-24 bg-olive/5 rounded-full blur-2xl group-hover:bg-gold/10 transition-colors opacity-0 group-hover:opacity-100" />
-  </motion.div>
+  </div>
 );
 
-interface DashboardModuleProps {
-  roleKPIs: any[];
-  revenueData: any[];
-  criticalAlerts: any[];
-  filteredMembers: any[];
-  searchMember: string;
-  setSearchMember: (v: string) => void;
-  onEditMember: (m: any) => void;
-  onImportMembers?: (file: File) => void;
-  onNavigate?: (moduleId: string) => void;
-  onFullExport?: () => void;
-  onFullImport?: (file: File) => void;
-  onSeedSuccess?: () => void;
-  onSeedError?: (err: string) => void;
-  onRecoveryAction?: (memberId: string, method: 'whatsapp' | 'email') => Promise<boolean>;
-}
+const AlertItem: React.FC<{ alert: any, onEdit: any, members: any[] }> = ({ alert, onEdit, members }) => (
+  <div className={cn("flex flex-col p-8 rounded-[32px] bg-white border transition-all hover:shadow-xl group min-h-[200px] h-full", alert.severity === 'critical' ? "border-rose-100 bg-rose-50/5" : "border-stone-100")}>
+    <div className="flex justify-between items-center mb-6">
+       <span className="text-[9px] uppercase font-black tracking-[0.2em] text-stone-400 flex items-center gap-2">
+          <Clock className="w-3.5 h-3.5" /> {alert.date}
+       </span>
+       {alert.severity === 'critical' && <span className="px-2.5 py-1 rounded-full bg-rose-600 text-white text-[7px] font-black uppercase">Urgent</span>}
+    </div>
+    <div className="flex-1 space-y-2 mb-8">
+       <div className="flex justify-between items-start gap-4">
+          <h6 className="text-sm font-bold text-olive line-clamp-2">{alert.label.split(' - ')[0]}</h6>
+          {alert.amount && <span className="text-sm font-black text-rose-600 whitespace-nowrap">{alert.amount.toLocaleString()} DH</span>}
+       </div>
+       <p className="text-xs text-stone-400 leading-relaxed italic">{alert.label.split(' - ')[1] || alert.label}</p>
+    </div>
+    <div className="flex items-center gap-2 pt-6 border-t border-stone-50 mt-auto">
+       <button onClick={(e) => { e.stopPropagation(); window.open(`https://wa.me/${alert.memberPhone?.replace(/\+/g, '')}`, '_blank'); }} className="flex-1 py-3.5 rounded-2xl bg-emerald-600 text-white text-[9px] font-black uppercase tracking-widest hover:bg-emerald-700 transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20">
+          <MessageCircle className="w-4 h-4" /> WhatsApp
+       </button>
+       <button onClick={(e) => { e.stopPropagation(); if (alert.memberEmail) window.location.href=`mailto:${alert.memberEmail}`; }} className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white transition-all flex items-center justify-center border border-blue-100" title="Email"><Mail className="w-4 h-4" /></button>
+       <button onClick={(e) => { e.stopPropagation(); const m = members.find((member: any) => member.uid === alert.memberId); if(m) onEdit(m); }} className="w-12 h-12 rounded-2xl bg-stone-50 text-stone-400 hover:bg-gold hover:text-white transition-all flex items-center justify-center border border-stone-100" title="Éditer"><Edit className="w-4 h-4" /></button>
+    </div>
+  </div>
+);
 
-export const DashboardModule: React.FC<DashboardModuleProps> = ({
-  roleKPIs,
-  revenueData,
-  criticalAlerts,
-  filteredMembers,
-  searchMember,
-  setSearchMember,
-  onEditMember,
-  onImportMembers,
-  onNavigate,
-  onFullExport,
-  onFullImport,
-  onSeedSuccess,
-  onSeedError,
-  onRecoveryAction
+const SectionLayout: React.FC<{ title: string, subtitle?: string, icon: any, children: React.ReactNode, sideContent?: React.ReactNode }> = ({ title, subtitle, icon: Icon, children, sideContent }) => (
+  <div className="bg-white border border-stone-100 rounded-[48px] overflow-hidden shadow-sm flex flex-col xl:flex-row min-h-[400px]">
+    <div className="flex-1 p-8 md:p-12 flex flex-col gap-10 overflow-hidden">
+      <div className="flex items-center gap-4">
+        <div className="w-12 h-12 rounded-2xl bg-stone-50 flex items-center justify-center text-stone-400">
+          <Icon className="w-6 h-6" />
+        </div>
+        <div>
+          <h4 className="text-3xl font-serif italic text-olive">{title}</h4>
+          {subtitle && <p className="text-[10px] uppercase font-black tracking-widest text-stone-300 mt-1">{subtitle}</p>}
+        </div>
+      </div>
+      <div className="flex-1 overflow-hidden">
+        {children}
+      </div>
+    </div>
+    {sideContent && (
+      <div className="xl:w-[350px] bg-stone-50 border-l border-stone-100 p-8 md:p-12 flex flex-col gap-8 shadow-inner">
+        {sideContent}
+      </div>
+    )}
+  </div>
+);
+
+export const DashboardModule: React.FC<any> = ({
+  roleKPIs, revenueData, criticalAlerts, filteredMembers, searchMember, setSearchMember,
+  onEditMember, onNavigate, onFullExport, onFullImport, onSeedSuccess, onRecoveryAction,
+  alertCols, setAlertCols, shouldWipeOnSeed, setShouldWipeOnSeed,
+  kpiOrder, setKpiOrder, alertOrder, setAlertOrder
 }) => {
   const { t } = useTranslation();
-  const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const { member } = useAuth();
+  const { showConfirm, showNotification, showAlert } = useNotifications();
   const fullImportRef = React.useRef<HTMLInputElement>(null);
-  const { isMobile } = useResponsive();
   const [isSeeding, setIsSeeding] = React.useState(false);
-  const [chartType, setChartType] = React.useState<'area' | 'bar'>('area');
+  const [analyticsView, setAnalyticsView] = React.useState<'finance' | 'activity' | 'riders' | 'horses' | 'stocks' | 'exploitation'>('finance');
+  const [alertFilter, setAlertFilter] = React.useState<'all' | 'horses' | 'finance' | 'stock'>('all');
+  const [kpiCols, setKpiCols] = React.useState(4);
 
-  const handleWhatsApp = (phone: string, label: string) => {
-    const msg = encodeURIComponent(`Bonjour, nous vous contactons concernant un impayé : ${label}. Merci de régulariser au plus vite.`);
-    window.open(`https://wa.me/${phone?.replace(/\+/g, '')}?text=${msg}`, '_blank');
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+
+  // --- Ordered Data ---
+  const orderedKPIs = React.useMemo(() => {
+    if (!kpiOrder || kpiOrder.length === 0) return roleKPIs;
+    const sorted = [...roleKPIs].sort((a, b) => {
+      const idxA = kpiOrder.indexOf(a.id);
+      const idxB = kpiOrder.indexOf(b.id);
+      if (idxA === -1 && idxB === -1) return 0;
+      if (idxA === -1) return 1;
+      if (idxB === -1) return -1;
+      return idxA - idxB;
+    });
+    return sorted;
+  }, [roleKPIs, kpiOrder]);
+
+  const filteredAlerts = React.useMemo(() => {
+    const base = alertFilter === 'all' ? criticalAlerts : criticalAlerts.filter((a: any) => a.category === alertFilter);
+    const sortedBase = [...base].sort((a: any, b: any) => a.priority - b.priority);
+    
+    if (!alertOrder || alertOrder.length === 0) return sortedBase;
+    
+    return sortedBase.sort((a, b) => {
+      const idxA = alertOrder.indexOf(a.id);
+      const idxB = alertOrder.indexOf(b.id);
+      if (idxA === -1 && idxB === -1) return 0;
+      if (idxA === -1) return 1;
+      if (idxB === -1) return -1;
+      return idxA - idxB;
+    });
+  }, [criticalAlerts, alertFilter, alertOrder]);
+
+  const activeMembersCount = React.useMemo(() => filteredMembers.filter((m: any) => m.status === 'active').length, [filteredMembers]);
+  const pendingMembersCount = React.useMemo(() => filteredMembers.filter((m: any) => m.status === 'pending').length, [filteredMembers]);
+
+  const handleDragEndKPI = (event: any) => {
+    const { active, over } = event;
+    if (active.id !== over?.id) {
+      const oldIndex = orderedKPIs.findIndex((item: any) => item.id === active.id);
+      const newIndex = orderedKPIs.findIndex((item: any) => item.id === over.id);
+      const newOrder = arrayMove(orderedKPIs.map((k: any) => k.id), oldIndex, newIndex);
+      setKpiOrder(newOrder);
+    }
   };
 
-  const handleEmail = (email: string, label: string) => {
-    const subject = encodeURIComponent("Rappel de paiement - Centre Équestre");
-    const body = encodeURIComponent(`Bonjour, \n\nCeci est un rappel concernant l'impayé suivant : ${label}.\n\nMerci de nous contacter pour régulariser votre situation.\n\nCordialement,\nL'équipe du Centre.`);
-    window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
+  const handleDragEndAlert = (event: any) => {
+    const { active, over } = event;
+    if (active.id !== over?.id) {
+      const oldIndex = filteredAlerts.findIndex((item: any) => item.id === active.id);
+      const newIndex = filteredAlerts.findIndex((item: any) => item.id === over.id);
+      const newOrder = arrayMove(filteredAlerts.map((a: any) => a.id), oldIndex, newIndex);
+      setAlertOrder(newOrder);
+    }
   };
 
   const handleSeed = async () => {
-    setIsSeeding(true);
-    try {
-      await runFullSeeder();
-      if (onSeedSuccess) {
-        onSeedSuccess();
+    const msg = shouldWipeOnSeed 
+      ? "Attention : Cela va générer des données massives. Les données existantes seront TOTALEMENT SUPPRIMÉES. Continuer ?"
+      : "Cela va générer des données additionnelles. Les données existantes seront CONSERVÉES. Continuer ?";
+    
+    showConfirm({
+      title: 'Simulation de données',
+      message: msg,
+      onConfirm: async () => {
+        setIsSeeding(true);
+        try {
+          await runFullSeeder(shouldWipeOnSeed, member?.roles || []);
+          onSeedSuccess?.();
+          showNotification({ message: 'Données simulées avec succès', type: 'success' });
+        } catch (e: any) {
+          showAlert({ title: 'Erreur de simulation', message: e.message || 'Échec de la simulation', type: 'error' });
+        } finally {
+          setIsSeeding(false);
+        }
       }
-    } catch (e: any) {
-      console.error(e);
-      if (onSeedError) {
-        onSeedError(e.message || 'Error');
-      }
-    } finally {
-      setIsSeeding(false);
-    }
+    });
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file && onImportMembers) {
-      onImportMembers(file);
-    }
-  };
-
-  const handleFullImportChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file && onFullImport) {
-      onFullImport(file);
+  const renderAnalyticsChart = () => {
+    switch (analyticsView) {
+      case 'finance':
+        return (
+          <>
+            <Bar name="Recettes" dataKey="revenue" fill="#1B3022" radius={[4, 4, 0, 0]} barSize={24} />
+            <Bar name="Dépenses" dataKey="expenses" fill="#C5A059" radius={[4, 4, 0, 0]} barSize={24} opacity={0.6} />
+            <Line name="Solde net" type="monotone" dataKey="net" stroke="#8B9D67" strokeWidth={4} dot={{ r: 6, fill: '#8B9D67', strokeWidth: 3, stroke: '#FFF' }} />
+          </>
+        );
+      case 'activity':
+        return (
+          <>
+            <Area name="Séances planifiées" type="monotone" dataKey="planned" fill="#1B3022" fillOpacity={0.1} stroke="#1B3022" strokeWidth={3} />
+            <Bar name="Réalisées" dataKey="realized" fill="#C5A059" radius={[4, 4, 0, 0]} barSize={20} />
+          </>
+        );
+      case 'riders':
+        return (
+          <>
+            <Bar name="Inscriptions" dataKey="inscriptions" fill="#1B3022" radius={[4, 4, 0, 0]} barSize={24} />
+            <Line name="Absences" type="step" dataKey="absences" stroke="#f43f5e" strokeWidth={3} dot={{ r: 4, fill: '#f43f5e' }} />
+          </>
+        );
+      case 'horses':
+        return (
+          <>
+            <Bar name="Indisponibles" dataKey="unavailable" fill="#f43f5e" radius={[4, 4, 0, 0]} barSize={20} />
+            <Bar name="En repos" dataKey="resting" fill="#C5A059" radius={[4, 4, 0, 0]} barSize={20} />
+            <Line name="Alertes santé" type="monotone" dataKey="healthAlerts" stroke="#1B3022" strokeWidth={3} />
+          </>
+        );
+      case 'stocks':
+        return (
+          <>
+            <Bar name="Entrées" dataKey="stockEntries" fill="#1B3022" radius={[4, 4, 0, 0]} barSize={20} />
+            <Bar name="Sorties" dataKey="stockExits" fill="#C5A059" radius={[4, 4, 0, 0]} barSize={20} />
+            <Line name="Stock critique" type="monotone" dataKey="criticalStock" stroke="#f43f5e" strokeWidth={3} />
+          </>
+        );
+      case 'exploitation':
+        return (
+          <>
+            <Area name="Taux d'occupation (%)" type="monotone" dataKey="occupation" fill="#C5A059" fillOpacity={0.1} stroke="#C5A059" strokeWidth={3} />
+            <Line name="Volume d'activité" type="monotone" dataKey="volume" stroke="#1B3022" strokeWidth={3} />
+          </>
+        );
+      default:
+        return null;
     }
   };
 
   return (
-    <motion.div 
-      key="dashboard"
-      initial={{ opacity: 0, x: 20 }}
-      animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: -20 }}
-      className="flex flex-col gap-4 md:gap-8"
-    >
-      {/* Full Init Banner */}
-      <div className="bg-olive p-8 rounded-[48px] text-cream flex flex-col md:flex-row items-center justify-between gap-6 shadow-2xl overflow-hidden relative group">
-        <div className="absolute top-0 right-0 p-8 opacity-10 group-hover:opacity-20 transition-opacity">
-          <Database className="w-16 h-16 md:w-32 md:h-32" />
-        </div>
-        <div className="relative z-10 flex flex-col gap-2 text-center md:text-left">
-          <h2 className="text-2xl md:text-3xl font-serif italic">{t('fullInit') || 'Initialisation Complète'}</h2>
-          <p className="text-[10px] md:text-sm text-cream/60 uppercase tracking-widest font-black">
-            {t('backupRestoreHint') || 'Sauvegardez ou restaurez l\'intégralité des données du centre (JSON)'}
-          </p>
-        </div>
-        <div className="relative z-10 flex flex-wrap gap-4 w-full md:w-auto">
-          <input 
-            type="file" 
-            ref={fullImportRef}
-            className="hidden" 
-            accept=".json"
-            onChange={handleFullImportChange}
-          />
-          <Button 
-            onClick={handleSeed}
-            disabled={isSeeding}
-            className={cn(
-              "flex-1 md:flex-none px-8 py-5 rounded-3xl text-[10px] uppercase font-black tracking-widest border transition-all shadow-lg",
-              isSeeding ? "bg-stone-100 text-stone-400 border-stone-200" : "bg-emerald-500/20 hover:bg-emerald-500/40 text-emerald-400 border-emerald-500/30"
-            )}
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col gap-10 md:gap-16 pb-20 relative">
+      <ModuleControls 
+        title="Tableau de Bord Stratégique"
+        viewMode="grid"
+        setViewMode={() => {}}
+        search=""
+        setSearch={() => {}}
+        sortBy=""
+        setSortBy={() => {}}
+        sortOptions={[]}
+        placeholder="Rechercher sur le cockpit..."
+      />
+      
+      <AnimatePresence>
+        {isSeeding && (
+          <motion.div 
+            initial={{ opacity: 0 }} 
+            animate={{ opacity: 1 }} 
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[99999] flex items-center justify-center p-6 bg-stone-900/60 backdrop-blur-md"
           >
-            <Database className={cn("w-4 h-4 mr-2", isSeeding && "animate-spin")} /> 
-            {isSeeding ? t('seedingInProgress') || 'Simulation...' : t('seedData') || 'Simuler Données'}
-          </Button>
-          <Button 
-            onClick={() => fullImportRef.current?.click()}
-            className="flex-1 md:flex-none px-8 py-5 rounded-3xl bg-white/10 hover:bg-white/20 text-cream text-[10px] uppercase font-black tracking-widest border border-white/10"
-          >
-            <Upload className="w-4 h-4 mr-2" /> {t('importData')}
-          </Button>
-          <Button 
-            onClick={onFullExport}
-            className="flex-1 md:flex-none px-8 py-5 rounded-3xl bg-gold text-olive text-[10px] uppercase font-black tracking-widest hover:bg-cream transition-all shadow-xl"
-          >
-            <Download className="w-4 h-4 mr-2" /> {t('exportData')}
-          </Button>
-        </div>
-      </div>
-
-      {/* KPIs - Responsive Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-        {roleKPIs.map((kpi) => (
-          <StatCard 
-            key={kpi.id}
-            title={kpi.title} 
-            value={kpi.value} 
-            change={kpi.change} 
-            icon={kpi.icon} 
-            trend={kpi.trend} 
-          />
-        ))}
-      </div>
-
-      {/* Mobile/Tablet Quick Access - Module Grid */}
-      <div className="lg:hidden">
-        <div className="flex items-center justify-between mb-4 px-2">
-          <h4 className="label-text">{t('quickAccess') || 'Accès Rapides'}</h4>
-        </div>
-        <div className="grid grid-cols-2 xs:grid-cols-3 gap-3 md:gap-4">
-          {[
-            { id: 'horses', label: t('horsesModule'), icon: Activity },
-            { id: 'planning', label: t('planningModule'), icon: Calendar },
-            { id: 'finances', label: t('financeModule'), icon: DollarSign },
-            { id: 'members', label: t('membersModule'), icon: Users },
-            { id: 'stocks', label: t('stocksModule'), icon: Package },
-            { id: 'comm', label: t('newsLabel'), icon: Share2 }
-          ].map((link) => (
-            <button
-               key={link.id}
-               onClick={() => onNavigate?.(link.id)}
-               className="flex flex-col items-center gap-3 p-[clamp(1rem,3vw,1.5rem)] rounded-2xl bg-white border border-olive/5 shadow-sm active:scale-95 transition-all text-olive"
+            <motion.div 
+              initial={{ scale: 0.95, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              className="bg-white rounded-[40px] p-10 md:p-14 shadow-[0_30px_100px_rgba(0,0,0,0.2)] border border-stone-100 max-w-xl w-full relative z-10 flex flex-col items-center text-center gap-10 overflow-hidden"
             >
-               <div className="w-[clamp(2.5rem,5vw,3rem)] h-[clamp(2.5rem,5vw,3rem)] rounded-xl bg-olive/5 flex items-center justify-center text-gold">
-                 <link.icon className="w-5 h-5 md:w-6 md:h-6" />
-               </div>
-               <span className="btn-text font-black text-center leading-tight">
-                 {link.label}
-               </span>
-            </button>
-          ))}
+              <div className="absolute top-0 left-0 w-full h-1.5 bg-stone-50">
+                <motion.div 
+                  initial={{ width: "0%" }}
+                  animate={{ width: "100%" }}
+                  transition={{ duration: 15, ease: "easeInOut" }}
+                  className="h-full bg-gold shadow-[0_0_15px_rgba(197,160,89,0.5)]"
+                />
+              </div>
+
+              <div className="w-24 h-24 rounded-[32px] bg-stone-900 flex items-center justify-center relative overflow-hidden group shadow-2xl">
+                <Loader2 className="w-10 h-10 text-white animate-spin relative z-10" />
+                <div className="absolute inset-0 bg-gold/20 animate-pulse" />
+              </div>
+              
+              <div className="space-y-4">
+                <h3 className="text-4xl font-serif italic text-stone-900">Génération Intelligence</h3>
+                <p className="text-[10px] font-black uppercase tracking-[0.5em] text-gold pl-2">Initialisation de l'écosystème Premium</p>
+              </div>
+
+              <div className="p-8 bg-stone-50 rounded-[32px] border border-stone-100 w-full">
+                 <p className="text-sm text-stone-600 leading-relaxed font-medium italic">
+                    "Nous construisons votre cockpit analytique de démonstration. Cette opération synchronise les flux financiers, le planning et la santé de la cavalerie pour une expérience cockpit complète."
+                 </p>
+              </div>
+
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-gold animate-bounce" />
+                  <span className="w-2 h-2 rounded-full bg-gold animate-bounce [animation-delay:0.2s]" />
+                  <span className="w-2 h-2 rounded-full bg-gold animate-bounce [animation-delay:0.4s]" />
+                </div>
+                <span className="text-[9px] font-black uppercase tracking-widest text-stone-400">Synchronisation des données Analytics</span>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center justify-between">
+           <p className="text-[10px] uppercase font-black tracking-widest text-stone-300">Indicateurs de performance réorganisables</p>
+           <div className="flex items-center gap-3">
+              <span className="text-[9px] font-black uppercase text-stone-400">Colonnes :</span>
+              <div className="flex bg-stone-50 p-1 rounded-xl">
+                 {[2, 3, 4].map(cols => (
+                   <button key={cols} onClick={() => setKpiCols(cols)} className={cn("w-8 h-8 rounded-lg flex items-center justify-center transition-all text-[10px] font-bold", kpiCols === cols ? "bg-white text-olive shadow-sm" : "text-stone-300 hover:text-stone-500")}>
+                     {cols}
+                   </button>
+                 ))}
+              </div>
+           </div>
         </div>
+        <DndContext sensors={sensors} collisionDetection={closestCorners} onDragEnd={handleDragEndKPI} modifiers={[restrictToWindowEdges]}>
+          <SortableContext items={orderedKPIs.map((k: any) => k.id)} strategy={rectSortingStrategy}>
+            <div className={cn(
+              "grid gap-6 transition-all duration-500",
+              kpiCols === 2 ? "grid-cols-1 sm:grid-cols-2" : kpiCols === 3 ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+            )}>
+              {orderedKPIs.map((kpi: any) => (
+                <SortableKPI key={kpi.id} kpi={kpi} />
+              ))}
+            </div>
+          </SortableContext>
+        </DndContext>
       </div>
 
-      {/* Large Chart & Alerts */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 md:gap-8">
-        <div className="xl:col-span-2 glass-card p-[clamp(1rem,4vw,2rem)] min-h-[350px] sm:h-[450px] flex flex-col">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
-            <div>
-              <h4 className="text-[clamp(1.25rem,3.5vw,1.75rem)] font-serif italic text-olive">{t('financeModule')}</h4>
-              <p className="label-text !tracking-widest mt-1">{t('systemGenerated')}</p>
-            </div>
-            <div className="flex gap-2 w-full sm:w-auto">
-              <div className="flex bg-olive/5 p-1 rounded-xl">
-                <button 
-                  onClick={() => setChartType('area')}
-                  className={cn("px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all", chartType === 'area' ? "bg-white text-olive shadow-sm" : "text-olive/40 hover:text-olive")}
-                >
-                  Area
-                </button>
-                <button 
-                  onClick={() => setChartType('bar')}
-                  className={cn("px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all", chartType === 'bar' ? "bg-white text-olive shadow-sm" : "text-olive/40 hover:text-olive")}
-                >
-                  Bar
-                </button>
+      {/* 2. CENTRE ANALYTIQUE MULTI-VUES */}
+      <SectionLayout 
+        title="Centre d'Analyse" 
+        subtitle="Pilotage stratégique multi-domaines" 
+        icon={LayoutDashboard}
+        sideContent={
+          <div className="flex flex-col h-full justify-between gap-10">
+            <div className="space-y-6">
+              <h5 className="text-[10px] font-black uppercase tracking-[0.2em] text-stone-400">Indicateurs clés</h5>
+              <div className="space-y-8">
+                <div className="flex flex-col border-l-2 border-olive/10 pl-5">
+                  <span className="text-[9px] font-black text-stone-300 uppercase">Chiffre d’affaires</span>
+                  <span className="text-xl font-bold text-olive">{revenueData.reduce((s:number, d:any)=>s+d.revenue, 0).toLocaleString()} DH</span>
+                </div>
+                <div className="flex flex-col border-l-2 border-rose-100 pl-5">
+                  <span className="text-[9px] font-black text-stone-300 uppercase">Dépenses globales</span>
+                  <span className="text-xl font-bold text-rose-500">{revenueData.reduce((s:number, d:any)=>s+d.expenses, 0).toLocaleString()} DH</span>
+                </div>
+                <div className="flex flex-col border-l-2 border-emerald-100 pl-5">
+                  <span className="text-[9px] font-black text-stone-300 uppercase">Résultat opérationnel</span>
+                  <span className="text-xl font-bold text-emerald-600">{(revenueData.reduce((s:number, d:any)=>s+d.revenue, 0) - revenueData.reduce((s:number, d:any)=>s+d.expenses, 0)).toLocaleString()} DH</span>
+                </div>
+                <div className="flex flex-col border-l-2 border-blue-100 pl-5">
+                  <span className="text-[9px] font-black text-stone-300 uppercase">Volume d'Activité</span>
+                  <span className="text-xl font-bold text-blue-600">{revenueData.reduce((s:number, d:any)=>s+d.volume, 0).toLocaleString()} Séances</span>
+                </div>
               </div>
-              <Button 
-                variant="ghost" 
-                className="px-[clamp(1rem,3vw,1.5rem)] py-[clamp(0.5rem,1.5vw,0.75rem)] text-xs border-olive/10"
-                onClick={() => exportToCSV(revenueData, 'revenue_report')}
-              >
-                <Download className="w-4 h-4 mr-2" /> {t('exportCSV')}
-              </Button>
             </div>
+            <Button variant="ghost" onClick={() => exportToCSV(revenueData, 'analytics_centre')} className="w-full border-stone-200 text-[9px] font-black uppercase tracking-widest py-4">
+              <Download className="w-4 h-4 mr-2" /> Exporter le rapport
+            </Button>
           </div>
-          <div className="flex-1 min-h-[300px] w-full cursor-pointer">
-            <ResponsiveContainer width="100%" height="100%" minHeight={300}>
-              {chartType === 'area' ? (
-                <AreaChart data={revenueData} margin={{ top: 10, right: 10, left: isMobile ? -30 : 0, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#4A5D23" stopOpacity={0.3}/>
-                      <stop offset="95%" stopColor="#4A5D23" stopOpacity={0}/>
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#4A5D2305" />
-                  <XAxis 
-                    dataKey="month" 
-                    axisLine={false} 
-                    tickLine={false} 
-                    tick={isMobile ? false : { fill: '#4A5D2340', fontSize: 10, fontWeight: 'bold' }}
-                  />
-                  <YAxis 
-                    axisLine={false} 
-                    tickLine={false} 
-                    hide={isMobile}
-                    tick={{ fill: '#4A5D2340', fontSize: 10, fontWeight: 'bold' }}
-                  />
-                  <Tooltip 
-                    cursor={{ stroke: '#4A5D2320', strokeWidth: 2 }}
-                    contentStyle={{ 
-                      backgroundColor: '#FFF', 
-                      border: '1px solid #4A5D2310', 
-                      borderRadius: '24px',
-                      boxShadow: '0 20px 40px rgba(74, 93, 35, 0.1)',
-                      padding: '16px'
-                    }}
-                    itemStyle={{ color: '#4A5D23', fontWeight: '900', fontSize: '14px' }}
-                    labelStyle={{ color: '#4A5D2340', fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '4px' }}
-                    formatter={(val: number) => [`${val.toLocaleString()} DH`, t('revenue')]}
-                  />
-                  <Area 
-                    type="monotone" 
-                    dataKey="revenue" 
-                    stroke="#4A5D23" 
-                    strokeWidth={4}
-                    fillOpacity={1} 
-                    fill="url(#colorRev)" 
-                    animationDuration={1500}
-                    activeDot={{ r: 8, stroke: '#FFF', strokeWidth: 4, fill: '#4A5D23' }}
-                  />
-                </AreaChart>
-              ) : (
-                <BarChart data={revenueData} margin={{ top: 10, right: 10, left: isMobile ? -30 : 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#4A5D2305" />
-                  <XAxis 
-                    dataKey="month" 
-                    axisLine={false} 
-                    tickLine={false} 
-                    tick={isMobile ? false : { fill: '#4A5D2340', fontSize: 10, fontWeight: 'bold' }}
-                  />
-                  <YAxis 
-                    axisLine={false} 
-                    tickLine={false} 
-                    hide={isMobile}
-                    tick={{ fill: '#4A5D2340', fontSize: 10, fontWeight: 'bold' }}
-                  />
-                  <Tooltip 
-                    cursor={{ fill: '#4A5D2305' }}
-                    contentStyle={{ backgroundColor: '#FFF', border: 'none', borderRadius: '20px', boxShadow: '0 10px 30px rgba(0,0,0,0.1)' }}
-                  />
-                  <Bar 
-                    dataKey="revenue" 
-                    fill="#4A5D23" 
-                    radius={[10, 10, 0, 0]} 
-                    barSize={isMobile ? 15 : 30}
-                    onClick={() => onNavigate?.('finances')}
-                  />
-                </BarChart>
-              )}
+        }
+      >
+        <div className="flex flex-col gap-10 items-center w-full">
+          <div className="flex flex-wrap gap-6 items-center justify-center w-full">
+            <div className="flex bg-stone-100 p-1 rounded-[20px] justify-center border border-stone-200 shadow-inner overflow-x-auto max-w-full">
+              {[
+                { id: 'finance', label: 'Finances', icon: DollarSign },
+                { id: 'activity', label: 'Activité', icon: Calendar },
+                { id: 'riders', label: 'Cavaliers', icon: Users },
+                { id: 'horses', label: 'Cavalerie', icon: HorseIcon },
+                { id: 'stocks', label: 'Stocks', icon: Package },
+                { id: 'exploitation', label: 'Exploitation', icon: Activity }
+              ].map(v => (
+                <button key={v.id} onClick={() => setAnalyticsView(v.id as any)} className={cn("px-4 md:px-6 py-3 rounded-2xl text-[9px] md:text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-2 whitespace-nowrap", analyticsView === v.id ? "bg-white text-olive shadow-xl" : "text-stone-400 hover:text-stone-600")}>
+                  <v.icon className="w-3.5 h-3.5" /> {v.label}
+                </button>
+              ))}
+            </div>
+            <button onClick={() => onNavigate('analytics')} className="text-[10px] font-black uppercase tracking-widest text-olive hover:underline flex items-center gap-2">
+              Aller au Cockpit Complet <ArrowRightCircle className="w-4 h-4" />
+            </button>
+          </div>
+          
+          <div className="h-[300px] md:h-[400px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart data={revenueData} margin={{ top: 20, right: 0, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="8 8" vertical={false} stroke="#F0F0F0" />
+                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: '#A0A0A0', fontSize: 11, fontWeight: 'bold' }} dy={15} />
+                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#A0A0A0', fontSize: 11, fontWeight: 'bold' }} />
+                <Tooltip contentStyle={{ borderRadius: '24px', border: 'none', boxShadow: '0 25px 50px rgba(0,0,0,0.1)' }} />
+                {renderAnalyticsChart()}
+                <Legend verticalAlign="top" align="right" height={40} iconType="circle" iconSize={6} />
+              </ComposedChart>
             </ResponsiveContainer>
           </div>
         </div>
+      </SectionLayout>
 
-        {/* REFINED NERVE CENTER: Management Alerts */}
-        <div className="bg-white/40 backdrop-blur-xl border border-white/20 p-6 md:p-8 rounded-[40px] shadow-sm flex flex-col gap-6">
-          <div className="flex items-center justify-between">
-            <h4 className="text-lg md:text-xl font-serif italic text-olive">{t('alertsTitle')}</h4>
-            <div className="flex items-center gap-2">
-               <span className="px-2 py-0.5 bg-rose-500 text-white text-[8px] font-black rounded-full animate-pulse">
-                 {criticalAlerts.length}
-               </span>
-               <Bell className="w-5 h-5 text-gold shrink-0" />
+      {/* 3. ALERTES DE GESTION - DRAG AND DROP */}
+      <SectionLayout 
+        title="Alertes de gestion" 
+        subtitle="Urgences et décisions immédiates" 
+        icon={Bell}
+        sideContent={
+          <div className="space-y-10">
+            <div className="p-8 bg-rose-600 rounded-[32px] text-white flex flex-col gap-4 shadow-xl shadow-rose-600/20">
+               <ShieldAlert className="w-10 h-10 opacity-40 mb-2" />
+               <h5 className="text-xl font-serif italic">Priorité santé</h5>
+               <p className="text-[11px] leading-relaxed opacity-80 italic">"Suivez l'état de votre cavalerie en temps réel pour optimiser le bien-être animal."</p>
+               <Button onClick={() => onNavigate('horses')} variant="ghost" className="mt-4 border-white/20 text-white hover:bg-white/10 text-[9px] font-black uppercase">Voir cavalerie</Button>
+            </div>
+            <div className="space-y-4">
+              <h5 className="text-[10px] font-black uppercase tracking-widest text-stone-400 pl-2">Récapitulatif</h5>
+              <div className="grid grid-cols-1 gap-2">
+                 <div className="p-4 bg-white rounded-2xl border border-stone-100 flex justify-between items-center">
+                    <span className="text-[10px] font-bold text-stone-500 italic">Paiements dus</span>
+                    <span className="text-xs font-black text-rose-600">{criticalAlerts.filter((a:any)=>a.category==='finance').length}</span>
+                 </div>
+                 <div className="p-4 bg-white rounded-2xl border border-stone-100 flex justify-between items-center">
+                    <span className="text-[10px] font-bold text-stone-500 italic">Articles critiques</span>
+                    <span className="text-xs font-black text-amber-600">{criticalAlerts.filter((a:any)=>a.category==='stock').length}</span>
+                 </div>
+              </div>
             </div>
           </div>
-          
-          <div className="flex flex-wrap gap-1.5 mb-2">
-            {[
-              { id: 'horses', icon: Activity, moduleId: 'horses' },
-              { id: 'riders', icon: Users, moduleId: 'members' },
-              { id: 'stock', icon: Package, moduleId: 'stocks' },
-              { id: 'finance', icon: DollarSign, moduleId: 'finances' },
-              { id: 'comps', icon: Trophy, moduleId: 'planning' },
-              { id: 'staff', icon: ShieldCheck, moduleId: 'users' },
-              { id: 'safety', icon: ShieldAlert, moduleId: 'config' },
-            ].map(cat => (
-              <button 
-                key={cat.id} 
-                onClick={() => onNavigate?.(cat.moduleId)}
-                className="group flex flex-1 sm:flex-initial items-center justify-center gap-2 px-2 py-1.5 rounded-xl bg-white border border-olive/5 hover:border-gold transition-all"
-              >
-                <cat.icon className="w-3 h-3 text-olive/20 group-hover:text-gold" />
-                <span className="text-[7px] uppercase font-black tracking-widest text-olive/40 hidden xs:inline">{t(`alertCategory${cat.id.charAt(0).toUpperCase() + cat.id.slice(1)}`)}</span>
-              </button>
-            ))}
-          </div>
-
-          <div className="flex flex-col gap-4 overflow-y-auto max-h-[300px] pr-2 custom-scrollbar">
-            {criticalAlerts.length === 0 ? (
-              <div className="text-center py-12">
-                <CheckCircle2 className="w-12 h-12 text-emerald-500/20 mx-auto mb-4" />
-                <p className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('systemHealthy')}</p>
-              </div>
-            ) : (
-              criticalAlerts.map((alert, idx) => (
-                <motion.div 
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: idx * 0.05 }}
-                  key={idx} 
-                  onClick={() => {
-                    if (alert.category === 'horses') onNavigate?.('horses');
-                    if (alert.category === 'riders') onNavigate?.('members');
-                    if (alert.category === 'stock') onNavigate?.('stocks');
-                    if (alert.category === 'finance') onNavigate?.('finances');
-                    if (alert.category === 'staff') onNavigate?.('users');
-                  }}
-                  className={cn(
-                    "flex items-start gap-4 p-4 rounded-[24px] bg-white border-l-4 transition-all hover:scale-[1.03] cursor-pointer group relative shadow-sm",
-                    alert.severity === 'critical' ? "border-rose-500" : "border-amber-400"
-                  )}
-                >
-                  <div className={cn(
-                    "w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-110",
-                    alert.severity === 'critical' ? "bg-rose-50 text-rose-500" : "bg-amber-50 text-amber-600"
-                  )}>
-                    {alert.category === 'horses' && <Activity className="w-5 h-5" />}
-                    {alert.category === 'riders' && <Users className="w-5 h-5" />}
-                    {alert.category === 'stock' && <Package className="w-5 h-5" />}
-                    {alert.category === 'finance' && <DollarSign className="w-5 h-5" />}
-                    {alert.category === 'comps' && <Trophy className="w-5 h-5" />}
-                    {alert.category === 'staff' && <ShieldCheck className="w-5 h-5" />}
-                    {alert.category === 'safety' && <ShieldAlert className="w-5 h-5" />}
-                    {!alert.category && <AlertTriangle className="w-5 h-5" />}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex justify-between items-center mb-1">
-                       <span className="text-[7px] uppercase font-black tracking-widest text-olive/20 truncate">
-                         {alert.category ? t(`alertCategory${alert.category.charAt(0).toUpperCase() + alert.category.slice(1)}`) : 'System'}
-                       </span>
-                    </div>
-                    <p className="text-[11px] font-bold text-olive/80 leading-tight group-hover:text-gold transition-colors line-clamp-2">{alert.label}</p>
-                    
-                    {alert.lastRecoveryAction && (
-                      <p className="mt-1 text-[8px] font-black uppercase text-gold/60 italic">
-                        Dernière relance : {alert.lastRecoveryAction.method} le {alert.lastRecoveryAction.date?.toDate?.().toLocaleDateString() || new Date(alert.lastRecoveryAction.date).toLocaleDateString()}
-                      </p>
-                    )}
-
-                    {alert.type === 'unpaid' && (
-                      <div className="mt-4 flex items-center gap-2">
-                        <button 
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleWhatsApp(alert.memberPhone, alert.label);
-                            onRecoveryAction?.(alert.memberId, 'whatsapp');
-                          }}
-                          className="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-600 text-[10px] font-black uppercase tracking-widest hover:bg-emerald-100 transition-all flex items-center gap-2 shadow-sm border border-emerald-100"
-                        >
-                          <MessageCircle className="w-3 h-3" /> WhatsApp
-                        </button>
-                        <button 
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleEmail(alert.memberEmail, alert.label);
-                            onRecoveryAction?.(alert.memberId, 'email');
-                          }}
-                          className="px-3 py-2 rounded-xl bg-blue-50 text-blue-600 text-[10px] font-black uppercase tracking-widest hover:bg-blue-100 transition-all flex items-center gap-2 shadow-sm border border-blue-100"
-                        >
-                          <Mail className="w-3 h-3" /> Email
-                        </button>
-                      </div>
-                    )}
-
-                    <div className="mt-2 flex items-center justify-between opacity-0 group-hover:opacity-100 transition-all transform translate-y-1 group-hover:translate-y-0">
-                      <span className="text-[8px] font-bold text-olive/30 uppercase shrink-0">{alert.date || 'Jan 15'}</span>
-                      <button className="text-[8px] font-black uppercase tracking-widest text-gold hover:text-olive flex items-center gap-1 transition-colors ml-2">
-                        {t('actions')} <ChevronRight className="w-2 h-2 shrink-0" />
-                      </button>
-                    </div>
-                  </div>
-                </motion.div>
-              ))
-            )}
-          </div>
-          
-          <Button 
-            variant="outline" 
-            className="mt-auto w-full border-dashed border-2 hover:border-gold group rounded-2xl"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <Plus className="w-4 h-4 mr-2 group-hover:rotate-90 transition-transform" /> {t('importExport')}
-          </Button>
-        </div>
-      </div>
-
-      {/* Recruitment List - Responsive: Table on Desktop, Cards on Mobile */}
-      <div className="glass-card p-6 sm:p-8">
-        <div className="flex flex-col md:flex-row justify-between items-center gap-6 mb-8">
-          <h4 className="text-xl sm:text-2xl font-serif italic text-olive">{t('membersModule')}</h4>
-          <div className="flex items-center gap-4 bg-cream/50 px-4 py-2 rounded-full border border-olive/10 w-full md:w-auto">
-            <Search className="w-4 h-4 text-olive/40" />
-            <input 
-              type="text" 
-              value={searchMember}
-              onChange={(e) => setSearchMember(e.target.value)}
-              placeholder={t('searchMember')} 
-              className="bg-transparent border-none focus:ring-0 text-sm italic placeholder:text-olive/30 grow md:w-48"
-            />
-          </div>
-        </div>
-
-        {/* Mobile: Grid of Cards */}
-        <div className="grid grid-cols-1 gap-4 sm:hidden">
-          {filteredMembers.slice(0, 5).map((m) => (
-            <div key={m.uid} className="p-4 rounded-2xl bg-white border border-olive/5 flex flex-col gap-3 shadow-sm active:bg-cream/50 transition-colors" onClick={() => onEditMember(m)}>
-              <div className="flex justify-between items-start">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-olive/5 flex items-center justify-center font-serif italic text-olive border border-olive/10 group-hover:bg-gold/20 transition-colors">
-                    {m.displayName?.[0] || 'U'}
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-olive">{m.displayName}</p>
-                    <p className="text-[10px] text-olive/40">{m.type === 'minor' ? t('minor') : t('adult')}</p>
-                  </div>
-                </div>
-                <div className={cn(
-                  "px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-widest",
-                  m.status === 'active' ? "bg-emerald-100 text-emerald-600" : "bg-amber-100 text-amber-600 shadow-sm"
-                )}>
-                  {m.status === 'active' ? 'Actif' : 'En attente'}
-                </div>
-              </div>
-              <div className="flex justify-between items-center pt-3 border-t border-olive/5">
-                <div className="flex items-center gap-2">
-                   <Trophy className="w-3 h-3 text-gold/40" />
-                   <span className="text-[10px] uppercase font-black text-olive/30 tracking-widest">Galop {m.galop || 0}</span>
-                </div>
-                <ChevronRight className="w-4 h-4 text-gold" />
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Tablet & Desktop: Table */}
-        <div className="hidden sm:block table-wrapper">
-          <table className="responsive-table">
-            <thead>
-              <tr className="border-b border-olive/5">
-                <th className="pb-4 px-4 text-[10px] uppercase tracking-widest font-black text-olive/40">{t('fullName')}</th>
-                <th className="pb-4 px-4 text-[10px] uppercase tracking-widest font-black text-olive/40">{t('memberType')}</th>
-                <th className="pb-4 px-4 text-[10px] uppercase tracking-widest font-black text-olive/40">{t('galopLevel')}</th>
-                <th className="pb-4 px-4 text-[10px] uppercase tracking-widest font-black text-olive/40">{t('activationStatus')}</th>
-                <th className="pb-4 px-4 text-[10px] uppercase tracking-widest font-black text-olive/40 text-right">{t('actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredMembers.slice(0, 5).map((m) => (
-                <tr key={m.uid} className="group hover:bg-olive/[0.02] transition-colors border-b border-olive/5 last:border-0">
-                  <td className="py-4 px-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-olive/5 flex items-center justify-center font-serif italic text-olive border border-olive/10 group-hover:bg-gold/20 transition-colors shrink-0">
-                        {m.displayName?.[0] || 'U'}
-                      </div>
-                      <span className="font-bold text-olive">{m.displayName}</span>
-                    </div>
-                  </td>
-                  <td className="py-4 px-4">
-                    <span className="px-3 py-1 rounded-full bg-sand text-olive text-[10px] font-black uppercase tracking-wider">
-                      {m.type === 'minor' ? t('minor') : t('adult')}
-                    </span>
-                  </td>
-                  <td className="py-4 px-4">
-                    <span className="font-mono text-xs text-olive/60">G{m.galop || 0}</span>
-                  </td>
-                  <td className="py-4 px-4">
-                    <div className="flex items-center gap-2">
-                      <div className={cn(
-                        "w-1.5 h-1.5 rounded-full shrink-0", 
-                        m.status === 'active' ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" : 
-                        m.status === 'archived' ? "bg-olive/20" : "bg-amber-500 animate-pulse"
-                      )} />
-                      <span className="text-[10px] uppercase tracking-widest font-black text-olive/60">
-                        {m.status === 'active' ? t('activeMember') : 
-                         m.status === 'archived' ? t('archived') : t('pendingActivation')}
-                      </span>
-                    </div>
-                  </td>
-                  <td className="py-4 px-4 text-right">
-                    <button 
-                      onClick={() => onEditMember(m)}
-                      className="w-10 h-10 rounded-xl bg-olive/5 hover:bg-gold hover:text-white transition-all inline-flex items-center justify-center"
-                    >
-                      <ChevronRight className="w-5 h-5" />
+        }
+      >
+        <div className="flex flex-col gap-8">
+           <div className="flex flex-wrap items-center justify-between gap-6">
+              <div className="flex bg-stone-50 p-1 rounded-2xl self-start border border-stone-200">
+                  {['all', 'horses', 'finance', 'stock'].map(f => (
+                    <button key={f} onClick={() => setAlertFilter(f as any)} className={cn("px-5 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all", alertFilter === f ? "bg-white text-olive shadow-md" : "text-stone-400 hover:text-stone-600")}>
+                      {f === 'all' ? 'Toutes' : f === 'horses' ? 'Santé' : f === 'finance' ? 'Finances' : 'Stocks'}
                     </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  ))}
+              </div>
+              
+              <div className="flex items-center gap-3">
+                 <span className="text-[9px] font-black uppercase text-stone-400">Affichage :</span>
+                 <div className="flex bg-stone-100 p-1 rounded-xl">
+                    {[1, 2, 3, 4].map(cols => (
+                      <button key={cols} onClick={() => setAlertCols(cols)} className={cn("w-8 h-8 rounded-lg flex items-center justify-center transition-all", alertCols === cols ? "bg-white text-olive shadow-sm" : "text-stone-400")}>
+                        {cols}
+                      </button>
+                    ))}
+                 </div>
+              </div>
+           </div>
+
+           <DndContext sensors={sensors} collisionDetection={closestCorners} onDragEnd={handleDragEndAlert} modifiers={[restrictToWindowEdges]}>
+             <SortableContext items={filteredAlerts.map(a => a.id)} strategy={rectSortingStrategy}>
+               <div className={cn(
+                 "grid gap-6 overflow-y-auto max-h-[600px] pr-2 custom-scrollbar transition-all duration-500",
+                 alertCols === 1 ? "grid-cols-1" : alertCols === 2 ? "grid-cols-1 lg:grid-cols-2" : alertCols === 3 ? "grid-cols-1 lg:grid-cols-2 xl:grid-cols-3" : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+               )}>
+                 {filteredAlerts.length === 0 ? (
+                   <div className="col-span-full py-24 text-center border-2 border-dashed border-stone-50 rounded-[40px]">
+                     <CheckCircle2 className="w-16 h-16 text-emerald-100 mx-auto mb-4" />
+                     <p className="text-[10px] font-black uppercase text-stone-200">Zéro dossier critique</p>
+                   </div>
+                 ) : (
+                   filteredAlerts.map((alert: any) => (
+                     <SortableAlert key={alert.id} alert={alert} onEdit={onEditMember} members={filteredMembers} />
+                   ))
+                 )}
+               </div>
+             </SortableContext>
+           </DndContext>
         </div>
-        
-        {filteredMembers.length === 0 && (
-          <div className="py-12 text-center text-[10px] uppercase font-black tracking-widest text-olive/20 italic">
-            {t('noData')}
+      </SectionLayout>
+
+      {/* 4. GESTION ADHÉRENTS */}
+      <SectionLayout 
+        title="Annuaire des adhérents" 
+        subtitle="Base de données et inscriptions" 
+        icon={Users}
+        sideContent={
+          <div className="flex flex-col h-full gap-10">
+             <div className="space-y-6">
+                <h5 className="text-[10px] font-black uppercase tracking-widest text-stone-400">Synthèse registre</h5>
+                <div className="grid grid-cols-1 gap-4">
+                   <div className="p-6 bg-white rounded-[32px] border border-stone-100 flex flex-col gap-1">
+                      <span className="text-[9px] font-black text-stone-300 uppercase">Membres actifs</span>
+                      <span className="text-3xl font-bold text-olive">{activeMembersCount}</span>
+                   </div>
+                   <div className="p-6 bg-white rounded-[32px] border border-stone-100 flex flex-col gap-1">
+                      <span className="text-[9px] font-black text-stone-300 uppercase">Dossiers à valider</span>
+                      <span className="text-3xl font-bold text-amber-500">{pendingMembersCount}</span>
+                   </div>
+                </div>
+             </div>
+             <div className="pt-6 border-t border-stone-100">
+                <p className="text-xs text-stone-400 italic leading-relaxed">"Gérez les accès au centre et suivez l'engagement de vos cavaliers."</p>
+             </div>
           </div>
-        )}
+        }
+      >
+        <div className="flex flex-col gap-8">
+           <div className="flex items-center gap-5 bg-stone-50 px-6 py-4 rounded-3xl border border-stone-100 focus-within:ring-2 focus-within:ring-gold/20 transition-all shadow-inner">
+              <Search className="w-5 h-5 text-stone-200" />
+              <input type="text" value={searchMember} onChange={(e) => setSearchMember(e.target.value)} placeholder="Rechercher par nom..." className="bg-transparent border-none focus:ring-0 text-sm font-bold placeholder:text-stone-200 grow" />
+           </div>
+           <div className="overflow-x-auto rounded-[32px] border border-stone-50 bg-white">
+              <table className="w-full text-left">
+                <thead className="bg-stone-50/50">
+                  <tr className="border-b border-stone-50">
+                    <th className="py-6 px-8 text-[10px] font-black text-stone-400 uppercase tracking-widest">Identité</th>
+                    <th className="py-6 px-8 text-[10px] font-black text-stone-400 uppercase tracking-widest">Type</th>
+                    <th className="py-6 px-8 text-[10px] font-black text-stone-400 uppercase tracking-widest">Galop</th>
+                    <th className="py-6 px-8 text-[10px] font-black text-stone-400 uppercase tracking-widest text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-50">
+                  {filteredMembers.slice(0, 6).map((m: any) => (
+                    <tr key={m.uid} className="hover:bg-stone-50/30 transition-all text-sm group">
+                      <td className="py-5 px-8 flex items-center gap-4 font-bold text-olive">{m.displayName}</td>
+                      <td className="py-5 px-8"><span className="px-3 py-1 rounded-lg bg-stone-50 text-stone-500 uppercase font-black text-[9px]">{m.type === 'minor' ? 'Mineur' : 'Adulte'}</span></td>
+                      <td className="py-5 px-8 font-black text-olive/30">Niveau {m.galop || 0}</td>
+                      <td className="py-5 px-8 text-right"><button onClick={() => onEditMember(m)} className="w-10 h-10 rounded-xl bg-stone-50 text-stone-300 hover:text-gold transition-colors"><ChevronRight className="w-5 h-5 mx-auto" /></button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+           </div>
+        </div>
+      </SectionLayout>
+
+      {/* 5. INITIALISATION & MAINTENANCE */}
+      <div className="bg-stone-100 p-8 md:p-10 rounded-[40px] flex flex-col md:flex-row items-center justify-between gap-8 border border-stone-200">
+        <div className="flex items-center gap-5">
+           <div className="w-12 h-12 rounded-2xl bg-olive/5 flex items-center justify-center text-olive/20"><Database className="w-6 h-6" /></div>
+           <div className="flex flex-col">
+              <h4 className="text-xl font-serif italic text-olive">Maintenance globale</h4>
+              <p className="text-[10px] uppercase font-black tracking-widest text-stone-400">Gérer les données de simulation et sauvegardes</p>
+           </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-6">
+          <label className="flex items-center gap-3 cursor-pointer group">
+             <input 
+               type="checkbox" 
+               className="hidden" 
+               checked={shouldWipeOnSeed} 
+               onChange={() => setShouldWipeOnSeed(!shouldWipeOnSeed)} 
+             />
+             <div className={cn("w-12 h-6 rounded-full transition-all relative", shouldWipeOnSeed ? "bg-rose-500" : "bg-stone-300")}>
+                <div className={cn("absolute top-1 w-4 h-4 bg-white rounded-full transition-all", shouldWipeOnSeed ? "left-7" : "left-1")} />
+             </div>
+             <span className="text-[9px] font-black uppercase tracking-widest text-stone-500 group-hover:text-rose-500">Vider avant simulation</span>
+          </label>
+          <div className="flex flex-wrap gap-3">
+            <Button onClick={onFullExport} className="bg-white text-olive border-stone-200 text-[9px] font-black uppercase py-4 px-8 rounded-2xl hover:bg-stone-50 shadow-sm">Exporter JSON</Button>
+            <Button onClick={() => fullImportRef.current?.click()} className="bg-white text-olive border-stone-200 text-[9px] font-black uppercase py-4 px-8 rounded-2xl hover:bg-stone-50 shadow-sm">Importer CSV</Button>
+            <Button onClick={handleSeed} disabled={isSeeding} className={cn("text-[9px] font-black uppercase py-4 px-8 rounded-2xl transition-all shadow-lg min-w-[180px]", shouldWipeOnSeed ? "bg-rose-600 text-white" : "bg-gold text-olive")}>
+              {isSeeding ? (
+                <span className="flex items-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin" /> Simulation...
+                </span>
+              ) : "Simuler Big Data"}
+            </Button>
+          </div>
+        </div>
+        <input type="file" ref={fullImportRef} className="hidden" accept=".csv,.json" onChange={(e) => { const f = e.target.files?.[0]; if(f) onFullImport?.(f); }} />
       </div>
+
     </motion.div>
   );
 };

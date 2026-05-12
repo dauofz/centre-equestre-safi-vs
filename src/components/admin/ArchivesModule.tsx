@@ -80,10 +80,10 @@ export const ArchivesModule: React.FC<ArchivesModuleProps> = ({
   };
 
   const filteredData = sortData(getCurrentData().filter(item => {
-    const searchLower = search.toLowerCase();
-    const name = item.displayName || item.name || item.itemName || item.description || '';
-    const email = item.email || '';
-    return name.toLowerCase().includes(searchLower) || email.toLowerCase().includes(searchLower);
+    const s = (search || '').toLowerCase();
+    const name = String(item.displayName || item.name || item.itemName || item.description || '').toLowerCase();
+    const email = String(item.email || '').toLowerCase();
+    return name.includes(s) || email.includes(s);
   }), sortBy === 'displayName' && activeTab !== 'members' && activeTab !== 'staff' ? 'name' : sortBy);
 
   const sortOptions = [
@@ -138,7 +138,7 @@ export const ArchivesModule: React.FC<ArchivesModuleProps> = ({
 
         <div className={cn(
           viewMode === 'grid' 
-            ? "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6"
+            ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 gap-6"
             : "bg-white rounded-[40px] shadow-sm border border-olive/5 overflow-hidden"
         )}>
           <AnimatePresence mode="popLayout">

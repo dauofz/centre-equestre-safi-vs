@@ -307,7 +307,7 @@ export const HorseDetail: React.FC<HorseDetailProps> = ({ horse, onClose }) => {
                         <HelpIcon text="Traits de caractère et observations comportementales." />
                       </h5>
               <div className="flex flex-wrap gap-2 mb-6">
-                {(horse.temperamentTraits || []).map(trait => (
+                {(horse.temperamentTraits || []).map(trait => trait && (
                   <span key={trait} className="px-4 py-2 bg-gold/5 rounded-full text-[9px] font-black uppercase tracking-widest text-gold">
                     {t(`trait_${trait.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")}`) || trait}
                   </span>

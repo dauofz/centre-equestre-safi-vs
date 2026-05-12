@@ -4,12 +4,56 @@ import {
   writeBatch, 
   doc, 
   serverTimestamp, 
-  Timestamp 
+  Timestamp,
+  query,
+  orderBy,
+  limit,
+  startAfter,
+  QueryDocumentSnapshot
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { exportToJSON, importFromJSON, importFromCSV } from '../lib/utils';
 
 const COLLECTIONS = ['members', 'horses', 'stocks', 'lessons', 'transactions', 'news', 'showcase_settings'];
+
+export interface PaginatedResult<T> {
+  items: T[];
+  lastDoc: QueryDocumentSnapshot | null;
+  hasMore: boolean;
+}
+
+export async function getPaginatedData<T>(
+  collName: string, 
+  pageSize: number = 20, 
+  lastVisible: QueryDocumentSnapshot | null = null,
+  sortBy: string = 'createdAt',
+  order: 'asc' | 'desc' = 'desc'
+): Promise<PaginatedResult<T>> {
+  try {
+    let q = query(
+      collection(db, collName), 
+      orderBy(sortBy, order), 
+      limit(pageSize)
+    );
+
+    if (lastVisible) {
+      q = query(q, startAfter(lastVisible));
+    }
+
+    const snapshot = await getDocs(q);
+    const items = snapshot.docs.map(d => ({ id: d.id, ...d.data() } as T));
+    const lastDoc = snapshot.docs[snapshot.docs.length - 1] || null;
+
+    return {
+      items,
+      lastDoc,
+      hasMore: snapshot.docs.length === pageSize
+    };
+  } catch (error) {
+    console.error(`Error fetching paginated ${collName}:`, error);
+    throw error;
+  }
+}
 
 export async function exportAllData() {
   try {

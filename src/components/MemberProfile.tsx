@@ -118,7 +118,7 @@ export function MemberProfile({ onLogout, onUpdate, onCancelBooking }: MemberPro
                      </div>
                      <div>
                         <p className="font-bold">{lesson.title}</p>
-                        <p className="text-sm text-ink/60 font-serif italic">{format(new Date(lesson.start), 'HH:mm')} • {t(lesson.lessonType.toLowerCase())}</p>
+                        <p className="text-sm text-ink/60 font-serif italic">{format(new Date(lesson.start), 'HH:mm')} • {lesson.lessonType ? t(lesson.lessonType.toLowerCase()) : ''}</p>
                      </div>
                   </div>
                   <Button variant="ghost" onClick={() => onCancelBooking(lesson.id)} className="text-red-500 hover:text-red-600 hover:bg-red-50 px-4 py-2">

@@ -29,10 +29,11 @@ export const PlanningModule: React.FC<PlanningModuleProps> = ({
   const [search, setSearch] = React.useState('');
   const [sortBy, setSortBy] = React.useState('start');
 
-  const filteredLessons = sortData(lessons.filter(l => 
-    l.title?.toLowerCase().includes(search.toLowerCase()) ||
-    l.level?.toLowerCase().includes(search.toLowerCase())
-  ), sortBy);
+  const filteredLessons = sortData(lessons.filter(l => {
+    const s = search.toLowerCase();
+    return (l.title?.toLowerCase() || '').includes(s) ||
+           (l.level?.toLowerCase() || '').includes(s);
+  }), sortBy);
 
   const sortOptions = [
     { id: 'start', label: t('sort_date') },

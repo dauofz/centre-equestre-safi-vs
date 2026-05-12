@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Routes, Route, useNavigate, useParams, useLocation, Link, Navigate } from 'react-router-dom';
 import { doc, setDoc, serverTimestamp, deleteDoc } from 'firebase/firestore';
 import { db, handleFirestoreError } from '../lib/firebase';
 import { OperationType, Member } from '../types';
@@ -27,6 +28,7 @@ import { FinancesModule } from './admin/FinancesModule';
 import { PlanningModule } from './admin/PlanningModule';
 import { ShowcaseModule } from './admin/ShowcaseModule';
 import { NewsModule } from './admin/NewsModule';
+import { AnalyticsModule } from './admin/AnalyticsModule';
 import { StocksModule } from './admin/StocksModule';
 import { ArchivesModule } from './admin/ArchivesModule';
 import { LanguageSettings } from './admin/LanguageSettings';
@@ -45,12 +47,17 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
   const { showNotification, showConfirm, showAlert } = useNotifications();
   const userRole = member?.roles?.[0] || 'admin';
   const { isMobile, isTablet } = useResponsive();
+  const navigate = useNavigate();
+  const location = useLocation();
 
   const logic = useAdminPanelLogic(member, userRole);
+  
+  // Sync activeSubTab with URL
+  const activeSubTab = location.pathname.split('/').pop() || 'dashboard';
 
   const getActiveModuleLabel = () => {
     for (const group of logic.sidebarGroups) {
-      const item = group.items.find(i => i.id === logic.activeSubTab);
+      const item = group.items.find(i => i.id === activeSubTab);
       if (item) return item.label;
     }
     return t('menu');
@@ -87,38 +94,38 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
 
   const filteredMembers = logic.members.filter(m => 
     !m.archived && m.status !== 'archived' && (
-      m.displayName?.toLowerCase().includes(logic.searchMember.toLowerCase()) || 
-      m.email?.toLowerCase().includes(logic.searchMember.toLowerCase())
+      (m.displayName?.toLowerCase() || '').includes((logic.searchMember || '').toLowerCase()) || 
+      (m.email?.toLowerCase() || '').includes((logic.searchMember || '').toLowerCase())
     )
   );
 
   const filteredHorses = logic.horses.filter(h => 
     !h.archived && h.status !== 'Retired' && (
-      h.name?.toLowerCase().includes(logic.searchHorse.toLowerCase()) ||
-      h.breed?.toLowerCase().includes(logic.searchHorse.toLowerCase())
+      (h.name?.toLowerCase() || '').includes((logic.searchHorse || '').toLowerCase()) ||
+      (h.breed?.toLowerCase() || '').includes((logic.searchHorse || '').toLowerCase())
     )
   );
 
   const filteredStock = logic.stock.filter(s => 
     !s.archived && s.status !== 'archived' && (
-      s.name?.toLowerCase().includes(logic.searchStock.toLowerCase()) ||
-      s.unit?.toLowerCase().includes(logic.searchStock.toLowerCase())
+      (s.name?.toLowerCase() || '').includes((logic.searchStock || '').toLowerCase()) ||
+      (s.unit?.toLowerCase() || '').includes((logic.searchStock || '').toLowerCase())
     )
   );
 
   const filteredTransactions = logic.transactions.filter(tx => {
     if (tx.archived || tx.status === 'Archived') return false;
     const mName = logic.members.find(m => m.uid === tx.userId)?.displayName || '';
-    return mName.toLowerCase().includes(logic.searchTransaction.toLowerCase()) ||
-           tx.description?.toLowerCase().includes(logic.searchTransaction.toLowerCase());
+    const s = (logic.searchTransaction || '').toLowerCase();
+    return mName.toLowerCase().includes(s) ||
+           (tx.description?.toLowerCase() || '').includes(s);
   });
   
   const filteredStaff = logic.members.filter(m => {
     const isStaff = m.roles?.some((r: string) => ['admin', 'manager', 'instructor', 'secretary'].includes(r));
-    return isStaff && (m.displayName?.toLowerCase().includes(logic.searchStaff.toLowerCase()) || m.email?.toLowerCase().includes(logic.searchStaff.toLowerCase()));
+    const s = (logic.searchStaff || '').toLowerCase();
+    return isStaff && ((m.displayName?.toLowerCase() || '').includes(s) || (m.email?.toLowerCase() || '').includes(s));
   });
-
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false); // Move this from logic if needed, but it's in logic
 
   return (
     <div className="admin-content-padding relative">
@@ -136,7 +143,7 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
             <p className="text-[8px] font-black uppercase tracking-[0.2em] text-olive/40 mt-0.5">{t('administrationLabel')}</p>
           </div>
         </div>
-        <button onClick={() => logic.setIsSidebarOpen(true)} className="w-10 h-10 rounded-full bg-olive text-cream flex items-center justify-center shadow-lg active:scale-90 transition-all hover:bg-olive/90">
+        <button onClick={() => logic.setIsSidebarOpen(true)} className="w-10 h-10 rounded-full bg-olive text-cream items-center justify-center shadow-lg active:scale-90 transition-all hover:bg-olive/90 flex">
           <Menu className="w-5 h-5" />
         </button>
       </div>
@@ -159,23 +166,23 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
                   {!isTablet && <h3 className="px-6 text-[10px] font-black text-olive/20 uppercase tracking-[0.25em] mb-2">{group.label}</h3>}
                   <div className="flex flex-col gap-1">
                     {group.items.map((item) => (
-                      <button 
+                      <Link 
                         key={item.id} 
+                        to={`/admin/${item.id}`}
                         onClick={() => {
-                          logic.setActiveSubTab(item.id);
                           window.scrollTo({ top: 0, behavior: 'smooth' });
                         }} 
                         className={cn(
                           "w-full flex items-center transition-all duration-300 group relative overflow-hidden", 
                           isTablet ? "justify-center p-5 rounded-2xl" : "gap-4 px-6 py-4 rounded-2xl btn-text font-black tracking-widest", 
-                          logic.activeSubTab === item.id 
+                          activeSubTab === item.id 
                             ? "bg-olive text-cream shadow-2xl shadow-olive/20 translate-x-1" 
                             : "text-olive/50 hover:text-olive hover:bg-stone-50"
                         )}
                       >
-                        <item.icon className={cn(isTablet ? "w-6 h-6" : "w-5 h-5", logic.activeSubTab === item.id ? "text-gold" : "text-olive/20 group-hover:text-olive/40")} />
+                        <item.icon className={cn(isTablet ? "w-6 h-6" : "w-5 h-5", activeSubTab === item.id ? "text-gold" : "text-olive/20 group-hover:text-olive/40")} />
                         {!isTablet && <span className="truncate">{item.label}</span>}
-                      </button>
+                      </Link>
                     ))}
                   </div>
                 </div>
@@ -206,10 +213,10 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
                       <div className="px-4"><h3 className="text-[clamp(0.6rem,1.2vw,0.75rem)] font-black text-olive/20 uppercase tracking-[0.3em]">{group.label}</h3></div>
                       <div className="flex flex-col gap-1.5 px-1">
                         {group.items.map((item) => (
-                          <button key={item.id} onClick={() => { logic.setActiveSubTab(item.id); logic.setIsSidebarOpen(false); }} className={cn("w-full flex items-center gap-4 px-5 py-4 rounded-2xl btn-text transition-all", logic.activeSubTab === item.id ? "bg-olive text-white shadow-xl shadow-olive/10 translate-x-1" : "text-olive/60 active:bg-olive/5")}>
-                            <item.icon className={cn("w-5 h-5", logic.activeSubTab === item.id ? "text-gold" : "text-olive/20")} />
+                          <Link key={item.id} to={`/admin/${item.id}`} onClick={() => { logic.setIsSidebarOpen(false); }} className={cn("w-full flex items-center gap-4 px-5 py-4 rounded-2xl btn-text transition-all", activeSubTab === item.id ? "bg-olive text-white shadow-xl shadow-olive/10 translate-x-1" : "text-olive/60 active:bg-olive/5")}>
+                            <item.icon className={cn("w-5 h-5", activeSubTab === item.id ? "text-gold" : "text-olive/20")} />
                             <span className="truncate flex-1 text-left font-bold">{item.label}</span>
-                          </button>
+                          </Link>
                         ))}
                       </div>
                     </div>
@@ -221,8 +228,8 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
         </AnimatePresence>
 
       <main className="flex-1 min-w-0">
-        <AnimatePresence mode="wait">
-          {logic.activeSubTab === 'dashboard' && (
+        <Routes>
+          <Route path="dashboard" element={
             <DashboardModule 
               roleKPIs={logic.roleKPIs}
               revenueData={logic.revenueData}
@@ -230,21 +237,21 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
               filteredMembers={filteredMembers}
               searchMember={logic.searchMember}
               setSearchMember={logic.setSearchMember}
-              onEditMember={(m) => { logic.setEditingMember(m); logic.setIsMemberModalOpen(true); }}
-              onImportMembers={async (file) => {
+              onEditMember={(m: any) => { logic.setEditingMember(m); logic.setIsMemberModalOpen(true); }}
+              onImportMembers={async (file: any) => {
                 try {
                   await importCollection('members', file);
                   showNotification({ message: t('importSuccess') || 'Importé avec succès' });
                 } catch (e) { showNotification({ message: 'Erreur d\'importation', type: 'error' }); }
               }}
-              onNavigate={(id) => logic.setActiveSubTab(id)}
+              onNavigate={(id: string) => navigate(`/admin/${id}`)}
               onFullExport={async () => {
                 try {
                   await exportAllData();
                   showNotification({ message: t('exportSuccess') || 'Sauvegarde terminée' });
                 } catch (e) { showNotification({ message: 'Erreur d\'exportation', type: 'error' }); }
               }}
-              onFullImport={async (file) => {
+              onFullImport={async (file: any) => {
                 showConfirm({
                   title: t('import'),
                   message: t('confirmFullImport') || 'Attention : cela va écraser les données existantes. Continuer ?',
@@ -258,12 +265,33 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
                 });
               }}
               onSeedSuccess={() => showNotification({ message: 'Simulation de données terminée avec succès !' })}
-              onSeedError={(err) => showNotification({ message: `Erreur simulation: ${err}`, type: 'error' })}
+              onSeedError={(err: any) => showNotification({ message: `Erreur simulation: ${err}`, type: 'error' })}
               onRecoveryAction={logic.handleRecoveryAction}
+              alertCols={logic.alertCols}
+              setAlertCols={logic.setAlertCols}
+              shouldWipeOnSeed={logic.shouldWipeOnSeed}
+              setShouldWipeOnSeed={logic.setShouldWipeOnSeed}
+              kpiOrder={logic.kpiOrder}
+              setKpiOrder={logic.setKpiOrder}
+              alertOrder={logic.alertOrder}
+              setAlertOrder={logic.setAlertOrder}
             />
-          )}
+          } />
 
-          {logic.activeSubTab === 'members' && (
+          <Route path="analytics" element={
+            <AnalyticsModule
+              transactions={logic.transactions}
+              members={logic.members}
+              lessons={logic.lessons}
+              horses={logic.horses}
+              stocks={logic.stock}
+              revenueData={logic.revenueData}
+              kpiOrder={logic.analyticsKpiOrder}
+              setKpiOrder={logic.setAnalyticsKpiOrder}
+            />
+          } />
+          
+          <Route path="members" element={
             <MembersModule 
               members={logic.members}
               filteredMembers={filteredMembers}
@@ -281,9 +309,9 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
                 } catch (e) { showNotification({ message: 'Erreur', type: 'error' }); }
               }}
             />
-          )}
+          } />
 
-          {logic.activeSubTab === 'users' && (
+          <Route path="users" element={
             <StaffModule 
               filteredStaff={filteredStaff}
               searchStaff={logic.searchStaff}
@@ -299,9 +327,9 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
               }}
               allStaff={logic.members}
             />
-          )}
+          } />
 
-          {logic.activeSubTab === 'horses' && (
+          <Route path="horses" element={
             <HorsesModule 
               horses={logic.horses}
               filteredHorses={filteredHorses}
@@ -318,9 +346,9 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
                 } catch (e) { showNotification({ message: 'Erreur', type: 'error' }); }
               }}
             />
-          )}
+          } />
 
-          {logic.activeSubTab === 'finances' && (
+          <Route path="finances" element={
             <FinancesModule 
               transactions={filteredTransactions} 
               members={logic.members} 
@@ -337,9 +365,9 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
                 } catch (e) { showNotification({ message: 'Erreur', type: 'error' }); }
               }}
             />
-          )}
+          } />
 
-          {logic.activeSubTab === 'planning' && (
+          <Route path="planning" element={
             <PlanningModule 
               lessons={logic.lessons} 
               onAddLesson={() => { logic.setEditingLesson(null); logic.setIsLessonModalOpen(true); }}
@@ -352,9 +380,9 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
                 } catch (e) { showNotification({ message: 'Erreur', type: 'error' }); }
               }}
             />
-          )}
+          } />
 
-          {logic.activeSubTab === 'stocks' && (
+          <Route path="stocks" element={
             <StocksModule 
               stock={filteredStock} 
               search={logic.searchStock}
@@ -370,9 +398,9 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
                 } catch (e) { showNotification({ message: 'Erreur', type: 'error' }); }
               }}
             />
-          )}
+          } />
 
-          {logic.activeSubTab === 'showcase' && (
+          <Route path="showcase" element={
             <ShowcaseModule 
               vitrineConfig={logic.vitrineConfig}
               setVitrineConfig={logic.setVitrineConfig}
@@ -392,9 +420,9 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
               isSuccess={logic.showcaseSuccess}
               showNav={showNav}
             />
-          )}
+          } />
 
-          {logic.activeSubTab === 'comm' && (
+          <Route path="comm" element={
             <NewsModule 
               newsDraft={logic.newsDraft}
               setNewsDraft={logic.setNewsDraft}
@@ -404,9 +432,9 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
               }}
               isSuccess={logic.newsSuccess}
             />
-          )}
+          } />
 
-          {logic.activeSubTab === 'archives' && (
+          <Route path="archives" element={
             <ArchivesModule 
               members={logic.members}
               horses={logic.horses}
@@ -424,10 +452,12 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
                 if (type === 'stocks') { logic.setEditingStock(item); logic.setIsStockModalOpen(true); }
               }}
             />
-          )}
+          } />
 
-          {logic.activeSubTab === 'config' && <LanguageSettings />}
-        </AnimatePresence>
+          <Route path="config" element={<LanguageSettings />} />
+          
+          <Route path="*" element={<Navigate to="dashboard" replace />} />
+        </Routes>
 
         <ManagementModals type="member" isOpen={logic.isMemberModalOpen} onClose={() => logic.setIsMemberModalOpen(false)} data={logic.editingMember} />
         <ManagementModals type="horse" isOpen={logic.isHorseModalOpen} onClose={() => logic.setIsHorseModalOpen(false)} data={logic.editingHorse} />

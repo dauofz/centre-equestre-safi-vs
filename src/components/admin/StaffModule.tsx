@@ -47,9 +47,9 @@ export const StaffModule: React.FC<StaffModuleProps> = ({
   });
 
   const filtered = sortData(filteredStaff.filter(s => {
-    const searchLower = searchStaff.toLowerCase();
-    const matchesSearch = s.displayName?.toLowerCase().includes(searchLower) ||
-                         s.email?.toLowerCase().includes(searchLower);
+    const searchLower = (searchStaff || '').toLowerCase();
+    const matchesSearch = (s.displayName?.toLowerCase() || '').includes(searchLower) ||
+                         (s.email?.toLowerCase() || '').includes(searchLower);
     
     if (!matchesSearch) return false;
 
@@ -192,7 +192,7 @@ export const StaffModule: React.FC<StaffModuleProps> = ({
 
       <div className={cn(
         viewMode === 'grid' 
-          ? "grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6"
+          ? "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 3xl:grid-cols-5 gap-4 sm:gap-6"
           : "bg-white rounded-[40px] shadow-sm border border-olive/5 overflow-hidden"
       )}>
         {viewMode === 'grid' ? (

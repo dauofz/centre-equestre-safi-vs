@@ -56,9 +56,9 @@ export const MembersModule: React.FC<MembersModuleProps> = ({
   });
 
   const filtered = sortData(members.filter(m => {
-    const searchLower = searchMember.toLowerCase();
-    const nameMatch = m.displayName?.toLowerCase().includes(searchLower);
-    const emailMatch = m.email?.toLowerCase().includes(searchLower);
+    const searchLower = (searchMember || '').toLowerCase();
+    const nameMatch = (m.displayName?.toLowerCase() || '').includes(searchLower);
+    const emailMatch = (m.email?.toLowerCase() || '').includes(searchLower);
     
     if (!nameMatch && !emailMatch) return false;
 
@@ -231,7 +231,7 @@ export const MembersModule: React.FC<MembersModuleProps> = ({
 
       <div className={cn(
         viewMode === 'grid' 
-          ? "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6"
+          ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 gap-6"
           : "bg-white rounded-[40px] shadow-sm border border-olive/5 overflow-hidden"
       )}>
         {viewMode === 'grid' ? (

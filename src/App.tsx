@@ -1,8 +1,8 @@
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'motion/react';
-import { format } from 'date-fns';
-import { doc, setDoc, updateDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
+import { Routes, Route, useNavigate, useLocation, Navigate } from 'react-router-dom';
+import { doc, updateDoc, arrayUnion } from 'firebase/firestore';
 import { db } from './lib/firebase';
 import { useAuth } from './context/AuthContext';
 import { useData } from './context/DataContext';
@@ -11,7 +11,6 @@ import { useData } from './context/DataContext';
 import { Navbar } from './components/layout/Navbar';
 import { LoginModal } from './components/LoginModal';
 import AIAssistant from './components/AIAssistant';
-import AdminPanel from './components/AdminPanel';
 import { Hero } from './components/sections/Hero';
 import { Marquee } from './components/sections/Marquee';
 import { Values } from './components/sections/Values';
@@ -27,25 +26,25 @@ import { ScheduleGrid } from './components/ScheduleGrid';
 import { cn } from './lib/utils';
 import { Loader2 } from 'lucide-react';
 
+// Lazy load Admin Panel as it's heavy
+const AdminPanel = lazy(() => import('./components/AdminPanel'));
+
 export default function App() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { loading: authLoading, user, member, isAdmin, isStaff } = useAuth();
   const { loading: dataLoading, vitrineConfig } = useData();
+  const navigate = useNavigate();
+  const location = useLocation();
   
-  const [activeTab, setActiveTab] = useState('home');
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [zoomedImage, setZoomedImage] = useState<string | null>(null);
   const [isHovering, setIsHovering] = useState(false);
 
-  // Auto-redirect to dashboard if logged in and on home
+  // Auto-redirect removed to allow logged in users to see the landing page
   useEffect(() => {
-    if (user && activeTab === 'home') {
-      setActiveTab('dashboard');
-    }
-    if (!user && activeTab !== 'home') {
-      setActiveTab('home');
-    }
-  }, [user]);
+    // If we wanted a button to go back to landing page, we can now.
+    // Redirection only happens if the user specifically needs to be elsewhere.
+  }, [user, location.pathname, navigate]);
 
   const handleBooking = async (lessonId: string) => {
     if (!user) {
@@ -54,19 +53,12 @@ export default function App() {
     }
     try {
       const lessonRef = doc(db, 'lessons', lessonId);
-      const isBooked = member?.uid && member.uid.length > 0; // Simplified for this logic
-      // In a real app, check if riderIds contains user.uid
-      // For now, let's just toggle
       await updateDoc(lessonRef, {
         riderIds: arrayUnion(user.uid)
       });
     } catch (e) {
       console.error("Booking error:", e);
     }
-  };
-
-  const handleLogout = () => {
-    // AuthContext handles the state, we just need to call signOut if we had a button here
   };
 
   const [showNav, setShowNav] = useState(true);
@@ -102,27 +94,26 @@ export default function App() {
     );
   }
 
+  const isHome = location.pathname === '/';
+
   return (
     <div className="min-h-screen bg-cream selection:bg-gold/30 selection:text-olive">
       <Navbar 
-        activeTab={activeTab} 
-        setActiveTab={setActiveTab} 
         onLoginClick={() => setIsLoginModalOpen(true)} 
         showNav={showNav}
         setShowNav={setShowNav}
       />
 
-      <main className={cn(activeTab === 'home' ? "pt-0" : "pt-[72px] md:pt-[80px]")}>
-        <AnimatePresence mode="wait">
-          {activeTab === 'home' ? (
+      <main className={cn(isHome ? "pt-0" : "pt-[72px] md:pt-[80px]")}>
+        <Routes location={location} key={location.pathname}>
+          <Route path="/" element={
             <motion.div
-              key="vitrine"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
             >
               {vitrineConfig?.showHero !== false && (
-                <Hero setActiveTab={setActiveTab} setIsLoginModalOpen={setIsLoginModalOpen} />
+                <Hero setActiveTab={(tab) => navigate(`/${tab}`)} setIsLoginModalOpen={setIsLoginModalOpen} />
               )}
               <Marquee />
               {vitrineConfig?.showValues !== false && <Values />}
@@ -138,39 +129,34 @@ export default function App() {
               )}
               <Footer />
             </motion.div>
-          ) : (
-            <motion.div
-              key="app-content"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              className="px-6 lg:px-12 max-w-7xl mx-auto w-full py-12"
-            >
-              {activeTab === 'dashboard' && (
-                <MemberDashboard 
-                  onBookClick={() => setActiveTab('schedule')} 
-                  onSeeAllHorses={() => setActiveTab('horses')} 
-                />
-              )}
-              {activeTab === 'horses' && (
-                <HorsesGrid onZoomImage={setZoomedImage} />
-              )}
-              {activeTab === 'profile' && (
-                <MemberProfile 
-                  onLogout={handleLogout} 
-                  onUpdate={(data) => console.log("Update profile", data)} 
-                  onCancelBooking={(id) => console.log("Cancel", id)} 
-                />
-              )}
-              {activeTab === 'schedule' && (
-                <ScheduleGrid onBooking={handleBooking} />
-              )}
-              {activeTab === 'admin' && (isStaff || isAdmin) && (
+          } />
+
+          <Route path="/dashboard" element={
+            user ? <MemberDashboard onBookClick={() => navigate('/schedule')} onSeeAllHorses={() => navigate('/horses')} /> : <Navigate to="/" />
+          } />
+
+          <Route path="/horses" element={
+            user ? <HorsesGrid onZoomImage={setZoomedImage} /> : <Navigate to="/" />
+          } />
+
+          <Route path="/profile" element={
+            user ? <MemberProfile onLogout={() => {}} onUpdate={() => {}} onCancelBooking={() => {}} /> : <Navigate to="/" />
+          } />
+
+          <Route path="/schedule" element={
+            user ? <ScheduleGrid onBooking={handleBooking} /> : <Navigate to="/" />
+          } />
+
+          <Route path="/admin/*" element={
+            (isStaff || isAdmin) ? (
+              <Suspense fallback={<div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin text-olive" /></div>}>
                 <AdminPanel showNav={showNav} />
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>
+              </Suspense>
+            ) : <Navigate to="/" />
+          } />
+
+          <Route path="*" element={<Navigate to="/" />} />
+        </Routes>
       </main>
 
       <AIAssistant />

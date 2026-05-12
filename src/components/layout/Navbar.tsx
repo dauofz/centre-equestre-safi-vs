@@ -1,34 +1,36 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'motion/react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { 
   Menu, X, ShieldCheck, LogOut, User as UserIcon, 
-  LayoutDashboard, Calendar, Trophy as HorseIcon, ChevronDown 
+  LayoutDashboard, Calendar, Trophy as HorseIcon 
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
-import { LANGUAGES } from '../../lib/constants';
 import { useAvailableLanguages } from '../../hooks/useAvailableLanguages';
 import { Button } from '../ui/Button';
 import { signOut } from 'firebase/auth';
 import { auth, db } from '../../lib/firebase';
 
 interface NavbarProps {
-  activeTab: string;
-  setActiveTab: (tab: string) => void;
   onLoginClick?: () => void;
   showNav: boolean;
   setShowNav: (show: boolean) => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, onLoginClick, showNav, setShowNav }) => {
+export const Navbar: React.FC<NavbarProps> = ({ onLoginClick, showNav, setShowNav }) => {
   const { t, i18n } = useTranslation();
   const { user, member, isStaff } = useAuth();
   const { vitrineConfig } = useData();
   const { panelLangs, vitrineLangs } = useAvailableLanguages();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const activeTab = location.pathname === '/' ? 'home' : location.pathname.substring(1).split('/')[0];
 
   useEffect(() => {
     const handleScroll = () => {
@@ -39,12 +41,12 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, onLogin
   }, []);
 
   const navItems = [
-    { id: 'home', label: t('home'), icon: LayoutDashboard },
-    { id: 'dashboard', label: t('dashboard'), icon: LayoutDashboard },
-    { id: 'horses', label: t('horses'), icon: HorseIcon },
-    { id: 'schedule', label: t('planning'), icon: Calendar },
-    { id: 'profile', label: t('profile'), icon: UserIcon },
-    { id: 'admin', label: t('management'), icon: ShieldCheck },
+    { id: 'home', path: '/', label: t('home'), icon: LayoutDashboard },
+    { id: 'dashboard', path: '/dashboard', label: t('dashboard'), icon: LayoutDashboard },
+    { id: 'horses', path: '/horses', label: t('horses'), icon: HorseIcon },
+    { id: 'schedule', path: '/schedule', label: t('planning'), icon: Calendar },
+    { id: 'profile', path: '/profile', label: t('profile'), icon: UserIcon },
+    { id: 'admin', path: '/admin', label: t('management'), icon: ShieldCheck },
   ];
 
   const filteredNavItems = React.useMemo(() => {
@@ -52,7 +54,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, onLogin
       return navItems.filter(item => ['home', 'horses', 'schedule'].includes(item.id));
     }
     const items = [];
-    items.push(navItems.find(i => i.id === 'dashboard') || { id: 'home', label: t('home'), icon: LayoutDashboard });
+    items.push(navItems.find(i => i.id === 'dashboard')!);
     items.push(navItems.find(i => i.id === 'schedule')!);
     items.push(navItems.find(i => i.id === 'horses')!);
 
@@ -84,26 +86,33 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, onLogin
 
   const handleLogout = () => {
     signOut(auth);
-    setActiveTab('home');
+    navigate('/');
   };
+
+  const isHome = location.pathname === '/';
 
   return (
     <>
       <header className={cn(
         "fixed left-0 right-0 z-[100] transition-all duration-700 pointer-events-none",
         "top-0",
-        (showNav && (isScrolled || activeTab !== 'home'))
-          ? (user && activeTab !== 'admin' ? "translate-y-8 opacity-100" : "translate-y-0 opacity-100") 
+        (showNav && (isScrolled || !isHome))
+          ? "translate-y-0 opacity-100" 
           : "-translate-y-full opacity-0"
       )}>
-        <div className="container mx-auto px-6">
+        <div className={cn(
+          "mx-auto transition-all duration-700 w-full px-4 md:px-6",
+          isHome ? "max-w-7xl" : "max-w-full"
+        )}>
           <div className={cn(
-            "max-w-7xl mx-auto flex items-center justify-between px-8 py-4 rounded-full border transition-all duration-700 pointer-events-auto",
-            (isScrolled || activeTab !== 'home')
-              ? "glass-blur shadow-2xl shadow-olive/10 border-olive/5" 
+            "flex items-center justify-between px-8 py-4 transition-all duration-700 pointer-events-auto",
+            "w-full mx-auto",
+            (isScrolled || !isHome)
+              ? "glass-blur shadow-2xl shadow-olive/10 border-olive/5 rounded-full" 
               : "bg-transparent border-transparent"
           )}>
-            <div className="flex items-center gap-4 cursor-pointer" onClick={() => setActiveTab('home')}>
+              <div className="flex-1 flex items-center justify-start min-w-[200px]">
+                <Link to="/" className="flex items-center gap-4 cursor-pointer" onClick={() => isHome && window.scrollTo({ top: 0, behavior: 'smooth' })}>
               <div className={cn(
                 "w-10 h-10 bg-olive rounded-xl flex items-center justify-center text-cream shadow-inner transition-transform hover:rotate-6 overflow-hidden",
                 vitrineConfig?.logoUrl && "bg-transparent shadow-none"
@@ -122,16 +131,14 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, onLogin
                   {vitrineConfig?.heroTitle || t('appName')}
                 </h1>
               </div>
-            </div>
+            </Link>
+          </div>
 
-            <nav className="hidden lg:flex items-center gap-12">
+            <nav className="hidden lg:flex items-center gap-12 flex-none">
               {filteredNavItems.map((item) => (
-                <button
+                <Link
                   key={item.id}
-                  onClick={() => {
-                    if (item.id === 'home') window.scrollTo({ top: 0, behavior: 'smooth' });
-                    setActiveTab(item.id);
-                  }}
+                  to={item.path}
                   className={cn(
                     'text-[14px] font-display uppercase tracking-[0.15em] font-black transition-all relative group py-2 active:scale-95',
                     activeTab === item.id ? 'text-gold' : 'text-olive hover:text-ink'
@@ -142,11 +149,11 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, onLogin
                     "absolute bottom-0 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-gold transition-all duration-500",
                     activeTab === item.id ? "opacity-100 scale-100" : "opacity-0 scale-0 group-hover:opacity-100 group-hover:scale-100"
                   )} />
-                </button>
+                </Link>
               ))}
             </nav>
 
-            <div className="flex items-center gap-4">
+            <div className="flex-1 flex items-center justify-end gap-4 min-w-[200px]">
               <div className="hidden md:flex items-center gap-0.5 bg-olive/10 p-0.5 rounded-full border border-olive/5">
                 {activeLanguages.map((lang) => (
                   <button
@@ -164,9 +171,9 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, onLogin
               
               {user ? (
                 <div className="flex items-center gap-3">
-                  <button onClick={() => setActiveTab('profile')} className="w-10 h-10 rounded-full bg-olive/5 border border-olive/10 flex items-center justify-center hover:border-gold transition-all group">
+                  <Link to="/profile" className="w-10 h-10 rounded-full bg-olive/5 border border-olive/10 flex items-center justify-center hover:border-gold transition-all group">
                     <UserIcon className="w-5 h-5 text-olive group-hover:text-gold" />
-                  </button>
+                  </Link>
                   <button onClick={handleLogout} className="hidden md:flex flex-col items-center group">
                     <LogOut className="w-5 h-5 text-olive/40 group-hover:text-rose-500 transition-colors" />
                     <span className="text-[8px] uppercase font-black tracking-widest text-olive/20 group-hover:text-rose-500/60 leading-none mt-1">{t('logout')}</span>
@@ -175,9 +182,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, onLogin
               ) : (
                 <Button 
                   onClick={() => {
-                    console.log("Login button clicked");
                     if (onLoginClick) onLoginClick();
-                    else setActiveTab('login');
                   }} 
                   className="rounded-full px-8 py-3 text-[10px] uppercase tracking-widest"
                 >
@@ -236,23 +241,21 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, onLogin
               </div>
 
               <div className="flex-1 flex flex-col gap-2 overflow-y-auto no-scrollbar">
-                {filteredNavItems.map((Item) => (
-                  <button
-                    key={Item.id}
-                    onClick={() => {
-                      setActiveTab(Item.id);
-                      setIsMenuOpen(false);
-                    }}
+                {filteredNavItems.map((item) => (
+                  <Link
+                    key={item.id}
+                    to={item.path}
+                    onClick={() => setIsMenuOpen(false)}
                     className={cn(
                       'w-full flex items-center gap-4 py-4 px-5 rounded-2xl text-[12px] font-black uppercase tracking-widest transition-all',
-                      activeTab === Item.id 
+                      activeTab === item.id 
                         ? 'bg-olive text-cream shadow-xl shadow-olive/10' 
                         : 'text-olive/50 hover:bg-olive/5'
                     )}
                   >
-                    <Item.icon className={cn("w-5 h-5", activeTab === Item.id ? "text-gold" : "text-olive/20")} />
-                    {Item.label}
-                  </button>
+                    <item.icon className={cn("w-5 h-5", activeTab === item.id ? "text-gold" : "text-olive/20")} />
+                    {item.label}
+                  </Link>
                 ))}
               </div>
 
