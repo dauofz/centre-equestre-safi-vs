@@ -54,6 +54,7 @@ export const MembersModule: React.FC<MembersModuleProps> = ({
     type: '',
     role: ''
   });
+  const [displayLimit, setDisplayLimit] = React.useState(20);
 
   const filtered = sortData(members.filter(m => {
     const searchLower = (searchMember || '').toLowerCase();
@@ -69,6 +70,11 @@ export const MembersModule: React.FC<MembersModuleProps> = ({
 
     return true;
   }), sortBy);
+
+  const displayed = filtered.slice(0, displayLimit);
+  const hasMore = filtered.length > displayLimit;
+
+  const loadMore = () => setDisplayLimit(prev => prev + 20);
 
   const sortOptions = [
     { id: 'displayName', label: t('sort_name') },
@@ -235,7 +241,7 @@ export const MembersModule: React.FC<MembersModuleProps> = ({
           : "bg-white rounded-[40px] shadow-sm border border-olive/5 overflow-hidden"
       )}>
         {viewMode === 'grid' ? (
-          filtered.map(m => (
+          displayed.map(m => (
             <motion.div 
               key={m.uid} 
               layout
@@ -282,7 +288,7 @@ export const MembersModule: React.FC<MembersModuleProps> = ({
               </tr>
             </thead>
             <tbody>
-              {filtered.map(m => (
+              {displayed.map(m => (
                 <tr key={m.uid} className="border-b border-olive/5 hover:bg-olive/[0.01] transition-colors group">
                   <td className="px-8 py-6">
                     <div className="flex items-center gap-4">
@@ -319,12 +325,25 @@ export const MembersModule: React.FC<MembersModuleProps> = ({
             </tbody>
           </table>
         )}
-        {filtered.length === 0 && (
+        
+        {displayed.length === 0 && (
           <div className="py-20 text-center">
             <p className="text-sm text-olive/30 italic font-bold">{t('noData')}</p>
           </div>
         )}
       </div>
+
+      {hasMore && (
+        <div className="flex justify-center mt-8">
+          <Button 
+            variant="outline" 
+            onClick={loadMore}
+            className="px-12 py-4 rounded-full text-[10px] uppercase font-black tracking-[0.2em] border-olive/20 hover:border-gold hover:text-gold transition-all group"
+          >
+            {t('showMore')} ({filtered.length - displayed.length} restants)
+          </Button>
+        </div>
+      )}
     </motion.div>
   );
 };

@@ -244,11 +244,7 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
                   showNotification({ message: t('importSuccess') || 'Importé avec succès' });
                 } catch (e) { showNotification({ message: 'Erreur d\'importation', type: 'error' }); }
               }}
-<<<<<<< HEAD
               onNavigate={(id: string) => navigate(`/admin/${id}`)}
-=======
-              onNavigate={(id: string) => logic.setActiveSubTab(id)}
->>>>>>> f8b234e26f3b17821c42fff1f15a68ce7993c93f
               onFullExport={async () => {
                 try {
                   await exportAllData();
@@ -282,11 +278,7 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
             />
           } />
 
-<<<<<<< HEAD
           <Route path="analytics" element={
-=======
-          {logic.activeSubTab === 'analytics' && (
->>>>>>> f8b234e26f3b17821c42fff1f15a68ce7993c93f
             <AnalyticsModule
               transactions={logic.transactions}
               members={logic.members}
@@ -297,14 +289,9 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
               kpiOrder={logic.analyticsKpiOrder}
               setKpiOrder={logic.setAnalyticsKpiOrder}
             />
-<<<<<<< HEAD
           } />
           
           <Route path="members" element={
-=======
-          )}
-          {logic.activeSubTab === 'members' && (
->>>>>>> f8b234e26f3b17821c42fff1f15a68ce7993c93f
             <MembersModule 
               members={logic.members}
               filteredMembers={filteredMembers}

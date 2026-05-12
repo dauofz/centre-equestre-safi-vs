@@ -41,6 +41,7 @@ export const HorseList: React.FC<HorseListProps> = ({
     healthStatus: '',
     breed: ''
   });
+  const [displayLimit, setDisplayLimit] = useState(20);
 
   const search = onSearchChange ? searchQuery : localSearch;
   const filteredHorses = sortData(horses.filter(h => {
@@ -57,6 +58,11 @@ export const HorseList: React.FC<HorseListProps> = ({
 
     return true;
   }), sortBy);
+
+  const displayed = filteredHorses.slice(0, displayLimit);
+  const hasMore = filteredHorses.length > displayLimit;
+
+  const loadMore = () => setDisplayLimit(prev => prev + 20);
 
   const breeds = Array.from(new Set(horses.map(h => h.breed).filter(Boolean)));
 
@@ -205,7 +211,7 @@ export const HorseList: React.FC<HorseListProps> = ({
       {/* Grid View */}
       {viewMode === 'grid' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 gap-8 md:gap-12">
-          {filteredHorses.map(h => (
+          {displayed.map(h => (
             <motion.div 
               layout
               key={h.id || h.uid}
@@ -277,7 +283,7 @@ export const HorseList: React.FC<HorseListProps> = ({
               </tr>
             </thead>
             <tbody>
-              {filteredHorses.map(h => (
+              {displayed.map(h => (
                 <tr key={h.id || h.uid} className="border-b border-olive/5 hover:bg-olive/[0.01] transition-colors group">
                   <td className="px-6 sm:px-8 py-6">
                     <div className="flex items-center gap-4">
@@ -322,11 +328,23 @@ export const HorseList: React.FC<HorseListProps> = ({
               ))}
             </tbody>
           </table>
-          {filteredHorses.length === 0 && (
+          {displayed.length === 0 && (
             <div className="py-20 text-center">
               <p className="text-sm text-olive/30 italic font-bold">{t('noData')}</p>
             </div>
           )}
+        </div>
+      )}
+
+      {hasMore && (
+        <div className="flex justify-center mt-8">
+          <Button 
+            variant="outline" 
+            onClick={loadMore}
+            className="px-12 py-4 rounded-full text-[10px] uppercase font-black tracking-[0.2em] border-olive/20 hover:border-gold hover:text-gold transition-all group"
+          >
+            {t('showMore')} ({filteredHorses.length - displayed.length} restants)
+          </Button>
         </div>
       )}
 

@@ -79,6 +79,7 @@ export const FinancesModule: React.FC<FinancesModuleProps> = ({
   const [activeFilters, setActiveFilters] = React.useState({
     status: '', type: '', category: '', creator: '', minAmount: '', maxAmount: '', startDate: '', endDate: '', riderId: ''
   });
+  const [displayLimit, setDisplayLimit] = React.useState(20);
 
   const getMember = (uid: string) => members.find(m => m.uid === uid);
   const getMemberName = (uid: string) => getMember(uid)?.displayName || uid;
@@ -110,6 +111,11 @@ export const FinancesModule: React.FC<FinancesModuleProps> = ({
     if (activeFilters.riderId && tx.userId !== activeFilters.riderId) return false;
     return true;
   }), sortBy);
+
+  const displayed = filtered.slice(0, displayLimit);
+  const hasMore = filtered.length > displayLimit;
+
+  const loadMore = () => setDisplayLimit(prev => prev + 20);
 
   const totalRevenue = transactions
     .filter(tx => (tx.status === 'paid' || (tx.status as string) === 'partial') && tx.type !== 'quote')
@@ -164,7 +170,7 @@ export const FinancesModule: React.FC<FinancesModuleProps> = ({
             </tr>
           </thead>
           <tbody>
-            {filtered.map((tx) => (
+            {displayed.map((tx) => (
               <tr key={tx.id} className="group hover:bg-cream/40 transition-colors border-b border-olive/5 last:border-0">
                 <td className="py-4 text-xs font-bold text-olive/60 px-4">{tx.date?.toDate ? tx.date.toDate().toLocaleDateString() : new Date(tx.date).toLocaleDateString()}</td>
                 <td className="py-4 px-4">
@@ -217,6 +223,18 @@ export const FinancesModule: React.FC<FinancesModuleProps> = ({
           </tbody>
         </table>
       </div>
+
+      {hasMore && (
+        <div className="flex justify-center mt-8">
+          <Button 
+            variant="outline" 
+            onClick={loadMore}
+            className="px-12 py-4 rounded-full text-[10px] uppercase font-black tracking-[0.2em] border-olive/20 hover:border-gold hover:text-gold transition-all group"
+          >
+            {t('showMore')} ({filtered.length - displayed.length} restants)
+          </Button>
+        </div>
+      )}
     </motion.div>
   );
 };

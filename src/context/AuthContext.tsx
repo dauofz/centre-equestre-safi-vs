@@ -62,13 +62,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
           if (docSnap && docSnap.exists()) {
             let data = docSnap.data() as Member;
-            const isEmailAdmin = ADMIN_EMAILS.includes(u.email || '');
             
             // Apply preferred language immediately
             if (data.preferredLanguage && i18n.language !== data.preferredLanguage) {
               i18n.changeLanguage(data.preferredLanguage);
             }
 
+            // Bootstrap admin role if email matches, but prefer dynamic roles thereafter
+            const isEmailAdmin = ADMIN_EMAILS.includes(u.email || '');
             if (isEmailAdmin && !data.roles?.includes('admin')) {
               data = { ...data, roles: Array.from(new Set([...(data.roles || []), 'admin'])), status: 'active' };
               try {
@@ -107,7 +108,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => unsubscribe();
   }, []);
 
-  const isAdmin = !!(user && (ADMIN_EMAILS.includes(user.email || '') || member?.roles?.includes('admin')));
+  // Use dynamic roles from Firestore for authorization
+  const isAdmin = !!(user && member?.roles?.includes('admin'));
   const isStaff = !!(user && (isAdmin || member?.roles?.some(r => ['manager', 'instructor', 'secretary'].includes(r))));
 
   return (

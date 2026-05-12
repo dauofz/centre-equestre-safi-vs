@@ -113,7 +113,7 @@ export default function App() {
               exit={{ opacity: 0 }}
             >
               {vitrineConfig?.showHero !== false && (
-                <Hero setActiveTab={(tab) => navigate(`/${tab}`)} setIsLoginModalOpen={setIsLoginModalOpen} />
+                <Hero setIsLoginModalOpen={setIsLoginModalOpen} />
               )}
               <Marquee />
               {vitrineConfig?.showValues !== false && <Values />}
@@ -129,7 +129,6 @@ export default function App() {
               )}
               <Footer />
             </motion.div>
-<<<<<<< HEAD
           } />
 
           <Route path="/dashboard" element={
@@ -151,39 +150,6 @@ export default function App() {
           <Route path="/admin/*" element={
             (isStaff || isAdmin) ? (
               <Suspense fallback={<div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin text-olive" /></div>}>
-=======
-          ) : (
-            <motion.div
-              key="app-content"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              className={cn(
-                "w-full py-6 md:py-12",
-                "max-w-full px-0"
-              )}
-            >
-              {activeTab === 'dashboard' && (
-                <MemberDashboard 
-                  onBookClick={() => setActiveTab('schedule')} 
-                  onSeeAllHorses={() => setActiveTab('horses')} 
-                />
-              )}
-              {activeTab === 'horses' && (
-                <HorsesGrid onZoomImage={setZoomedImage} />
-              )}
-              {activeTab === 'profile' && (
-                <MemberProfile 
-                  onLogout={handleLogout} 
-                  onUpdate={(data) => console.log("Update profile", data)} 
-                  onCancelBooking={(id) => console.log("Cancel", id)} 
-                />
-              )}
-              {activeTab === 'schedule' && (
-                <ScheduleGrid onBooking={handleBooking} />
-              )}
-              {activeTab === 'admin' && (isStaff || isAdmin) && (
->>>>>>> f8b234e26f3b17821c42fff1f15a68ce7993c93f
                 <AdminPanel showNav={showNav} />
               </Suspense>
             ) : <Navigate to="/" />

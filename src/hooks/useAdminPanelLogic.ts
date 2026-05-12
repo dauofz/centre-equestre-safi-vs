@@ -23,12 +23,12 @@ import {
   FileText,
   ShieldAlert,
   Camera,
-  AlertTriangle,
+  AlertTriangle, 
   LayoutDashboard
-} from 'lucide-react';
-import { ADMIN_EMAILS } from '../lib/constants';
-import { useData } from '../context/DataContext';
-import { useFinancialAlerts } from './useFinancialAlerts';
+  } from 'lucide-react';
+  import { useData } from '../context/DataContext';
+  import { useFinancialAlerts } from './useFinancialAlerts';
+
 import { getRandInt, parseDate } from '../lib/utils';
 
 export interface SidebarItem {
@@ -249,7 +249,7 @@ export function useAdminPanelLogic(member: Member | null, userRole: string) {
       }
     ];
 
-    const isAdminUser = userRole === 'admin' || (member?.roles && member.roles.includes('admin')) || (auth.currentUser && ADMIN_EMAILS.includes(auth.currentUser.email || ''));
+    const isAdminUser = userRole === 'admin' || (member?.roles && member.roles.includes('admin'));
     
     return allGroups.map(group => ({
       ...group,
