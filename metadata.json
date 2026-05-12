@@ -1,6 +1,6 @@
 {
-  "name": "Centre Équestre Pro",
+  "name": "Centre Équestre Safi",
   "description": "Système de gestion complet pour centre équestre : membres, chevaux, stocks, finances et suivi de santé.",
-  "requestFramePermissions": [
-  ]
+  "requestFramePermissions": [],
+  "majorCapabilities": []
 }

@@ -32,7 +32,7 @@ export const Footer: React.FC = () => {
                    { icon: Instagram, link: vitrineConfig?.instagramLink },
                    { icon: Facebook, link: vitrineConfig?.facebookLink },
                    { icon: Youtube, link: vitrineConfig?.youtubeLink },
-                   { icon: MessageCircle, link: vitrineConfig?.whatsappLink }
+                   { icon: MessageCircle, link: vitrineConfig?.whatsappNumber ? `https://wa.me/${vitrineConfig.whatsappNumber.replace(/\D/g, '')}` : '#' }
                  ].map((social, i) => (
                     <a key={i} href={social.link} target="_blank" rel="noreferrer" className="w-12 h-12 rounded-full border border-white/10 flex items-center justify-center hover:bg-gold hover:text-ink transition-all">
                        <social.icon className="w-5 h-5" />

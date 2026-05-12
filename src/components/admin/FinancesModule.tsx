@@ -17,12 +17,15 @@ import {
   MessageCircle,
   TrendingDown,
   FileText,
-  BadgeCent
+  BadgeCent,
+  ChevronRight
 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { ActionMenu } from '../ui/ActionMenu';
 import { cn, exportToCSV, sortData } from '../../lib/utils';
 import { ModuleControls } from '../ui/ModuleControls';
+import { generateInvoicePDF } from '../../lib/pdfUtils';
+import { useData } from '../../context/DataContext';
 
 interface Transaction {
   id: string;
@@ -69,6 +72,7 @@ export const FinancesModule: React.FC<FinancesModuleProps> = ({
 }) => {
   const { t } = useTranslation();
   const { showAlert } = useNotifications();
+  const { clubSettings } = useData();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [viewMode, setViewMode] = React.useState<'list' | 'grid'>('list');
   const [sortBy, setSortBy] = React.useState('date');
@@ -96,10 +100,10 @@ export const FinancesModule: React.FC<FinancesModuleProps> = ({
   };
 
   const filtered = sortData(transactions.filter(tx => {
-    const searchLower = search.toLowerCase();
+    const s = (search || '').toLowerCase();
     const description = (tx as any).title || tx.description || '';
     const memberName = (getMemberName(tx.userId) || '').toLowerCase();
-    const matchesSearch = description.toLowerCase().includes(searchLower) || memberName.includes(searchLower);
+    const matchesSearch = description.toLowerCase().includes(s) || memberName.includes(s);
     if (!matchesSearch) return false;
     if (activeFilters.status && tx.status !== activeFilters.status) return false;
     if (activeFilters.type && tx.type !== activeFilters.type) return false;
@@ -182,6 +186,23 @@ export const FinancesModule: React.FC<FinancesModuleProps> = ({
                         <MessageCircle className="w-3 h-3" /> Relance
                       </button>
                     )}
+                    <button 
+                      onClick={async () => {
+                        try {
+                          await generateInvoicePDF({ ...tx, totalTTC: tx.amount, displayName: getMemberName(tx.userId) } as any, clubSettings);
+                        } catch (e) {
+                          showAlert({
+                            title: t('error'),
+                            message: "Impossible de générer le PDF. Vérifiez les données de la transaction.",
+                            type: 'error'
+                          });
+                        }
+                      }} 
+                      className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 transition-colors flex items-center justify-center"
+                      title="Télécharger PDF"
+                    >
+                      <FileText className="w-4 h-4" />
+                    </button>
                     <ActionMenu 
                       variant="list" 
                       onOpen={() => onEditTransaction?.(tx)} 

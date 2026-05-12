@@ -70,7 +70,8 @@ export const StocksModule: React.FC<StocksModuleProps> = ({
   ];
 
   const filteredStock = sortData(stock.filter(item => {
-    const matchesSearch = item.name.toLowerCase().includes(search.toLowerCase());
+    const s = (search || '').toLowerCase();
+    const matchesSearch = (item.name?.toLowerCase() || '').includes(s);
     const matchesCategory = activeCategory === 'all' || (item as any).category === activeCategory;
     return matchesSearch && matchesCategory;
   }), sortBy);
@@ -155,7 +156,7 @@ export const StocksModule: React.FC<StocksModuleProps> = ({
         </div>
 
         {viewMode === 'grid' ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 gap-6">
             {filteredStock.map(item => (
               <div key={item.id} className="p-6 rounded-[32px] bg-white border border-olive/5 hover:border-gold transition-all group shadow-sm relative overflow-hidden">
                 <div className="flex items-start justify-between mb-4">

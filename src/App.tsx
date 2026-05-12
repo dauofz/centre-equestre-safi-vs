@@ -144,7 +144,10 @@ export default function App() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
-              className="px-6 lg:px-12 max-w-7xl mx-auto w-full py-12"
+              className={cn(
+                "w-full py-6 md:py-12",
+                "max-w-full px-0"
+              )}
             >
               {activeTab === 'dashboard' && (
                 <MemberDashboard 

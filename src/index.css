@@ -85,7 +85,7 @@
   }
 
   .admin-content-padding {
-    @apply pt-6 md:pt-10 px-4 md:px-8 max-w-7xl mx-auto;
+    @apply pt-6 md:pt-10 px-0;
   }
 
   body.modal-open header {

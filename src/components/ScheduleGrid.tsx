@@ -53,7 +53,7 @@ export function ScheduleGrid({ onBooking }: ScheduleGridProps) {
                       lesson.lessonType === 'Dressage' ? "bg-blue-100 text-blue-600" :
                       "bg-green-100 text-green-600"
                     )}>
-                      {t(lesson.lessonType.toLowerCase())}
+                      {lesson.lessonType ? t(lesson.lessonType.toLowerCase()) : ''}
                     </div>
                     <div className="flex items-center gap-1 text-[10px] font-black text-gold uppercase tracking-tighter">
                       <Users className="w-3 h-3" />

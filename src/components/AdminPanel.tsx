@@ -27,6 +27,7 @@ import { FinancesModule } from './admin/FinancesModule';
 import { PlanningModule } from './admin/PlanningModule';
 import { ShowcaseModule } from './admin/ShowcaseModule';
 import { NewsModule } from './admin/NewsModule';
+import { AnalyticsModule } from './admin/AnalyticsModule';
 import { StocksModule } from './admin/StocksModule';
 import { ArchivesModule } from './admin/ArchivesModule';
 import { LanguageSettings } from './admin/LanguageSettings';
@@ -87,35 +88,37 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
 
   const filteredMembers = logic.members.filter(m => 
     !m.archived && m.status !== 'archived' && (
-      m.displayName?.toLowerCase().includes(logic.searchMember.toLowerCase()) || 
-      m.email?.toLowerCase().includes(logic.searchMember.toLowerCase())
+      (m.displayName?.toLowerCase() || '').includes((logic.searchMember || '').toLowerCase()) || 
+      (m.email?.toLowerCase() || '').includes((logic.searchMember || '').toLowerCase())
     )
   );
 
   const filteredHorses = logic.horses.filter(h => 
     !h.archived && h.status !== 'Retired' && (
-      h.name?.toLowerCase().includes(logic.searchHorse.toLowerCase()) ||
-      h.breed?.toLowerCase().includes(logic.searchHorse.toLowerCase())
+      (h.name?.toLowerCase() || '').includes((logic.searchHorse || '').toLowerCase()) ||
+      (h.breed?.toLowerCase() || '').includes((logic.searchHorse || '').toLowerCase())
     )
   );
 
   const filteredStock = logic.stock.filter(s => 
     !s.archived && s.status !== 'archived' && (
-      s.name?.toLowerCase().includes(logic.searchStock.toLowerCase()) ||
-      s.unit?.toLowerCase().includes(logic.searchStock.toLowerCase())
+      (s.name?.toLowerCase() || '').includes((logic.searchStock || '').toLowerCase()) ||
+      (s.unit?.toLowerCase() || '').includes((logic.searchStock || '').toLowerCase())
     )
   );
 
   const filteredTransactions = logic.transactions.filter(tx => {
     if (tx.archived || tx.status === 'Archived') return false;
     const mName = logic.members.find(m => m.uid === tx.userId)?.displayName || '';
-    return mName.toLowerCase().includes(logic.searchTransaction.toLowerCase()) ||
-           tx.description?.toLowerCase().includes(logic.searchTransaction.toLowerCase());
+    const s = (logic.searchTransaction || '').toLowerCase();
+    return mName.toLowerCase().includes(s) ||
+           (tx.description?.toLowerCase() || '').includes(s);
   });
   
   const filteredStaff = logic.members.filter(m => {
     const isStaff = m.roles?.some((r: string) => ['admin', 'manager', 'instructor', 'secretary'].includes(r));
-    return isStaff && (m.displayName?.toLowerCase().includes(logic.searchStaff.toLowerCase()) || m.email?.toLowerCase().includes(logic.searchStaff.toLowerCase()));
+    const s = (logic.searchStaff || '').toLowerCase();
+    return isStaff && ((m.displayName?.toLowerCase() || '').includes(s) || (m.email?.toLowerCase() || '').includes(s));
   });
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false); // Move this from logic if needed, but it's in logic
@@ -230,21 +233,21 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
               filteredMembers={filteredMembers}
               searchMember={logic.searchMember}
               setSearchMember={logic.setSearchMember}
-              onEditMember={(m) => { logic.setEditingMember(m); logic.setIsMemberModalOpen(true); }}
-              onImportMembers={async (file) => {
+              onEditMember={(m: any) => { logic.setEditingMember(m); logic.setIsMemberModalOpen(true); }}
+              onImportMembers={async (file: any) => {
                 try {
                   await importCollection('members', file);
                   showNotification({ message: t('importSuccess') || 'Importé avec succès' });
                 } catch (e) { showNotification({ message: 'Erreur d\'importation', type: 'error' }); }
               }}
-              onNavigate={(id) => logic.setActiveSubTab(id)}
+              onNavigate={(id: string) => logic.setActiveSubTab(id)}
               onFullExport={async () => {
                 try {
                   await exportAllData();
                   showNotification({ message: t('exportSuccess') || 'Sauvegarde terminée' });
                 } catch (e) { showNotification({ message: 'Erreur d\'exportation', type: 'error' }); }
               }}
-              onFullImport={async (file) => {
+              onFullImport={async (file: any) => {
                 showConfirm({
                   title: t('import'),
                   message: t('confirmFullImport') || 'Attention : cela va écraser les données existantes. Continuer ?',
@@ -258,11 +261,31 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
                 });
               }}
               onSeedSuccess={() => showNotification({ message: 'Simulation de données terminée avec succès !' })}
-              onSeedError={(err) => showNotification({ message: `Erreur simulation: ${err}`, type: 'error' })}
+              onSeedError={(err: any) => showNotification({ message: `Erreur simulation: ${err}`, type: 'error' })}
               onRecoveryAction={logic.handleRecoveryAction}
+              alertCols={logic.alertCols}
+              setAlertCols={logic.setAlertCols}
+              shouldWipeOnSeed={logic.shouldWipeOnSeed}
+              setShouldWipeOnSeed={logic.setShouldWipeOnSeed}
+              kpiOrder={logic.kpiOrder}
+              setKpiOrder={logic.setKpiOrder}
+              alertOrder={logic.alertOrder}
+              setAlertOrder={logic.setAlertOrder}
             />
           )}
 
+          {logic.activeSubTab === 'analytics' && (
+            <AnalyticsModule
+              transactions={logic.transactions}
+              members={logic.members}
+              lessons={logic.lessons}
+              horses={logic.horses}
+              stocks={logic.stock}
+              revenueData={logic.revenueData}
+              kpiOrder={logic.analyticsKpiOrder}
+              setKpiOrder={logic.setAnalyticsKpiOrder}
+            />
+          )}
           {logic.activeSubTab === 'members' && (
             <MembersModule 
               members={logic.members}

@@ -35,7 +35,7 @@ const DataContext = createContext<DataContextType>({
 export const useData = () => useContext(DataContext);
 
 export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, isStaff } = useAuth();
   const [horses, setHorses] = useState<Horse[]>([]);
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [news, setNews] = useState<any[]>([]);
@@ -113,7 +113,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }));
     }, (e) => handleFirestoreError(e, OperationType.GET, 'lessons'));
 
-    const bookingsQuery = isAdmin 
+    const bookingsQuery = isStaff 
       ? collection(db, 'bookings') 
       : query(collection(db, 'bookings'), where('riderId', '==', user.uid));
     
@@ -127,7 +127,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let unsubStocks = () => {};
     let unsubTrans = () => {};
 
-    if (isAdmin) {
+    if (isStaff) {
       unsubMembers = onSnapshot(collection(db, 'members'), (snap) => {
         setMembersList(snap.docs.map(d => ({ uid: d.id, ...d.data() })));
       }, (e) => handleFirestoreError(e, OperationType.GET, 'members'));

@@ -119,7 +119,7 @@ export const ShowcaseModule: React.FC<ShowcaseModuleProps> = ({
         />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 gap-8">
         {[1, 2, 3].map(idx => (
           <div key={idx} className="p-8 bg-white border border-olive/10 rounded-[40px] space-y-6 shadow-sm">
              <div className="space-y-2">
@@ -258,7 +258,7 @@ export const ShowcaseModule: React.FC<ShowcaseModuleProps> = ({
           </Button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 gap-8">
           {pricing.map((item: any, idx: number) => (
             <div key={idx} className="p-8 bg-white rounded-[40px] border border-olive/10 shadow-sm space-y-6 relative group transform transition-all hover:scale-[1.02]">
                <button 

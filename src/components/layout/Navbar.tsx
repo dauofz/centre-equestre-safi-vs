@@ -93,17 +93,22 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, onLogin
         "fixed left-0 right-0 z-[100] transition-all duration-700 pointer-events-none",
         "top-0",
         (showNav && (isScrolled || activeTab !== 'home'))
-          ? (user && activeTab !== 'admin' ? "translate-y-8 opacity-100" : "translate-y-0 opacity-100") 
+          ? "translate-y-0 opacity-100" 
           : "-translate-y-full opacity-0"
       )}>
-        <div className="container mx-auto px-6">
+        <div className={cn(
+          "mx-auto transition-all duration-700 w-full px-4 md:px-6",
+          activeTab === 'home' ? "max-w-7xl" : "max-w-full"
+        )}>
           <div className={cn(
-            "max-w-7xl mx-auto flex items-center justify-between px-8 py-4 rounded-full border transition-all duration-700 pointer-events-auto",
+            "flex items-center justify-between px-8 py-4 transition-all duration-700 pointer-events-auto",
+            "w-full mx-auto",
             (isScrolled || activeTab !== 'home')
-              ? "glass-blur shadow-2xl shadow-olive/10 border-olive/5" 
+              ? "glass-blur shadow-2xl shadow-olive/10 border-olive/5 rounded-full" 
               : "bg-transparent border-transparent"
           )}>
-            <div className="flex items-center gap-4 cursor-pointer" onClick={() => setActiveTab('home')}>
+              <div className="flex-1 flex items-center justify-start min-w-[200px]">
+                <div className="flex items-center gap-4 cursor-pointer" onClick={() => setActiveTab('home')}>
               <div className={cn(
                 "w-10 h-10 bg-olive rounded-xl flex items-center justify-center text-cream shadow-inner transition-transform hover:rotate-6 overflow-hidden",
                 vitrineConfig?.logoUrl && "bg-transparent shadow-none"
@@ -123,8 +128,9 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, onLogin
                 </h1>
               </div>
             </div>
+          </div>
 
-            <nav className="hidden lg:flex items-center gap-12">
+            <nav className="hidden lg:flex items-center gap-12 flex-none">
               {filteredNavItems.map((item) => (
                 <button
                   key={item.id}
@@ -146,7 +152,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, onLogin
               ))}
             </nav>
 
-            <div className="flex items-center gap-4">
+            <div className="flex-1 flex items-center justify-end gap-4 min-w-[200px]">
               <div className="hidden md:flex items-center gap-0.5 bg-olive/10 p-0.5 rounded-full border border-olive/5">
                 {activeLanguages.map((lang) => (
                   <button

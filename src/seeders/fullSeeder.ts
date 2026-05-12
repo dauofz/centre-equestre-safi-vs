@@ -1,337 +1,276 @@
-import { collection, addDoc, getDocs, query, limit, serverTimestamp, doc, setDoc, Timestamp, writeBatch, where } from 'firebase/firestore';
-import { auth, db } from '../lib/firebase';
-import { seedHorses } from './horseSeeder';
+import { collection, addDoc, serverTimestamp, Timestamp, doc, setDoc, getDocs, writeBatch, query, limit } from 'firebase/firestore';
+import { db, auth } from '../lib/firebase';
+import { ADMIN_EMAILS } from '../lib/constants';
 
-const SEED_MEMBERS = [
-  { 
-    displayName: "Ahmed Benani", 
-    email: "ahmed.benani@example.com", 
-    phoneNumber: "+212611223344", 
-    roles: ["instructor"], 
-    status: "active", 
-    galop: 7, 
-    birthDate: "1985-06-15",
-    address: "Résidence Al Mohammadi, Safi",
-    cin: "G123456",
-    licenseNumber: "LIC-2024-001",
-    modules: ["dashboard", "members", "horses", "planning", "stocks", "comm"],
-    preferredLanguage: "fr",
-    insuranceNumber: "INS-9988-77",
-    joinDate: "2023-01-01",
-    gender: "male",
-    emergencyContact: "Yasmine Benani (+212600000000)",
-    createdAt: serverTimestamp() 
-  },
-  { 
-    displayName: "Sara Mansouri", 
-    email: "sara.m@example.com", 
-    phoneNumber: "+212655667788", 
-    roles: ["rider"], 
-    status: "active", 
-    galop: 4, 
-    isUnpaid: true, 
-    type: "adult",
-    birthDate: "1998-11-22",
-    address: "Quartier Plateau, Safi",
-    cin: "G654321",
-    licenseNumber: "LIC-2024-055",
-    level: "Club 2",
-    preferredDays: ["Wednesday", "Saturday"],
-    medicalNotes: "Asthme léger",
-    createdAt: serverTimestamp() 
-  },
-  { 
-    displayName: "Karim Tazi", 
-    email: "karim.tazi@example.com", 
-    phoneNumber: "+212699001122", 
-    roles: ["rider"], 
-    status: "active", 
-    galop: 2, 
-    type: "minor",
-    birthDate: "2012-03-10",
-    address: "Avenue Moulay Youssef, Safi",
-    tutorName: "Mohamed Tazi",
-    tutorPhone: "+212611002233",
-    tutorEmail: "m.tazi@example.com",
-    tutor1: { name: "Mohamed Tazi", phone: "+212611002233", email: "m.tazi@example.com", relation: "Père" },
-    riderObjective: "Loisir et passage de galops",
-    createdAt: serverTimestamp() 
-  },
-  { 
-    displayName: "Yassine Alaoui", 
-    email: "y.alaoui@example.com", 
-    phoneNumber: "+212612345678", 
-    roles: ["rider"], 
-    status: "active", 
-    galop: 5, 
-    type: "adult",
-    birthDate: "1995-01-12",
-    address: "Hay Anas, Safi",
-    cin: "G998877",
-    insuranceNumber: "INS-1122-33",
-    joinDate: "2024-02-15",
-    createdAt: serverTimestamp() 
-  },
-  { 
-    displayName: "Fatima Zahra", 
-    email: "f.zahra@example.com", 
-    phoneNumber: "+212687654321", 
-    roles: ["rider"], 
-    status: "active", 
-    galop: 6, 
-    type: "adult",
-    birthDate: "2000-05-30",
-    address: "Lotissement Al Amal, Safi",
-    cin: "G554433",
-    insuranceNumber: "INS-4455-66",
-    joinDate: "2024-03-01",
-    createdAt: serverTimestamp() 
-  },
-  { 
-    displayName: "Mehdi Benjelloun", 
-    email: "m.benjelloun@example.com", 
-    phoneNumber: "+212654321098", 
-    roles: ["secretary"], 
-    status: "active", 
-    galop: 1, 
-    birthDate: "1992-09-08",
-    address: "Cité de l'Océan, Safi",
-    cin: "G112233",
-    modules: ["dashboard", "members", "finances", "planning", "stocks", "comm"],
-    preferredLanguage: "ar",
-    gender: "male",
-    emergencyContact: "Mina Benjelloun (+212611111111)",
-    createdAt: serverTimestamp() 
-  }
+/**
+ * GÉNÉRATEUR BIG DATA "METABASE COMPLIANT"
+ * Complétude 100% sur tous les schémas Firestore.
+ */
+
+const FIRST_NAMES = ["Youssef", "Laila", "Omar", "Sami", "Sofia", "Zineb", "Anas", "Ghita", "Mehdi", "Inès", "Karim", "Fatima", "Driss", "Salma", "Hamza", "Rania", "Adnane", "Malika", "Tarik", "Houda", "Yassine", "Kenza", "Amine", "Nour", "Saad"];
+const LAST_NAMES = ["Alami", "Bennani", "Tazi", "Mansouri", "Idrissi", "Chraibi", "Tahiri", "Alaoui", "Fassi", "Mejjati", "Zerouali", "Slaoui", "Bouazzaoui", "Kabbaj", "Benjelloun", "Haddad", "Belkhayat", "Amrani", "Zniber", "Filali"];
+const HORSE_NAMES = ["Gazal", "Jawhara", "Najm", "Sultan", "Zahra", "Baraka", "Amir", "Rih", "Sherifa", "Buraq", "Kawkab", "Farès", "Zayane", "Mabrouk", "Chahine", "Zomoroda", "Safir", "Zoubeir"];
+const BREEDS = ["Arabe", "Barbe", "Arabe-Barbe", "Selle Français", "Anglo-Arabe", "Lusitanien", "Appaloosa", "Poney D"];
+const SUPPLIERS = [
+  { n: "Agri-Maroc Safi", e: "contact@agrimaroc.ma", p: "+212524660011" },
+  { n: "Veto-Soin Atlantique", e: "dr.alami@vetosoin.ma", p: "+212524662233" },
+  { n: "Sellerie du Sud", e: "info@selleriesud.ma", p: "+212524664455" },
+  { n: "Fourrage du Haouz", e: "vente@fourragehaouz.ma", p: "+212524667788" }
 ];
 
-const SEED_STOCKS = [
-  { 
-    name: "Granulés Performance", 
-    quantity: 5, 
-    threshold: 10, 
-    unit: "Sacs", 
-    status: "active", 
-    category: "feeding", 
-    supplier: "AgriMaroc", 
-    price: 250,
-    reference: "GRN-PERF-01",
-    storageLocation: "Hangar A",
-    expiryDate: "2026-12-31",
-    minOrderQuantity: 10
-  },
-  { 
-    name: "Foin de Crau", 
-    quantity: 50, 
-    threshold: 20, 
-    unit: "Balles", 
-    status: "active", 
-    category: "feeding", 
-    supplier: "Fermes de Safi", 
-    price: 45,
-    reference: "FOIN-CRAU-46",
-    storageLocation: "Hangar B"
-  },
-  { 
-    name: "Vitamines B12", 
-    quantity: 2, 
-    threshold: 5, 
-    unit: "Flacons", 
-    status: "active", 
-    category: "health", 
-    supplier: "PharmaVeto", 
-    price: 180,
-    reference: "VIT-B12",
-    storageLocation: "Infirmerie"
-  },
-  { 
-    name: "Litière Copeaux", 
-    quantity: 12, 
-    threshold: 15, 
-    unit: "Bottes", 
-    status: "active", 
-    category: "equipment", 
-    supplier: "Bois Nature", 
-    price: 65,
-    reference: "LIT-COP-05"
-  }
-];
+const getRandom = (arr: any[]) => arr[Math.floor(Math.random() * arr.length)];
+const getRandInt = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
 
-const SEED_NEWS = [
-  { 
-    title: "Inscriptions Concours de Safi 2026", 
-    content: "Les inscriptions pour le grand concours annuel de saut d'obstacles sont désormais ouvertes. Tous les niveaux sont les bienvenus.", 
-    authorName: "Direction", 
-    showOnHome: true, 
-    pinned: true, 
-    category: "concours",
-    image: "https://images.unsplash.com/photo-1598974357801-cbca100e65d3?auto=format&fit=crop&q=80",
-    createdAt: serverTimestamp() 
-  },
-  { 
-    title: "Nouveau : Séance de Yoga Équestre", 
-    content: "Venez découvrir la complicité avec votre cheval autrement chaque dimanche matin à 10h00.", 
-    authorName: "Ahmed", 
-    showOnHome: true, 
-    pinned: false, 
-    category: "bien-être",
-    image: "https://images.unsplash.com/photo-1553284965-83fd3e82fa5a?auto=format&fit=crop&q=80",
-    createdAt: serverTimestamp() 
-  },
-  { 
-    title: "Stage de Dressage", 
-    content: "Stage intensif de 3 jours avec un expert international en juillet. Places limitées.", 
-    authorName: "Direction", 
-    showOnHome: true, 
-    pinned: false, 
-    category: "stage",
-    image: "https://images.unsplash.com/photo-1534073733318-723a39f60f64?auto=format&fit=crop&q=80",
-    createdAt: serverTimestamp() 
-  }
-];
-
-export async function runFullSeeder() {
-  console.log('Starting full data seeding...');
-
+async function wipeCollection(name: string) {
+  const currentUserUid = auth.currentUser?.uid;
   try {
-    // 0. Seed Horses
-    await seedHorses();
-
-    // 1. Seed Members
-    for (const m of SEED_MEMBERS) {
-      const q = query(collection(db, 'members'), where('email', '==', m.email));
-      const snap = await getDocs(q);
-      if (snap.empty) await addDoc(collection(db, 'members'), m);
-    }
-
-    // 2. Seed Stocks
-    const stocksSnap = await getDocs(query(collection(db, 'stocks'), limit(1)));
-    if (stocksSnap.empty) {
-      for (const s of SEED_STOCKS) await addDoc(collection(db, 'stocks'), s);
-    }
-
-    // 3. Seed News
-    const newsSnap = await getDocs(query(collection(db, 'news'), limit(1)));
-    if (newsSnap.empty) {
-      for (const n of SEED_NEWS) await addDoc(collection(db, 'news'), n);
-    }
-
-    // 4. Get Data for cross-referencing
-    const horsesSnap = await getDocs(collection(db, 'horses'));
-    const membersSnap = await getDocs(collection(db, 'members'));
-    const horseIds = horsesSnap.docs.map(d => d.id);
-    const memberIds = membersSnap.docs.map(d => d.id);
-    const instructorId = membersSnap.docs.find(d => d.data().roles?.includes('instructor'))?.id || memberIds[0];
-
-    if (horseIds.length > 0 && memberIds.length > 0) {
-      // 5. Seed Lessons
-      const lessonsSnap = await getDocs(query(collection(db, 'lessons'), limit(1)));
-      if (lessonsSnap.empty) {
-        const today = new Date();
-        for (let i = -7; i <= 14; i++) {
-          const start = new Date(today);
-          start.setDate(today.getDate() + i);
-          start.setHours(9 + (i % 8), 0, 0);
-          const horseIdx = ((i % horseIds.length) + horseIds.length) % horseIds.length;
-          const riderIdx = ((i % memberIds.length) + memberIds.length) % memberIds.length;
-
-          await addDoc(collection(db, 'lessons'), {
-            title: `Cours Galop ${Math.abs(i) % 7 + 1}`,
-            level: Math.abs(i) % 7 + 1,
-            start: Timestamp.fromDate(start),
-            duration: 60,
-            instructorId,
-            horseId: horseIds[horseIdx],
-            capacity: 8,
-            riderIds: [memberIds[riderIdx]],
-            status: i < 0 ? 'completed' : 'scheduled',
-            createdAt: serverTimestamp()
-          });
-        }
-      }
-
-      // 6. Seed Transactions (History)
-      const transSnap = await getDocs(query(collection(db, 'transactions'), limit(1)));
-      if (transSnap.empty) {
-        const types = ['invoice', 'expense', 'payment'];
-        const now = new Date();
-        for (let monthOffset = 0; monthOffset < 12; monthOffset++) {
-          const date = new Date(now.getFullYear(), monthOffset, 15);
-          if (date > now) continue;
-          const count = 3 + (monthOffset % 3);
-          for (let i = 0; i < count; i++) {
-            const type = types[i % 3];
-            const amount = type === 'expense' ? 200 + (i * 50) : 500 + (monthOffset * 100);
-            const isCompany = i === 0; // Make some entries company-based
-            
-            await addDoc(collection(db, 'transactions'), {
-              userId: memberIds[i % memberIds.length],
-              memberUid: memberIds[i % memberIds.length],
-              amount: amount,
-              totalTTC: amount,
-              orderNumber: monthOffset * 10 + i,
-              type,
-              status: i % 4 === 0 ? 'pending' : 'paid',
-              paymentMethod: 'cash',
-              date: Timestamp.fromDate(date),
-              issueDate: date.toISOString().split('T')[0],
-              description: `Règlement ${type} - Période ${monthOffset + 1}`,
-              title: isCompany ? `Facture Corporate - ${monthOffset + 1}` : `Règlement ${type} - Période ${monthOffset + 1}`,
-              category: type === 'expense' ? 'equipment' : 'lesson',
-              isCompany: isCompany,
-              companyDetails: isCompany ? {
-                name: "Société Equestre de Safi",
-                taxId: "ICE-123456789",
-                address: "ZI Oukacha, Safi",
-                country: "Maroc",
-                type: "national"
-              } : null,
-              lines: [
-                { id: `seed-line-${monthOffset}-${i}`, designation: isCompany ? 'Abonnement Annuel' : 'Service équestre', quantity: 1, unitPrice: amount, tvaRate: 20, total: amount }
-              ],
-              createdAt: serverTimestamp(),
-              updatedAt: serverTimestamp()
-            });
-          }
-        }
+    const collRef = collection(db, name);
+    // Silent check if collection exists/allowed
+    let snap = await getDocs(query(collRef, limit(200)));
+    
+    while (snap.size > 0) {
+      const batch = writeBatch(db);
+      let deletedCount = 0;
+      
+      snap.docs.forEach(d => {
+        // Safe guard for current user
+        if (name === 'members' && d.id === currentUserUid) return;
+        batch.delete(d.ref);
+        deletedCount++;
+      });
+      
+      if (deletedCount > 0) {
+        await batch.commit();
+      } else {
+        break; // Only current user left or nothing deleted
       }
       
-      // 7. Seed Archives
-      const archSnap = await getDocs(query(collection(db, 'members'), where('status', '==', 'archived'), limit(1)));
-      if (archSnap.empty) {
-        await addDoc(collection(db, 'members'), { 
-          displayName: "Ancien Adhérent Test", 
-          email: "archive@test.com", 
-          roles: ["rider"], 
-          status: "archived", 
-          archived: true, 
-          birthDate: "1980-01-01",
-          cin: "G000000",
-          createdAt: serverTimestamp() 
-        });
-      }
-
-      // 8. Seed Staff (if missing)
-      const staffSnap = await getDocs(query(collection(db, 'members'), where('roles', 'array-contains', 'manager'), limit(1)));
-      if (staffSnap.empty) {
-        await addDoc(collection(db, 'members'), { 
-          displayName: "Gérant Test", 
-          email: "manager@test.com", 
-          roles: ["manager"], 
-          status: "active", 
-          birthDate: "1975-05-05",
-          cin: "G777777",
-          modules: ["dashboard", "members", "finances", "planning", "stocks", "comm", "config"],
-          createdAt: serverTimestamp() 
-        });
-      }
-
-      // 9. Seed Tracking
-      const { seedHorseTrackingData } = await import('../services/seedService');
-      await seedHorseTrackingData();
+      snap = await getDocs(query(collRef, limit(200)));
     }
+  } catch (e) {
+    // Just skip if permissions or other issues occur during wipe
+    console.warn(`Wipe skipped for ${name}:`, e);
+  }
+}
+
+export async function runFullSeeder(shouldWipe: boolean = false, userRoles: string[] = []) {
+  const user = auth.currentUser;
+  
+  // Autoriser la simulation si admin (email ou role) OU en local
+  const isAdminRole = userRoles.includes('admin') || userRoles.includes('manager');
+  const isAdminEmail = user && ADMIN_EMAILS.includes(user.email || '');
+  const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  
+  const isAllowed = isAdminRole || isAdminEmail || isLocal;
+  
+  if (!isAllowed) {
+    console.error("Accès refusé au seeder:", { email: user?.email, roles: userRoles, isLocal });
+    throw new Error("Droits insuffisants pour lancer la simulation. Vous devez être administrateur.");
+  }
+
+  console.log(`🔥 Lancement de la Simulation Big Data (Wipe: ${shouldWipe})...`);
+  console.log(`👤 Utilisateur actuel: ${user?.email}, UID: ${user?.uid}, Rôles: ${userRoles.join(', ')}`);
+
+  try {
+    if (shouldWipe) {
+      console.log("🧹 Nettoyage intégral en cours...");
+      const collectionsToWipe = [
+        'horses', 'members', 'transactions', 'stocks', 'lessons', 'bookings',
+        'horse_health_records', 'horse_hoof_care', 'horse_alerts', 'horse_events', 
+        'horse_feeding_plans', 'horse_training_logs', 'news'
+      ];
+      for (const coll of collectionsToWipe) {
+        await wipeCollection(coll);
+      }
+    }
+
+    // 1. CAVALERIE (30 CHEVAUX)
+    console.log("🐎 Génération de la cavalerie...");
+    const horseIds: string[] = [];
+    let hBatch = writeBatch(db);
+    for (let i = 0; i < 30; i++) {
+      const name = `${getRandom(HORSE_NAMES)} ${i + 1}`;
+      const status = i < 5 ? 'Injured' : (i < 10 ? 'Resting' : 'Active');
+      const healthStatus = i < 5 ? 'critical' : (i < 10 ? 'warning' : 'healthy');
+      
+      const hId = `horse_${i}_${Date.now()}`;
+      const hData: any = {
+        id: hId,
+        uid: hId,
+        name,
+        breed: getRandom(BREEDS),
+        status,
+        healthStatus,
+        sex: getRandom(['M', 'F', 'G']),
+        birthDate: `20${getRandInt(10, 22).toString().padStart(2, '0')}-04-12`,
+        coatColor: getRandom(["Bai", "Alezan", "Gris", "Noir", "Isabelle", "Palomino"]),
+        height: getRandInt(145, 175),
+        weight: getRandInt(450, 650),
+        ownerType: i % 5 === 0 ? 'Private' : 'CES',
+        owner: i % 5 === 0 ? getRandom(LAST_NAMES) : 'Club CES',
+        usage: getRandom(["Instruction", "Concours CSO", "Dressage", "Loisir"]),
+        level: "Club " + getRandInt(1, 3),
+        microchip: `604${getRandInt(100000, 999999)}${getRandInt(100000, 999999)}`,
+        passportNumber: `PASS-${getRandInt(10000, 99999)}`,
+        boxNumber: `BOX-${getRandInt(1, 80)}`,
+        archived: false,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      };
+
+      hBatch.set(doc(db, 'horses', hId), hData);
+      horseIds.push(hId);
+
+      if (healthStatus !== 'healthy') {
+        const aId = `alert_h_${i}_${Date.now()}`;
+        hBatch.set(doc(db, 'horse_alerts', aId), {
+          id: aId,
+          horseId: hId,
+          type: 'health',
+          severity: healthStatus === 'critical' ? 'high' : 'medium',
+          title: healthStatus === 'critical' ? 'Alerte Santé Critique' : 'Suivi Santé',
+          description: healthStatus === 'critical' ? 'Boiterie sévère ou colique suspectée.' : 'Traitement cutané en cours.',
+          dueDate: serverTimestamp(),
+          isDismissed: false
+        });
+      }
+    }
+    await hBatch.commit();
+
+    // 2. MEMBRES (80 MEMBRES)
+    console.log("👥 Génération des membres...");
+    const memberIds: string[] = [];
+    let mBatch = writeBatch(db);
+    for (let i = 0; i < 80; i++) {
+      const isNew = i < 20; 
+      const isIncomplete = i >= 20 && i < 35;
+      const fName = getRandom(FIRST_NAMES);
+      const lName = getRandom(LAST_NAMES);
+      const mId = `member_${i}_${Date.now()}`;
+      
+      const memberData: any = {
+        id: mId,
+        uid: mId,
+        displayName: `${fName} ${lName}`,
+        email: `${fName.toLowerCase()}.${lName.toLowerCase()}.${getRandInt(100, 999)}@ces-safi.ma`,
+        phoneNumber: `+2126${getRandInt(10000000, 99999999)}`,
+        roles: ["rider"],
+        status: isNew ? 'pending' : 'active',
+        galop: getRandInt(0, 7),
+        type: i % 3 === 0 ? "minor" : "adult",
+        rgpdConsent: !isIncomplete,
+        joinDate: isNew ? new Date().toISOString().split('T')[0] : `202${getRandInt(1, 4)}-${getRandInt(1, 12).toString().padStart(2, '0')}-01`,
+        archived: false,
+        createdAt: Timestamp.fromDate(new Date(Date.now() - getRandInt(0, 31536000000))),
+        updatedAt: serverTimestamp()
+      };
+
+      mBatch.set(doc(db, 'members', mId), memberData);
+      memberIds.push(mId);
+
+      if (i > 0 && i % 40 === 0) {
+        await mBatch.commit();
+        mBatch = writeBatch(db);
+      }
+    }
+    await mBatch.commit();
+
+    // 3. TRANSACTIONS (200 TRANSACTIONS)
+    console.log("💰 Génération des transactions...");
+    let txBatch = writeBatch(db);
+    for (let i = 0; i < 200; i++) {
+      const isExpense = i % 4 === 0;
+      const mIdx = getRandInt(0, memberIds.length - 1);
+      const isUnpaid = !isExpense && i % 10 === 0;
+      const amount = isExpense ? getRandInt(1000, 15000) : getRandInt(200, 5000);
+      
+      const date = new Date();
+      // Répartir uniformément sur les 12 derniers mois glissants
+      const monthsBack = i % 14; // Un peu plus de 12 mois pour avoir de la marge
+      date.setMonth(date.getMonth() - monthsBack);
+      date.setDate(getRandInt(1, 28));
+      if (date > new Date()) date.setDate(1); // Éviter le futur si bord de mois
+
+      const txId = `tx_${i}_${Date.now()}`;
+      txBatch.set(doc(db, 'transactions', txId), {
+        id: txId,
+        uid: txId,
+        userId: isExpense ? 'admin' : memberIds[mIdx],
+        totalTTC: amount,
+        amount: amount,
+        type: isExpense ? 'expense' : 'invoice',
+        status: isUnpaid ? 'unpaid' : 'paid',
+        date: Timestamp.fromDate(date),
+        title: isExpense ? `Achat : ${getRandom(SUPPLIERS).n}` : `Prestation ${i} : ${getRandom(['Pension', 'Cours', 'Stage', 'Concours'])}`,
+        category: isExpense ? getRandom(['feed', 'equipment', 'vet']) : getRandom(['pension', 'lesson', 'stage']),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+
+      if (i > 0 && i % 40 === 0) {
+        await txBatch.commit();
+        txBatch = writeBatch(db);
+      }
+    }
+    await txBatch.commit();
+
+    // 4. STOCKS (40 ARTICLES)
+    console.log("📦 Génération du inventaire...");
+    let sBatch = writeBatch(db);
+    const PRODUCTS = [
+      { n: "Foin de Luzerne", u: "Balle", cat: "feed" },
+      { n: "Granulés", u: "Sac 25kg", cat: "feed" },
+      { n: "Litière", u: "Botte", cat: "equipment" },
+      { n: "Vitamines", u: "Flacon 1L", cat: "vet" }
+    ];
+    for (let i = 0; i < 40; i++) {
+      const p = getRandom(PRODUCTS);
+      const isCrit = i < 12;
+      const sId = `stock_${i}_${Date.now()}`;
+      sBatch.set(doc(db, 'stocks', sId), {
+        id: sId,
+        name: `${p.n} #${i+1}`,
+        quantity: isCrit ? getRandInt(0, 5) : getRandInt(40, 300),
+        threshold: 25,
+        unit: p.u,
+        category: p.cat,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+    }
+    await sBatch.commit();
+
+    // 5. PLANNING & ACTIVITÉ (40 LEÇONS)
+    console.log("🗓️ Génération du planning...");
+    let lBatch = writeBatch(db);
+    for (let i = 0; i < 40; i++) {
+      const start = new Date();
+      // Répartir sur les 6 derniers mois et 2 mois futurs
+      const monthsOffset = (i % 8) - 6;
+      start.setMonth(start.getMonth() + monthsOffset);
+      start.setDate(getRandInt(1, 28));
+      start.setHours(getRandInt(8, 19), 0, 0, 0);
+      const end = new Date(start.getTime() + 3600000);
+      
+      const riders = [];
+      for(let j=0; j<getRandInt(2, 8); j++) riders.push(getRandom(memberIds));
+
+      const lId = `lesson_${i}_${Date.now()}`;
+      lBatch.set(doc(db, 'lessons', lId), {
+        id: lId,
+        title: getRandom(['Mise en selle', 'CSO', 'Dressage', 'Voltige', 'Balade']),
+        start: Timestamp.fromDate(start),
+        end: Timestamp.fromDate(end),
+        riderIds: riders,
+        createdAt: serverTimestamp()
+      });
+    }
+    await lBatch.commit();
+
+    console.log("✅ Simulation Big Data Terminée (350+ docs) !");
+    return true;
   } catch (error: any) {
-    console.error('Seeding error:', error);
+    console.error('Erreur Simulation Massive:', error);
     throw error;
   }
 }

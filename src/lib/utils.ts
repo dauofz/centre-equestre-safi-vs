@@ -119,3 +119,14 @@ export function sortData(data: any[], sortBy: string) {
     return 0;
   });
 }
+
+export function parseDate(date: any): Date | null {
+  if (!date) return null;
+  if (date instanceof Date) return date;
+  if (date.toDate && typeof date.toDate === 'function') return date.toDate();
+  if (typeof date.seconds === 'number') return new Date(date.seconds * 1000);
+  const parsed = new Date(date);
+  return isNaN(parsed.getTime()) ? null : parsed;
+}
+
+export const getRandInt = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
