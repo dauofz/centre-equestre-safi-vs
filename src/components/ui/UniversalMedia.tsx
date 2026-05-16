@@ -1,24 +1,29 @@
 import React from 'react';
 import { VideoPlayer } from './VideoPlayer';
+import { cn } from '../../lib/utils';
 
 interface UniversalMediaProps {
   src: string;
   className?: string;
+  imageClassName?: string;
   alt?: string;
   onClick?: () => void;
   onMouseEnter?: () => void;
   onMouseLeave?: () => void;
   playbackSpeed?: number;
+  fit?: 'cover' | 'contain' | 'smart';
 }
 
 export const UniversalMedia: React.FC<UniversalMediaProps> = ({ 
   src, 
   className, 
+  imageClassName,
   alt,
   onClick,
   onMouseEnter,
   onMouseLeave,
-  playbackSpeed = 1
+  playbackSpeed = 1,
+  fit = 'cover'
 }) => {
   const isVideo = src?.startsWith('data:video/') || 
                   src?.includes('.mp4') || 
@@ -39,10 +44,43 @@ export const UniversalMedia: React.FC<UniversalMediaProps> = ({
     );
   }
 
+  if (!src) return null;
+
+  if (fit === 'smart' && !isVideo) {
+    return (
+      <div 
+        className={cn("relative overflow-hidden flex items-center justify-center bg-stone-50", className)}
+        onClick={onClick}
+        onMouseEnter={onMouseEnter}
+        onMouseLeave={onMouseLeave}
+      >
+        {/* Background blur layer to fill the container without bars */}
+        <img 
+          src={src} 
+          className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-20 scale-110"
+          alt=""
+          aria-hidden="true"
+          referrerPolicy="no-referrer"
+        />
+        {/* Main image - contained to show the whole subject */}
+        <img 
+          src={src} 
+          className={cn("relative max-w-full max-h-full object-contain z-10", imageClassName)} 
+          alt={alt} 
+          referrerPolicy="no-referrer"
+        />
+      </div>
+    );
+  }
+
   return (
     <img 
       src={src} 
-      className={className} 
+      className={cn(
+        className, 
+        imageClassName,
+        fit === 'cover' && "object-cover"
+      )} 
       alt={alt} 
       onClick={onClick}
       onMouseEnter={onMouseEnter}

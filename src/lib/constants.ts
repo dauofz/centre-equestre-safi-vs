@@ -1,4 +1,3 @@
-
 export const HORSE_BREEDS = [
   "Arabe",
   "Barbe",
@@ -23,12 +22,6 @@ export const TEMPERAMENT_TRAITS = [
   'Énergique',
   'Indépendant',
   'Craintif'
-];
-
-export const ADMIN_EMAILS = [
-  'admin@ces-safi.ma',
-  'contact@ces-safi.ma',
-  'dauofz@gmail.com'
 ];
 
 export const LANGUAGES = [

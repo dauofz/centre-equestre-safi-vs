@@ -14,7 +14,7 @@ export const Values: React.FC = () => {
     getTranslatedConfig(vitrineConfig, key, i18n.language, defaultValue);
 
   return (
-    <section className="py-32 container mx-auto px-6">
+    <section id="values" className="py-32 container mx-auto px-6">
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12">
          {[1, 2, 3, 4].map(idx => (
            <Reveal key={idx} delay={idx * 0.1}>
@@ -23,7 +23,8 @@ export const Values: React.FC = () => {
                    {vitrineConfig?.[`value${idx}Image`] ? (
                      <UniversalMedia 
                        src={vitrineConfig[`value${idx}Image`]} 
-                       className="w-full h-full object-cover grayscale transition-all duration-1000 group-hover:grayscale-0 group-hover:scale-110" 
+                       className="w-full h-full grayscale transition-all duration-1000 group-hover:grayscale-0 group-hover:scale-110" 
+                      fit="smart"
                        playbackSpeed={vitrineConfig[`value${idx}Speed`] || 1}
                      />
                    ) : (

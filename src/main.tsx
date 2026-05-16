@@ -7,17 +7,20 @@ import './lib/i18n';
 import {AuthProvider} from './context/AuthContext';
 import {DataProvider} from './context/DataContext';
 import {NotificationProvider} from './context/NotificationContext';
+import {ErrorBoundary} from './components/ErrorBoundary';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
-      <AuthProvider>
-        <DataProvider>
-          <NotificationProvider>
-            <App />
-          </NotificationProvider>
-        </DataProvider>
-      </AuthProvider>
-    </BrowserRouter>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <AuthProvider>
+          <DataProvider>
+            <NotificationProvider>
+              <App />
+            </NotificationProvider>
+          </DataProvider>
+        </AuthProvider>
+      </BrowserRouter>
+    </ErrorBoundary>
   </StrictMode>,
 );

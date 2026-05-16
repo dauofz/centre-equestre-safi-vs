@@ -178,8 +178,8 @@ const AlertItem: React.FC<{ alert: any, onEdit: any, members: any[] }> = ({ aler
 );
 
 const SectionLayout: React.FC<{ title: string, subtitle?: string, icon: any, children: React.ReactNode, sideContent?: React.ReactNode }> = ({ title, subtitle, icon: Icon, children, sideContent }) => (
-  <div className="bg-white border border-stone-100 rounded-[48px] overflow-hidden shadow-sm flex flex-col xl:flex-row min-h-[400px]">
-    <div className="flex-1 p-8 md:p-12 flex flex-col gap-10 overflow-hidden">
+  <div className="bg-white border border-stone-100 rounded-[48px] shadow-sm flex flex-col xl:flex-row min-h-[450px] overflow-hidden">
+    <div className="flex-1 p-6 md:p-10 flex flex-col gap-8 overflow-visible">
       <div className="flex items-center gap-4">
         <div className="w-12 h-12 rounded-2xl bg-stone-50 flex items-center justify-center text-stone-400">
           <Icon className="w-6 h-6" />
@@ -189,12 +189,12 @@ const SectionLayout: React.FC<{ title: string, subtitle?: string, icon: any, chi
           {subtitle && <p className="text-[10px] uppercase font-black tracking-widest text-stone-300 mt-1">{subtitle}</p>}
         </div>
       </div>
-      <div className="flex-1 overflow-hidden">
+      <div className="flex-1 overflow-visible">
         {children}
       </div>
     </div>
     {sideContent && (
-      <div className="xl:w-[350px] bg-stone-50 border-l border-stone-100 p-8 md:p-12 flex flex-col gap-8 shadow-inner">
+      <div className="xl:w-[350px] bg-stone-50 border-l border-stone-100 p-8 md:p-10 flex flex-col gap-8 shadow-inner">
         {sideContent}
       </div>
     )}
@@ -208,7 +208,7 @@ export const DashboardModule: React.FC<any> = ({
   kpiOrder, setKpiOrder, alertOrder, setAlertOrder
 }) => {
   const { t } = useTranslation();
-  const { member } = useAuth();
+  const { member, permissions, isAdmin } = useAuth();
   const { showConfirm, showNotification, showAlert } = useNotifications();
   const fullImportRef = React.useRef<HTMLInputElement>(null);
   const [isSeeding, setIsSeeding] = React.useState(false);
@@ -221,10 +221,15 @@ export const DashboardModule: React.FC<any> = ({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
-  // --- Ordered Data ---
+  // --- Filter and Order KPIs ---
   const orderedKPIs = React.useMemo(() => {
-    if (!kpiOrder || kpiOrder.length === 0) return roleKPIs;
-    const sorted = [...roleKPIs].sort((a, b) => {
+    // Phase 3: Filter by permissions
+    const availableKPIs = isAdmin 
+      ? roleKPIs 
+      : roleKPIs.filter((k: any) => permissions.dashboards.includes(k.id));
+
+    if (!kpiOrder || kpiOrder.length === 0) return availableKPIs;
+    const sorted = [...availableKPIs].sort((a, b) => {
       const idxA = kpiOrder.indexOf(a.id);
       const idxB = kpiOrder.indexOf(b.id);
       if (idxA === -1 && idxB === -1) return 0;
@@ -233,11 +238,16 @@ export const DashboardModule: React.FC<any> = ({
       return idxA - idxB;
     });
     return sorted;
-  }, [roleKPIs, kpiOrder]);
+  }, [roleKPIs, kpiOrder, permissions.dashboards, isAdmin]);
 
   const filteredAlerts = React.useMemo(() => {
+    // Phase 3: Filter by permissions
     const base = alertFilter === 'all' ? criticalAlerts : criticalAlerts.filter((a: any) => a.category === alertFilter);
-    const sortedBase = [...base].sort((a: any, b: any) => a.priority - b.priority);
+    const permittedBase = isAdmin 
+      ? base 
+      : base.filter((a: any) => permissions.dashboards.includes(a.category + 'Alerts') || permissions.dashboards.includes(a.category));
+
+    const sortedBase = [...permittedBase].sort((a: any, b: any) => a.priority - b.priority);
     
     if (!alertOrder || alertOrder.length === 0) return sortedBase;
     
@@ -249,7 +259,7 @@ export const DashboardModule: React.FC<any> = ({
       if (idxB === -1) return -1;
       return idxA - idxB;
     });
-  }, [criticalAlerts, alertFilter, alertOrder]);
+  }, [criticalAlerts, alertFilter, alertOrder, permissions.dashboards, isAdmin]);
 
   const activeMembersCount = React.useMemo(() => filteredMembers.filter((m: any) => m.status === 'active').length, [filteredMembers]);
   const pendingMembersCount = React.useMemo(() => filteredMembers.filter((m: any) => m.status === 'pending').length, [filteredMembers]);
@@ -298,55 +308,7 @@ export const DashboardModule: React.FC<any> = ({
   };
 
   const renderAnalyticsChart = () => {
-    switch (analyticsView) {
-      case 'finance':
-        return (
-          <>
-            <Bar name="Recettes" dataKey="revenue" fill="#1B3022" radius={[4, 4, 0, 0]} barSize={24} />
-            <Bar name="Dépenses" dataKey="expenses" fill="#C5A059" radius={[4, 4, 0, 0]} barSize={24} opacity={0.6} />
-            <Line name="Solde net" type="monotone" dataKey="net" stroke="#8B9D67" strokeWidth={4} dot={{ r: 6, fill: '#8B9D67', strokeWidth: 3, stroke: '#FFF' }} />
-          </>
-        );
-      case 'activity':
-        return (
-          <>
-            <Area name="Séances planifiées" type="monotone" dataKey="planned" fill="#1B3022" fillOpacity={0.1} stroke="#1B3022" strokeWidth={3} />
-            <Bar name="Réalisées" dataKey="realized" fill="#C5A059" radius={[4, 4, 0, 0]} barSize={20} />
-          </>
-        );
-      case 'riders':
-        return (
-          <>
-            <Bar name="Inscriptions" dataKey="inscriptions" fill="#1B3022" radius={[4, 4, 0, 0]} barSize={24} />
-            <Line name="Absences" type="step" dataKey="absences" stroke="#f43f5e" strokeWidth={3} dot={{ r: 4, fill: '#f43f5e' }} />
-          </>
-        );
-      case 'horses':
-        return (
-          <>
-            <Bar name="Indisponibles" dataKey="unavailable" fill="#f43f5e" radius={[4, 4, 0, 0]} barSize={20} />
-            <Bar name="En repos" dataKey="resting" fill="#C5A059" radius={[4, 4, 0, 0]} barSize={20} />
-            <Line name="Alertes santé" type="monotone" dataKey="healthAlerts" stroke="#1B3022" strokeWidth={3} />
-          </>
-        );
-      case 'stocks':
-        return (
-          <>
-            <Bar name="Entrées" dataKey="stockEntries" fill="#1B3022" radius={[4, 4, 0, 0]} barSize={20} />
-            <Bar name="Sorties" dataKey="stockExits" fill="#C5A059" radius={[4, 4, 0, 0]} barSize={20} />
-            <Line name="Stock critique" type="monotone" dataKey="criticalStock" stroke="#f43f5e" strokeWidth={3} />
-          </>
-        );
-      case 'exploitation':
-        return (
-          <>
-            <Area name="Taux d'occupation (%)" type="monotone" dataKey="occupation" fill="#C5A059" fillOpacity={0.1} stroke="#C5A059" strokeWidth={3} />
-            <Line name="Volume d'activité" type="monotone" dataKey="volume" stroke="#1B3022" strokeWidth={3} />
-          </>
-        );
-      default:
-        return null;
-    }
+    return null;
   };
 
   return (
@@ -453,31 +415,31 @@ export const DashboardModule: React.FC<any> = ({
               <div className="space-y-8">
                 <div className="flex flex-col border-l-2 border-olive/10 pl-5">
                   <span className="text-[9px] font-black text-stone-300 uppercase">Chiffre d’affaires</span>
-                  <span className="text-xl font-bold text-olive">{revenueData.reduce((s:number, d:any)=>s+d.revenue, 0).toLocaleString()} DH</span>
+                  <span className="text-xl font-bold text-olive">{(revenueData || []).reduce((s:number, d:any)=>s+d.revenue, 0).toLocaleString()} DH</span>
                 </div>
                 <div className="flex flex-col border-l-2 border-rose-100 pl-5">
                   <span className="text-[9px] font-black text-stone-300 uppercase">Dépenses globales</span>
-                  <span className="text-xl font-bold text-rose-500">{revenueData.reduce((s:number, d:any)=>s+d.expenses, 0).toLocaleString()} DH</span>
+                  <span className="text-xl font-bold text-rose-500">{(revenueData || []).reduce((s:number, d:any)=>s+d.expenses, 0).toLocaleString()} DH</span>
                 </div>
                 <div className="flex flex-col border-l-2 border-emerald-100 pl-5">
                   <span className="text-[9px] font-black text-stone-300 uppercase">Résultat opérationnel</span>
-                  <span className="text-xl font-bold text-emerald-600">{(revenueData.reduce((s:number, d:any)=>s+d.revenue, 0) - revenueData.reduce((s:number, d:any)=>s+d.expenses, 0)).toLocaleString()} DH</span>
+                  <span className="text-xl font-bold text-emerald-600">{((revenueData || []).reduce((s:number, d:any)=>s+d.revenue, 0) - (revenueData || []).reduce((s:number, d:any)=>s+d.expenses, 0)).toLocaleString()} DH</span>
                 </div>
                 <div className="flex flex-col border-l-2 border-blue-100 pl-5">
                   <span className="text-[9px] font-black text-stone-300 uppercase">Volume d'Activité</span>
-                  <span className="text-xl font-bold text-blue-600">{revenueData.reduce((s:number, d:any)=>s+d.volume, 0).toLocaleString()} Séances</span>
+                  <span className="text-xl font-bold text-blue-600">{(revenueData || []).reduce((s:number, d:any)=>s+d.volume, 0).toLocaleString()} Séances</span>
                 </div>
               </div>
             </div>
-            <Button variant="ghost" onClick={() => exportToCSV(revenueData, 'analytics_centre')} className="w-full border-stone-200 text-[9px] font-black uppercase tracking-widest py-4">
+            <Button variant="ghost" onClick={() => exportToCSV(revenueData || [], 'analytics_centre')} className="w-full border-stone-200 text-[9px] font-black uppercase tracking-widest py-4">
               <Download className="w-4 h-4 mr-2" /> Exporter le rapport
             </Button>
           </div>
         }
       >
-        <div className="flex flex-col gap-10 items-center w-full">
-          <div className="flex flex-wrap gap-6 items-center justify-center w-full">
-            <div className="flex bg-stone-100 p-1 rounded-[20px] justify-center border border-stone-200 shadow-inner overflow-x-auto max-w-full">
+        <div className="flex flex-col gap-10 w-full h-full">
+          <div className="flex flex-wrap gap-6 items-center justify-between w-full">
+            <div className="flex bg-stone-100 p-1.5 rounded-[24px] border border-stone-200 shadow-inner overflow-x-auto max-w-full no-scrollbar">
               {[
                 { id: 'finance', label: 'Finances', icon: DollarSign },
                 { id: 'activity', label: 'Activité', icon: Calendar },
@@ -486,27 +448,101 @@ export const DashboardModule: React.FC<any> = ({
                 { id: 'stocks', label: 'Stocks', icon: Package },
                 { id: 'exploitation', label: 'Exploitation', icon: Activity }
               ].map(v => (
-                <button key={v.id} onClick={() => setAnalyticsView(v.id as any)} className={cn("px-4 md:px-6 py-3 rounded-2xl text-[9px] md:text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-2 whitespace-nowrap", analyticsView === v.id ? "bg-white text-olive shadow-xl" : "text-stone-400 hover:text-stone-600")}>
-                  <v.icon className="w-3.5 h-3.5" /> {v.label}
+                <button 
+                  key={v.id} 
+                  onClick={() => setAnalyticsView(v.id as any)} 
+                  className={cn(
+                    "px-5 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-2 whitespace-nowrap", 
+                    analyticsView === v.id ? "bg-white text-olive shadow-lg scale-[1.02]" : "text-stone-400 hover:text-stone-600 hover:bg-stone-50/50"
+                  )}
+                >
+                  <v.icon className={cn("w-4 h-4", analyticsView === v.id ? "text-gold" : "text-stone-300")} /> {v.label}
                 </button>
               ))}
             </div>
-            <button onClick={() => onNavigate('analytics')} className="text-[10px] font-black uppercase tracking-widest text-olive hover:underline flex items-center gap-2">
-              Aller au Cockpit Complet <ArrowRightCircle className="w-4 h-4" />
+            <button onClick={() => onNavigate('analytics')} className="text-[10px] font-black uppercase tracking-widest text-olive hover:text-gold transition-colors flex items-center gap-2 group whitespace-nowrap">
+              Aller au Cockpit Complet <ArrowRightCircle className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </button>
           </div>
           
-          <div className="h-[300px] md:h-[400px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={revenueData} margin={{ top: 20, right: 0, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="8 8" vertical={false} stroke="#F0F0F0" />
-                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: '#A0A0A0', fontSize: 11, fontWeight: 'bold' }} dy={15} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#A0A0A0', fontSize: 11, fontWeight: 'bold' }} />
-                <Tooltip contentStyle={{ borderRadius: '24px', border: 'none', boxShadow: '0 25px 50px rgba(0,0,0,0.1)' }} />
-                {renderAnalyticsChart()}
-                <Legend verticalAlign="top" align="right" height={40} iconType="circle" iconSize={6} />
-              </ComposedChart>
-            </ResponsiveContainer>
+          <div className="h-[550px] w-full relative min-w-0">
+            {!revenueData || revenueData.length === 0 ? (
+              <div className="absolute inset-0 flex items-center justify-center bg-stone-50/50 rounded-[40px] border border-dashed border-stone-100">
+                <div className="text-center space-y-2">
+                  <BarChart3 className="w-12 h-12 text-stone-200 mx-auto" />
+                  <p className="text-[10px] font-black uppercase tracking-widest text-stone-300">Aucune donnée analytique disponible</p>
+                </div>
+              </div>
+            ) : (
+              <ResponsiveContainer width="99%" height="100%">
+                <ComposedChart data={revenueData} margin={{ top: 20, right: 30, left: 10, bottom: 90 }}>
+                  <CartesianGrid strokeDasharray="8 8" vertical={false} stroke="#F0F0F0" />
+                  <XAxis 
+                    dataKey="month" 
+                    axisLine={false} 
+                    tickLine={false} 
+                    tick={{ fill: '#A0A0A0', fontSize: 10, fontWeight: '900' }} 
+                    dy={20}
+                    interval={0}
+                    angle={-35}
+                    textAnchor="end"
+                  />
+                  <YAxis 
+                    axisLine={false} 
+                    tickLine={false} 
+                    tick={{ fill: '#A0A0A0', fontSize: 10, fontWeight: '900' }} 
+                    tickFormatter={(value) => value >= 1000 ? `${(value/1000).toFixed(1)}k` : value}
+                  />
+                  <Tooltip 
+                    cursor={{ fill: '#F8F8F8' }}
+                    contentStyle={{ 
+                      borderRadius: '24px', 
+                      border: 'none', 
+                      boxShadow: '0 25px 50px rgba(0,0,0,0.1)',
+                      padding: '16px',
+                      zIndex: 100
+                    }} 
+                  />
+                  <Legend 
+                    verticalAlign="top" 
+                    align="right" 
+                    height={70} 
+                    iconType="circle" 
+                    iconSize={8}
+                    wrapperStyle={{ paddingBottom: '30px' }}
+                  />
+                  
+                  {/* Digitalization of renderAnalyticsChart - Removed Fragments to ensure Recharts can clone the children correctly */}
+                  {analyticsView === 'finance' && [
+                    <Bar key="rev" name="Recettes" dataKey="revenue" fill="#1B3022" radius={[4, 4, 0, 0]} barSize={28} />,
+                    <Bar key="exp" name="Dépenses" dataKey="expenses" fill="#C5A059" radius={[4, 4, 0, 0]} barSize={28} opacity={0.6} />,
+                    <Line key="net" name="Solde net" type="monotone" dataKey="net" stroke="#8B9D67" strokeWidth={4} dot={{ r: 6, fill: '#8B9D67', strokeWidth: 3, stroke: '#FFF' }} />
+                  ]}
+                  {analyticsView === 'activity' && [
+                    <Area key="plan" name="Séances planifiées" type="monotone" dataKey="planned" fill="#1B3022" fillOpacity={0.1} stroke="#1B3022" strokeWidth={3} />,
+                    <Bar key="real" name="Réalisées" dataKey="realized" fill="#C5A059" radius={[4, 4, 0, 0]} barSize={24} />
+                  ]}
+                  {analyticsView === 'riders' && [
+                    <Bar key="insc" name="Inscriptions" dataKey="inscriptions" fill="#1B3022" radius={[4, 4, 0, 0]} barSize={28} />,
+                    <Line key="abs" name="Absences" type="step" dataKey="absences" stroke="#f43f5e" strokeWidth={3} dot={{ r: 4, fill: '#f43f5e' }} />
+                  ]}
+                  {analyticsView === 'horses' && [
+                    <Bar key="unav" name="Indisponibles" dataKey="unavailable" fill="#f43f5e" radius={[4, 4, 0, 0]} barSize={24} />,
+                    <Bar key="rest" name="En repos" dataKey="resting" fill="#C5A059" radius={[4, 4, 0, 0]} barSize={24} />,
+                    <Line key="heal" name="Alertes santé" type="monotone" dataKey="healthAlerts" stroke="#1B3022" strokeWidth={3} />
+                  ]}
+                  {analyticsView === 'stocks' && [
+                    <Bar key="ent" name="Entrées" dataKey="stockEntries" fill="#1B3022" radius={[4, 4, 0, 0]} barSize={24} />,
+                    <Bar key="exit" name="Sorties" dataKey="stockExits" fill="#C5A059" radius={[4, 4, 0, 0]} barSize={24} />,
+                    <Line key="crit" name="Stock critique" type="monotone" dataKey="criticalStock" stroke="#f43f5e" strokeWidth={3} />
+                  ]}
+                  {analyticsView === 'exploitation' && [
+                    <Area key="occ" name="Taux d'occupation (%)" type="monotone" dataKey="occupation" fill="#C5A059" fillOpacity={0.1} stroke="#C5A059" strokeWidth={3} />,
+                    <Line key="vol" name="Volume d'activité" type="monotone" dataKey="volume" stroke="#1B3022" strokeWidth={3} />
+                  ]}
+                </ComposedChart>
+              </ResponsiveContainer>
+            )}
           </div>
         </div>
       </SectionLayout>

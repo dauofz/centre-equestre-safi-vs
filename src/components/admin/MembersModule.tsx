@@ -12,7 +12,7 @@ interface Member {
   uid: string;
   displayName: string;
   email: string;
-  role: string;
+  roles: string[];
   galop?: number;
   type?: 'adult' | 'minor';
   status?: string;
@@ -54,7 +54,9 @@ export const MembersModule: React.FC<MembersModuleProps> = ({
     type: '',
     role: ''
   });
-  const [displayLimit, setDisplayLimit] = React.useState(20);
+
+  const [currentPage, setCurrentPage] = React.useState(1);
+  const itemsPerPage = 12;
 
   const filtered = sortData(members.filter(m => {
     const searchLower = (searchMember || '').toLowerCase();
@@ -65,16 +67,14 @@ export const MembersModule: React.FC<MembersModuleProps> = ({
 
     if (activeFilters.status && m.status !== activeFilters.status) return false;
     if (activeFilters.galop && m.galop?.toString() !== activeFilters.galop) return false;
-    if (activeFilters.role && !m.role?.includes(activeFilters.role)) return false;
+    if (activeFilters.role && !m.roles?.includes(activeFilters.role)) return false;
     if (activeFilters.type === 'isUnpaid' && !m.isUnpaid) return false;
 
     return true;
   }), sortBy);
 
-  const displayed = filtered.slice(0, displayLimit);
-  const hasMore = filtered.length > displayLimit;
-
-  const loadMore = () => setDisplayLimit(prev => prev + 20);
+  const paginatedData = filtered.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  const totalPages = Math.ceil(filtered.length / itemsPerPage);
 
   const sortOptions = [
     { id: 'displayName', label: t('sort_name') },
@@ -241,7 +241,7 @@ export const MembersModule: React.FC<MembersModuleProps> = ({
           : "bg-white rounded-[40px] shadow-sm border border-olive/5 overflow-hidden"
       )}>
         {viewMode === 'grid' ? (
-          displayed.map(m => (
+          paginatedData.map(m => (
             <motion.div 
               key={m.uid} 
               layout
@@ -288,7 +288,7 @@ export const MembersModule: React.FC<MembersModuleProps> = ({
               </tr>
             </thead>
             <tbody>
-              {displayed.map(m => (
+              {paginatedData.map(m => (
                 <tr key={m.uid} className="border-b border-olive/5 hover:bg-olive/[0.01] transition-colors group">
                   <td className="px-8 py-6">
                     <div className="flex items-center gap-4">
@@ -325,22 +325,45 @@ export const MembersModule: React.FC<MembersModuleProps> = ({
             </tbody>
           </table>
         )}
-        
-        {displayed.length === 0 && (
+        {filtered.length === 0 && (
           <div className="py-20 text-center">
             <p className="text-sm text-olive/30 italic font-bold">{t('noData')}</p>
           </div>
         )}
       </div>
 
-      {hasMore && (
-        <div className="flex justify-center mt-8">
+      {/* PAGINATION */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-center gap-2 mt-8">
           <Button 
             variant="outline" 
-            onClick={loadMore}
-            className="px-12 py-4 rounded-full text-[10px] uppercase font-black tracking-[0.2em] border-olive/20 hover:border-gold hover:text-gold transition-all group"
+            disabled={currentPage === 1}
+            onClick={() => setCurrentPage(prev => prev - 1)}
+            className="px-4 py-2"
           >
-            {t('showMore')} ({filtered.length - displayed.length} restants)
+            Précédent
+          </Button>
+          <div className="flex items-center gap-1">
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+              <button
+                key={page}
+                onClick={() => setCurrentPage(page)}
+                className={cn(
+                  "w-10 h-10 rounded-xl text-[10px] font-black transition-all",
+                  currentPage === page ? "bg-olive text-white shadow-lg" : "bg-white text-olive/40 hover:bg-stone-50"
+                )}
+              >
+                {page}
+              </button>
+            ))}
+          </div>
+          <Button 
+            variant="outline" 
+            disabled={currentPage === totalPages}
+            onClick={() => setCurrentPage(prev => prev + 1)}
+            className="px-4 py-2"
+          >
+            Suivant
           </Button>
         </div>
       )}

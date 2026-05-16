@@ -52,8 +52,10 @@ export const translations = {
     unknownBreed: "Race inconnue",
     actions: "Actions",
     identite: "Identité",
-    accesModules: "Accès Modules",
-    proprietes: "Écurie (Propriétaire)",
+    accesGroupes: "Accès Groupes",
+    selectGroups: "Groupes & Permissions",
+    selectGroupsDesc: "Sélectionnez les groupes d'accès pour ce membre.",
+    groupsTab: "Groupes",
     alerts: "Alertes",
     cavalerie: "Chevaux",
     horsesModule: "Gestion Cavalerie",
@@ -71,6 +73,7 @@ export const translations = {
     platformLabel: "PLATEFORME",
     adminDashboard: "Vue d'ensemble",
     membersModule: "Gestion Adhérents",
+    galopsModule: "Référentiel des Galops",
     staffAccounts: "Accès et Staff",
     financeModule: "Finances et Factures",
     planningModule: "Planning et Reprises",
@@ -241,6 +244,8 @@ export const translations = {
     },
 
     // Modals & Forms
+    newStaffMember: "Nouveau Membre du Personnel",
+    editStaffMember: "Modifier le Membre du Personnel",
     modals: {
       newitem: "Nouvel Article",
       newStaff: "Nouveau Membre du Staff",
@@ -253,15 +258,29 @@ export const translations = {
       namePlaceholder: "Saisir le nom complet...",
       staffName: "Nom complet",
       staffNamePlaceholder: "Saisir le nom complet...",
-      birthDate: "Date de Naissance",
+      birthDate: "Date de naissance",
+      birthDateHelp: "La date de naissance permet de calculer automatiquement si le cavalier est mineur ou majeur pour adapter le formulaire.",
       staffQualifs: "Qualifications & Diplômes",
       qualif_bpjeps: "BPJEPS (Équitation)",
       qualif_cqp: "CQP (Animateur)",
       qualif_desjeps: "DESJEPS (Expert)",
       qualif_psc1: "PSC1 (Secourisme)",
-      email: "Adresse Email",
-      memberPhone: "Téléphone",
-      portrait: "Photo du membre",
+      email: "Adresse e-mail",
+      emailHelp: "L'adresse e-mail sera utilisée pour les communications et comme identifiant de connexion si l'accès membre est créé.",
+      memberPhone: "Téléphone principal",
+      phoneHelp: "Le numéro de téléphone principal est indispensable pour vous contacter rapidement. Format recommandé : +212...",
+      address: "Adresse postale",
+      addressPlaceholder: "Saisir l'adresse postale (Rue, N°...)",
+      addressHelp: "Indiquez l'adresse de résidence actuelle pour la gestion administrative et la facturation.",
+      zipCode: "Code postal",
+      zipCodePlaceholder: "Ex. 46000",
+      zipCodeHelp: "Le code postal permet d'identifier la zone géographique.",
+      city: "Ville",
+      cityPlaceholder: "Saisir la ville...",
+      cityHelp: "La ville de résidence correspondante au code postal.",
+      country: "Pays",
+      countryHelp: "Pays de résidence du cavalier ou de ses tuteurs.",
+      portrait: "Photo de profil",
       tuteurID: "Pièce d'identité",
       user_language: "Langue de l'interface",
       select_language: "Sélectionner une langue",
@@ -280,19 +299,76 @@ export const translations = {
       dateHelp: "La date prévue pour la séance.",
       timeHelp: "L'heure de début de la séance.",
       capacityHelp: "Le nombre maximum de cavaliers autorisés pour cette séance.",
-      levelHelp: "Le niveau minimum requis ou le groupe concerné par cette séance (Ex: Galop 1-3).",
+      levelHelp: "Sélectionnez le niveau actuel du cavalier. Les niveaux gérés ici vont de Galop 1 à Galop 4 (équivalent Faris 1 à 4).",
       memberHelp: "Recherchez et sélectionnez l'adhérent concerné par cette transaction.",
       amountHelp: "Saisissez le montant exact de la prestation ou de l'achat.",
       paymentMethodHelp: "Précisez le mode de règlement utilisé pour la traçabilité comptable.",
       statusHelp: "Payé (validé), En attente (en cours), Non payé (à relancer).",
       memberStatusHelp: "Indiquez l'état actuel du compte de l'adhérent (Actif, Suspendu, etc.).",
-      emailHelp: "L'adresse email servira de login et pour toutes les notifications système.",
-      phoneHelp: "Format recommandé : +212 suivi du numéro.",
-      addressHelp: "Coordonnées postales complètes pour la facturation.",
+      addressHelpFull: "Coordonnées postales complètes pour la facturation et les dossiers administratifs.",
       emergencyContactHelp: "Personne à prévenir absolument en cas d'accident sur le centre.",
       medicalNotesHelp: "Allergies, contre-indications ou informations importantes pour la sécurité du cavalier.",
       archivesHelp: "Consultez et restaurez ici les données précédemment archivées.",
       acronymHelp: "L'acronyme permet d'identifier rapidement votre centre dans l'interface.",
+      emailOrPhoneRequired: "Le numéro de téléphone est obligatoire.",
+      emailRequiredForStaff: "L'adresse e-mail est obligatoire pour un membre du staff.",
+      tuteurRequired: "Au moins un tuteur avec un nom, un téléphone et une adresse est obligatoire pour un mineur.",
+      nameRequired: "Le nom complet est obligatoire.",
+      birthDateRequired: "La date de naissance est obligatoire pour calculer l'âge.",
+      galopRequired: "Le niveau de galop est obligatoire.",
+      
+      // Tutor specific
+      tutorSectionTitle: "Tuteurs & Responsables",
+      tutor1: "Tuteur principal (obligatoire)",
+      tutor1Help: "Le premier responsable légal du cavalier mineur.",
+      tutor2: "Second tuteur (optionnel)",
+      tutor2Help: "Un second responsable légal peut être renseigné en option.",
+      tutorRelation: "Lien avec le cavalier",
+      tutorRelationPlaceholder: "Ex. Père, Mère, Grand-parent...",
+      tutorRelationHelp: "Indiquez la relation de parenté entre le tuteur et le cavalier.",
+      tutorMainContact: "Contact principal",
+      tutorMainContactHelp: "Le contact à privilégier pour toutes les urgences et communications.",
+      tutorAllowComm: "Recevoir les communications",
+      tutorAllowCommHelp: "Autorise l'envoi de newsletters, actualités et notifications du club.",
+      tutorAllowManage: "Gérer le compte membre",
+      tutorAllowManageHelp: "Permet au tuteur de se connecter pour gérer le profil, les réservations et les paiements du cavalier.",
+
+      // Equestrian Profile
+      equestrianProfile: "Profil équestre",
+      galopLevel: "Niveau de galop",
+      galopLevelHelp: "Sélectionnez le niveau actuel du cavalier (Galop 1 à 4). Équivalent Faris 1 à 4.",
+      discipline: "Discipline principale",
+      disciplineHelp: "La discipline dans laquelle le cavalier souhaite progresser en priorité.",
+      observations: "Observations utiles",
+      observationsHelp: "Toute information complémentaire pertinente pour l'enseignement équestre.",
+      
+      // Horse Ownership
+      ownershipTitle: "Propriété de chevaux",
+      ownershipQuestion: "Le cavalier possède-t-il un ou plusieurs chevaux ?",
+      ownershipHelp: "Précisez si le cavalier est propriétaire d'un ou plusieurs chevaux pour la gestion des pensions.",
+      ownsNone: "N'est pas propriétaire",
+      ownsOne: "Propriétaire d'un cheval",
+      ownsMany: "Propriétaire de plusieurs chevaux",
+      ownedHorse: "Cheval possédé",
+      ownedHorses: "Chevaux possédés",
+      selectOneHorse: "Veuillez sélectionner le cheval possédé.",
+      selectAtLeastTwoHorses: "Veuillez sélectionner au moins deux chevaux.",
+      addHorseAction: "Créer un nouveau cheval",
+      noGalop: "Aucun niveau acquis",
+      galopCumulativeNote: "Le niveau sélectionné exige l’acquisition des niveaux précédents.",
+      
+      // Member Access
+      accessTitle: "Préparation de l'accès membre",
+      createAccess: "Créer un accès membre ?",
+      createAccessHelp: "Permet de générer un compte pour que le cavalier (ou son tuteur) puisse accéder à l'espace membre en ligne.",
+      accessContact: "Coordonnées de connexion",
+      accessContactHelp: "L'accès sera rattaché à l'adresse e-mail renseignée (celle du cavalier si majeur, ou du tuteur autorisé si mineur).",
+
+      errorSavingMember: "Erreur lors de l'enregistrement du membre.",
+      errorSavingHorse: "Erreur lors de l'enregistrement du cheval.",
+      errorSavingTransaction: "Erreur lors de l'enregistrement de la transaction.",
+      errorSavingStock: "Erreur lors de l'enregistrement du stock.",
+      errorSavingLesson: "Erreur lors de l'enregistrement de la séance.",
     },
     
     facebookLink: "Lien Facebook",
@@ -1280,3 +1356,42 @@ export const translations = {
     timeExample: "مثال: ساعتان و 30 دقيقة",
   }
 };
+
+// Legacy file to maintain backward compatibility
+// All translations have been moved to modular files under ./translations/
+// This file is kept for any code that might still be importing from this path
+
+import { commonTranslations } from './translations/common';
+import { horsesTranslations } from './translations/horses';
+import { membersTranslations } from './translations/members';
+import { financesTranslations } from './translations/finances';
+import { stocksTranslations } from './translations/stocks';
+import { planningTranslations } from './translations/planning';
+import { adminTranslations } from './translations/admin';
+import { showcaseTranslations } from './translations/showcase';
+
+// Combining all translations for backward compatibility
+const allTranslations = {
+  fr: {
+    ...commonTranslations.fr,
+    ...horsesTranslations.fr,
+    ...membersTranslations.fr,
+    ...financesTranslations.fr,
+    ...stocksTranslations.fr,
+    ...planningTranslations.fr,
+    ...adminTranslations.fr,
+    ...showcaseTranslations.fr,
+  },
+  en: {
+    ...commonTranslations.en,
+    ...horsesTranslations.en,
+    ...membersTranslations.en,
+    ...financesTranslations.en,
+    ...stocksTranslations.en,
+    ...planningTranslations.en,
+    ...adminTranslations.en,
+    ...showcaseTranslations.en,
+  }
+};
+
+export default allTranslations;

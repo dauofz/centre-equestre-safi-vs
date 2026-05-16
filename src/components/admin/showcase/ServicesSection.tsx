@@ -50,7 +50,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({ vitrineConfig,
       <div className="space-y-2 max-w-xl">
         <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">Titre de la section</label>
         <input 
-          value={vitrineConfig.servicesTitle}
+          value={vitrineConfig.servicesTitle || ''}
           onChange={(e) => setVitrineConfig({...vitrineConfig, servicesTitle: e.target.value})}
           className="w-full bg-white rounded-2xl border border-olive/10 py-4 px-6 text-olive text-sm font-bold shadow-sm" 
         />
@@ -83,7 +83,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({ vitrineConfig,
               <div className="space-y-1">
                 <label className="text-[9px] uppercase font-bold text-olive/30 ml-2">Intitulé du service</label>
                 <input 
-                  value={vitrineConfig[`service${idx}Title`]}
+                  value={vitrineConfig[`service${idx}Title`] || ''}
                   onChange={(e) => setVitrineConfig({...vitrineConfig, [`service${idx}Title`]: e.target.value})}
                   className="w-full bg-sand/10 rounded-2xl border-transparent py-3 px-5 text-olive text-sm font-bold focus:bg-white focus:border-gold/30 transition-all outline-none" 
                   placeholder="Ex: Écurie de Propriétaires"
@@ -95,12 +95,13 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({ vitrineConfig,
                 type="any"
                 value={vitrineConfig[`service${idx}Image`]}
                 onUpload={(url) => setVitrineConfig({...vitrineConfig, [`service${idx}Image`]: url})}
+                aspectRatio="aspect-video"
               />
 
               <div className="space-y-1">
                 <label className="text-[9px] uppercase font-bold text-olive/30 ml-2">Description</label>
                 <textarea 
-                  value={vitrineConfig[`service${idx}Desc`]}
+                  value={vitrineConfig[`service${idx}Desc`] || ''}
                   onChange={(e) => setVitrineConfig({...vitrineConfig, [`service${idx}Desc`]: e.target.value})}
                   className="w-full bg-sand/10 rounded-2xl border-transparent py-3 px-5 text-olive text-xs min-h-[80px] outline-none" 
                 />

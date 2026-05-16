@@ -126,7 +126,7 @@ export const NewsModule: React.FC<NewsModuleProps> = ({
             </div>
           </div>
           <div className="relative group aspect-video rounded-[40px] bg-olive/5 border-2 border-dashed border-olive/20 flex flex-col items-center justify-center gap-4 hover:border-gold transition-all cursor-pointer overflow-hidden">
-            {newsDraft.image ? (
+            {newsDraft.image && newsDraft.image.trim() !== "" ? (
               <img src={newsDraft.image} alt="Illustration" className="w-full h-full object-cover" />
             ) : (
               <>

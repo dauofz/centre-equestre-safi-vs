@@ -12,9 +12,10 @@ import { cn } from '../lib/utils';
 
 interface ScheduleGridProps {
   onBooking: (id: string) => void;
+  onCancelBooking: (id: string) => void;
 }
 
-export function ScheduleGrid({ onBooking }: ScheduleGridProps) {
+export function ScheduleGrid({ onBooking, onCancelBooking }: ScheduleGridProps) {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const { lessons } = useData();
@@ -77,7 +78,7 @@ export function ScheduleGrid({ onBooking }: ScheduleGridProps) {
                   <Button 
                     variant={isBooked ? 'outline' : isFull ? 'ghost' : 'secondary'}
                     disabled={isFull && !isBooked}
-                    onClick={() => onBooking(lesson.id)}
+                    onClick={() => isBooked ? onCancelBooking(lesson.id) : onBooking(lesson.id)}
                     className="w-full py-4 text-[10px] uppercase tracking-widest font-black"
                   >
                     {isBooked ? t('cancelBooking') : isFull ? t('full') : t('confirmBooking')}

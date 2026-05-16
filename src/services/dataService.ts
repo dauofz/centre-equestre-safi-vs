@@ -9,6 +9,7 @@ import {
   orderBy,
   limit,
   startAfter,
+  where,
   QueryDocumentSnapshot
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
@@ -27,7 +28,8 @@ export async function getPaginatedData<T>(
   pageSize: number = 20, 
   lastVisible: QueryDocumentSnapshot | null = null,
   sortBy: string = 'createdAt',
-  order: 'asc' | 'desc' = 'desc'
+  order: 'asc' | 'desc' = 'desc',
+  filters: { field: string, operator: any, value: any }[] = []
 ): Promise<PaginatedResult<T>> {
   try {
     let q = query(
@@ -35,6 +37,10 @@ export async function getPaginatedData<T>(
       orderBy(sortBy, order), 
       limit(pageSize)
     );
+
+    filters.forEach(f => {
+      q = query(q, where(f.field, f.operator, f.value));
+    });
 
     if (lastVisible) {
       q = query(q, startAfter(lastVisible));

@@ -4,7 +4,8 @@ import { motion, useScroll, useTransform } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../ui/Button';
 import { VideoPlayer } from '../ui/VideoPlayer';
-import { getTranslatedConfig } from '../../lib/utils';
+import { UniversalMedia } from '../ui/UniversalMedia';
+import { getTranslatedConfig, scrollToId } from '../../lib/utils';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
 
@@ -41,11 +42,11 @@ export const Hero: React.FC<HeroProps> = ({ setIsLoginModalOpen }) => {
               playbackSpeed={vitrineConfig.heroVideoSpeed || 1}
             />
           ) : (
-            <img 
+            <UniversalMedia 
               src={vitrineConfig?.heroImage || 'https://images.unsplash.com/photo-1553284965-83fd3e82fa5a?auto=format&fit=crop&q=80'} 
-              className="w-full h-full object-cover opacity-90 transition-all duration-1000"
+              className="w-full h-full opacity-90 transition-all duration-1000"
+              fit="cover"
               alt="Hero"
-              referrerPolicy="no-referrer"
             />
           )}
         </motion.div>
@@ -64,14 +65,14 @@ export const Hero: React.FC<HeroProps> = ({ setIsLoginModalOpen }) => {
               <div className="flex items-center gap-6 mb-8 group">
                 <div className="w-px h-12 bg-gold/30 group-hover:h-24 transition-all duration-1000" />
                 <div className="flex flex-col text-center">
-                  <span className="text-gold font-black tracking-[0.8em] text-[10px] uppercase mb-2">Since 1998</span>
-                  <span className="text-cream/40 text-[10px] font-black uppercase tracking-[0.4em]">{t('prestigeLabel')}</span>
+                  <span className="text-gold font-black tracking-[0.8em] text-[12px] uppercase mb-2">Since 1998</span>
+                  <span className="text-cream/40 text-[12px] font-black uppercase tracking-[0.4em] text-center">{t('prestigeLabel')}</span>
                 </div>
                 <div className="w-px h-12 bg-gold/30 group-hover:h-24 transition-all duration-1000" />
               </div>
               
               <div className="relative mb-12 w-full text-center">
-                <h1 className="text-[clamp(1.6rem,5.5vw,3.2rem)] font-serif text-white leading-tight break-words max-w-full px-4 drop-shadow-2xl">
+                <h1 className="text-[clamp(1.8rem,6vw,4rem)] font-serif text-white leading-tight break-words max-w-full px-4 drop-shadow-2xl">
                   {t_config('heroTitle', t('appName'))}
                 </h1>
                 <div className="absolute -top-12 left-1/2 -translate-x-1/2 w-32 h-32 bg-gold/20 blur-3xl rounded-full" />
@@ -90,23 +91,24 @@ export const Hero: React.FC<HeroProps> = ({ setIsLoginModalOpen }) => {
                 <p className="text-[clamp(0.875rem,1.8vw,1.125rem)] text-gray-200 mt-2 sm:mt-4 px-4 max-w-2xl mx-auto italic drop-shadow-md">
                   {t_config('heroSlogan', t('heroSloganDefault'))}
                 </p>
-                <p className="text-[clamp(0.65rem,1.2vw,0.85rem)] text-cream/60 font-serif italic max-w-2xl mx-auto uppercase tracking-widest leading-relaxed">
+                <p className="text-[clamp(0.85rem,1.5vw,1rem)] text-cream/60 font-serif italic max-w-2xl mx-auto uppercase tracking-widest leading-relaxed">
                   {t_config('heroDesc', t('heroDescDefault'))}
                 </p>
               </div>
               <div className="flex flex-wrap gap-4 items-center justify-center">
                 <Button 
-                  onClick={() => document.getElementById('heritage')?.scrollIntoView({ behavior: 'smooth' })}
-                  className="px-[clamp(1rem,3vw,2rem)] py-[clamp(0.75rem,2vw,1.25rem)] btn-text text-cream"
+                  onClick={() => scrollToId('values')}
+                  variant="outline"
+                  className="px-[clamp(1rem,3vw,2rem)] py-[clamp(0.75rem,2vw,1.25rem)] btn-text border-cream/30 text-cream bg-white/5 backdrop-blur-sm hover:bg-cream hover:text-ink transition-all duration-500"
                 >
-                  {t('heritageLabel')}
+                  {t('seeMore')}
                 </Button>
                 <Button 
-                  onClick={() => document.getElementById('newsletter')?.scrollIntoView({ behavior: 'smooth' })}
+                  onClick={() => scrollToId('heritage')}
                   variant="outline"
                   className="px-[clamp(1rem,3vw,2rem)] py-[clamp(0.75rem,2vw,1.25rem)] btn-text border-cream/30 text-cream"
                 >
-                  {t('joinUs')}
+                  {t('heritageLabel')}
                 </Button>
                 <Button 
                   onClick={() => {

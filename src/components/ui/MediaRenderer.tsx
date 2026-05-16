@@ -48,14 +48,14 @@ export const MediaRenderer: React.FC<MediaRendererProps> = ({
           muted={true}
           resetOnExit={true}
         />
-      ) : (
+      ) : src ? (
         <img 
           src={src} 
           alt={alt} 
           className={cn("w-full h-full object-cover", imgClassName)} 
           referrerPolicy="no-referrer"
         />
-      )}
+      ) : null}
     </div>
   );
 };

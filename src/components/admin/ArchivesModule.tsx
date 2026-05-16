@@ -154,7 +154,7 @@ export const ArchivesModule: React.FC<ArchivesModuleProps> = ({
                     className="p-8 rounded-[40px] bg-white border border-olive/5 hover:border-amber-500/30 transition-all group relative overflow-hidden shadow-sm hover:shadow-md"
                   >
                     <div className="flex items-start justify-between mb-6">
-                      {item.portraitUrl ? (
+                      {item.portraitUrl && item.portraitUrl.trim() !== "" ? (
                         <img src={item.portraitUrl} alt="" className="w-16 h-16 rounded-[24px] object-cover border-2 border-cream shadow-sm" />
                       ) : (
                         <div className="w-16 h-16 rounded-[24px] bg-amber-50 flex items-center justify-center font-serif text-2xl italic text-amber-700 border border-amber-100 uppercase">

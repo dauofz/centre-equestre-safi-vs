@@ -50,6 +50,13 @@
   html, body {
     @apply overflow-x-hidden w-full;
     scroll-behavior: smooth;
+    cursor: default;
+  }
+
+  @media (min-width: 1024px) {
+    html, body, a, button, [role="button"] {
+      cursor: none !important;
+    }
   }
 
   /* Simple Date Input - Let native browser handle internal layout */
@@ -149,7 +156,11 @@
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
   }
 
-  .custom-cursor {
-    @apply hidden lg:block fixed top-0 left-0 w-8 h-8 rounded-full border border-gold mix-blend-difference pointer-events-none z-[1000] -translate-x-1/2 -translate-y-1/2 transition-transform duration-200 ease-out;
+  .custom-cursor-follower {
+    @apply hidden lg:block fixed top-0 left-0 w-8 h-8 rounded-full border border-gold mix-blend-difference pointer-events-none z-[9999] -translate-x-1/2 -translate-y-1/2 transition-transform duration-200 ease-out;
+  }
+  
+  .custom-cursor-dot {
+    @apply hidden lg:block fixed top-0 left-0 w-1.5 h-1.5 bg-gold rounded-full pointer-events-none z-[9999] -translate-x-1/2 -translate-y-1/2 transition-transform duration-100 ease-out;
   }
 }

@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, type User } from 'firebase/auth';
+import { getAuth, setPersistence, browserLocalPersistence, type User } from 'firebase/auth';
 import { getFirestore, doc, getDocFromServer, enableIndexedDbPersistence } from 'firebase/firestore';
+import { getStorage } from 'firebase/storage';
 import firebaseConfigJSON from '@/firebase-applet-config.json';
 import { OperationType } from '../types';
 
@@ -17,8 +18,9 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const db = getFirestore(app, firebaseConfigJSON.firestoreDatabaseId);
+export const storage = getStorage(app);
 
-// Enable offline persistence for better UX in stables
+// Enable offline persistence for better UX
 if (typeof window !== 'undefined') {
   enableIndexedDbPersistence(db).catch((err) => {
     if (err.code === 'failed-precondition') {
@@ -28,6 +30,9 @@ if (typeof window !== 'undefined') {
     }
   });
 }
+
+// Set persistence to Local to survive refresh
+setPersistence(auth, browserLocalPersistence).catch(err => console.error('Persistence error:', err));
 
 interface FirestoreErrorInfo {
   error: string;
@@ -48,7 +53,6 @@ interface FirestoreErrorInfo {
 
 export function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null = null) {
   const err = error as any;
-  // Firestore error code for permission denied is 'permission-denied'
   if (err?.code === 'permission-denied' || (err instanceof Error && err.message.toLowerCase().includes('permission'))) {
     const user = auth.currentUser;
     const errInfo: FirestoreErrorInfo = {
@@ -67,7 +71,9 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
       operationType,
       path
     };
-    console.error('Firestore Error: ', JSON.stringify(errInfo));
+    // Log the detailed error for debugging
+    console.warn('Firestore Permission Denied:', errInfo);
+    // Include full info in the error message for the agent to see
     throw new Error(JSON.stringify(errInfo));
   }
   throw error;
@@ -75,14 +81,24 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
 
 // Test connection strictly as per integration instructions
 async function testConnection() {
+  auth.onAuthStateChanged((user) => {
+    if (user) {
+      console.log('[Firebase] User is signed in:', user.email, user.uid);
+    } else {
+      console.log('[Firebase] No user signed in');
+    }
+  });
+
   try {
-    // We attempt a fetch from a non-existent doc to check network connectivity
-    // If it fails with "offline", it's a config/network issue.
-    // If it fails with "permission-denied", it's a rules issue, but connectivity is OK.
     await getDocFromServer(doc(db, 'system', 'connection-test'));
+    console.log('[Firebase] Connection test: Success');
   } catch (error: any) {
     if (error instanceof Error && (error.message.includes('the client is offline') || error.message.includes('unavailable'))) {
       console.error("Please check your Firebase configuration. The Firestore client reports as offline.");
+    } else if (error.code === 'permission-denied') {
+      console.warn('[Firebase] Connection test: Permission Denied (this is expected if rules are strict)');
+    } else {
+      console.error('[Firebase] Connection test failed:', error);
     }
   }
 }

@@ -4,7 +4,6 @@ import { doc, getDoc, setDoc, getDocs, query, collection, where } from 'firebase
 import { useTranslation } from 'react-i18next';
 import { auth, db, handleFirestoreError } from '../lib/firebase';
 import { Member, OperationType } from '../types';
-import { ADMIN_EMAILS } from '../lib/constants';
 
 interface AuthContextType {
   user: User | null;
@@ -12,6 +11,10 @@ interface AuthContextType {
   loading: boolean;
   isAdmin: boolean;
   isStaff: boolean;
+  permissions: {
+    modules: string[];
+    dashboards: string[];
+  };
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -20,6 +23,10 @@ const AuthContext = createContext<AuthContextType>({
   loading: true,
   isAdmin: false,
   isStaff: false,
+  permissions: {
+    modules: [],
+    dashboards: [],
+  },
 });
 
 export const useAuth = () => useContext(AuthContext);
@@ -28,6 +35,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [member, setMember] = useState<Member | null>(null);
   const [loading, setLoading] = useState(true);
+  const [permissions, setPermissions] = useState<{ modules: string[]; dashboards: string[] }>({ modules: [], dashboards: [] });
   const { i18n } = useTranslation();
 
   useEffect(() => {
@@ -41,6 +49,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             docSnap = await getDoc(docRef);
           } catch (e) {
             handleFirestoreError(e, OperationType.GET, `members/${u.uid}`);
+            setLoading(false);
             return;
           }
           
@@ -61,31 +70,52 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
 
           if (docSnap && docSnap.exists()) {
-            let data = docSnap.data() as Member;
+            const data = docSnap.data() as Member;
             
             // Apply preferred language immediately
             if (data.preferredLanguage && i18n.language !== data.preferredLanguage) {
               i18n.changeLanguage(data.preferredLanguage);
             }
 
-            // Bootstrap admin role if email matches, but prefer dynamic roles thereafter
-            const isEmailAdmin = ADMIN_EMAILS.includes(u.email || '');
-            if (isEmailAdmin && !data.roles?.includes('admin')) {
-              data = { ...data, roles: Array.from(new Set([...(data.roles || []), 'admin'])), status: 'active' };
+            setMember(data);
+
+            // Phase 2: Load dynamic permissions
+            if (data.roles && data.roles.length > 0) {
               try {
-                await setDoc(docRef, data, { merge: true });
-              } catch (e) {
-                handleFirestoreError(e, OperationType.UPDATE, `members/${u.uid}`);
+                const rolesSnap = await getDocs(collection(db, 'roles'));
+                const allRoles = rolesSnap.docs.map(d => ({ id: d.id, ...d.data() } as any));
+                
+                const userRoles = allRoles.filter(r => data.roles.includes(r.id) || data.roles.includes(r.name));
+                
+                const mergedModules = new Set<string>();
+                const mergedDashboards = new Set<string>();
+                
+                userRoles.forEach((r: any) => {
+                  r.modules?.forEach((m: string) => mergedModules.add(m));
+                  r.dashboards?.forEach((d: string) => mergedDashboards.add(d));
+                });
+
+                setPermissions({
+                  modules: Array.from(mergedModules),
+                  dashboards: Array.from(mergedDashboards)
+                });
+              } catch (rolesErr) {
+                console.warn("[AuthContext] Failed to load dynamic roles:", rolesErr);
+                // Fallback to basic roles if failed
+                if (data.roles.includes('admin')) {
+                  setPermissions({
+                    modules: ['dashboard', 'analytics', 'members', 'roles', 'galops', 'users', 'horses', 'finances', 'planning', 'stocks', 'showcase', 'comm', 'archives', 'config'],
+                    dashboards: ['revenue', 'members', 'horses', 'occupancy', 'stockAlerts', 'attendance']
+                  });
+                }
               }
             }
-            setMember(data);
           } else {
-            const isEmailAdmin = ADMIN_EMAILS.includes(u.email || '');
             const newMember: Member = {
               uid: u.uid,
               displayName: u.displayName || 'Cavalier',
               email: u.email || '',
-              roles: [isEmailAdmin ? 'admin' : 'rider'],
+              roles: ['rider'],
               status: 'active'
             };
             try {
@@ -97,6 +127,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         } else {
           setMember(null);
+          setPermissions({ modules: [], dashboards: [] });
         }
       } catch (error) {
         console.error("Auth status change error:", error);
@@ -109,11 +140,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   // Use dynamic roles from Firestore for authorization
-  const isAdmin = !!(user && member?.roles?.includes('admin'));
-  const isStaff = !!(user && (isAdmin || member?.roles?.some(r => ['manager', 'instructor', 'secretary'].includes(r))));
+  const ADMIN_EMAILS = ['dauofz@gmail.com', 'admin@ces-safi.ma', 'contact@ces-safi.ma'];
+  
+  const isHardcodedAdmin = !!(user && user.email && ADMIN_EMAILS.includes(user.email));
+  const isAdmin = isHardcodedAdmin || !!(user && (member?.roles?.includes('admin') || member?.roles?.includes('manager')));
+  const isStaff = isAdmin || !!(user && member?.roles?.some(r => r !== 'rider' && r !== 'tuteur'));
 
   return (
-    <AuthContext.Provider value={{ user, member, loading, isAdmin, isStaff }}>
+    <AuthContext.Provider value={{ user, member, loading, isAdmin, isStaff, permissions }}>
       {children}
     </AuthContext.Provider>
   );

@@ -25,6 +25,7 @@ interface StaffModuleProps {
   sidebarItems: any[];
   onImport?: (file: File) => void;
   allStaff: Member[];
+  customRoles?: any[];
 }
 
 export const StaffModule: React.FC<StaffModuleProps> = ({
@@ -35,7 +36,8 @@ export const StaffModule: React.FC<StaffModuleProps> = ({
   onDeleteStaff,
   sidebarItems,
   onImport,
-  allStaff
+  allStaff,
+  customRoles = []
 }) => {
   const { t } = useTranslation();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
@@ -171,7 +173,10 @@ export const StaffModule: React.FC<StaffModuleProps> = ({
               <option value="admin">Administrateur</option>
               <option value="manager">Manager</option>
               <option value="instructor">Enseignant</option>
-              <option value="groom">Groom / Palefrenier</option>
+              <option value="secretary">Secrétaire</option>
+              {customRoles.map(r => (
+                <option key={r.id} value={r.name}>{r.name}</option>
+              ))}
             </select>
           </div>
 
@@ -214,11 +219,15 @@ export const StaffModule: React.FC<StaffModuleProps> = ({
                   </div>
                 </div>
                 <div className="flex flex-col items-end gap-1.5 shrink-0">
-                  {(s.roles || []).map((r: string) => (
-                    <span key={r} className="px-2.5 py-1 rounded-full bg-gold/10 text-gold text-[7px] sm:text-[8px] font-black uppercase tracking-widest whitespace-nowrap">
-                      {t(`role_${r}`)}
-                    </span>
-                  ))}
+                  {(s.roles || []).map((r: string) => {
+                    const labelKey = `role_${r}`;
+                    const label = t(labelKey);
+                    return (
+                      <span key={r} className="px-2.5 py-1 rounded-full bg-gold/10 text-gold text-[7px] sm:text-[8px] font-black uppercase tracking-widest whitespace-nowrap">
+                        {label === labelKey ? r : label}
+                      </span>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -290,11 +299,15 @@ export const StaffModule: React.FC<StaffModuleProps> = ({
                   <td className="px-8 py-6 text-sm text-olive/60 font-mono">{s.email}</td>
                   <td className="px-8 py-6">
                     <div className="flex flex-wrap gap-1">
-                      {(s.roles || []).map((r: string) => (
-                        <span key={r} className="px-2 py-0.5 rounded-full bg-gold/10 text-gold text-[7px] font-black uppercase tracking-widest whitespace-nowrap">
-                          {t(`role_${r}`)}
-                        </span>
-                      ))}
+                      {(s.roles || []).map((r: string) => {
+                        const labelKey = `role_${r}`;
+                        const label = t(labelKey);
+                        return (
+                          <span key={r} className="px-2 py-0.5 rounded-full bg-gold/10 text-gold text-[7px] font-black uppercase tracking-widest whitespace-nowrap">
+                            {label === labelKey ? r : label}
+                          </span>
+                        );
+                      })}
                     </div>
                   </td>
                   <td className="px-8 py-6">

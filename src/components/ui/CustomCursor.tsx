@@ -1,79 +1,92 @@
 import React, { useEffect, useState } from 'react';
-import { motion, useSpring } from 'motion/react';
-import { cn } from '../../lib/utils';
+import { motion, useSpring, useMotionValue } from 'motion/react';
 
 export const CustomCursor: React.FC = () => {
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const [isHovering, setIsHovering] = useState(false);
   const [isClicking, setIsClicking] = useState(false);
+  const [isVisible, setIsVisible] = useState(false);
 
-  const springConfig = { damping: 25, stiffness: 150 };
-  const cursorX = useSpring(0, springConfig);
-  const cursorY = useSpring(0, springConfig);
+  const mouseX = useMotionValue(0);
+  const mouseY = useMotionValue(0);
+
+  const springConfig = { damping: 20, stiffness: 150, mass: 0.5 };
+  const cursorX = useSpring(mouseX, springConfig);
+  const cursorY = useSpring(mouseY, springConfig);
 
   useEffect(() => {
-    const moveMouse = (e: MouseEvent) => {
-      setMousePosition({ x: e.clientX, y: e.clientY });
-      cursorX.set(e.clientX - 16);
-      cursorY.set(e.clientY - 16);
+    const handleMouseMove = (e: MouseEvent) => {
+      mouseX.set(e.clientX);
+      mouseY.set(e.clientY);
+      if (!isVisible) setIsVisible(true);
     };
 
     const handleMouseOver = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
-      setIsHovering(
-        target.closest('button') !== null || 
-        target.closest('a') !== null ||
-        target.tagName.toLowerCase() === 'button' ||
-        target.tagName.toLowerCase() === 'a' ||
-        target.closest('.cursor-pointer') !== null
-      );
+      const isLinkOrButton = 
+        target.tagName === 'A' || 
+        target.tagName === 'BUTTON' || 
+        target.closest('button') || 
+        target.closest('a') ||
+        target.classList.contains('cursor-zoom-in') ||
+        target.onclick !== null;
+      
+      setIsHovering(!!isLinkOrButton);
     };
 
     const handleMouseDown = () => setIsClicking(true);
     const handleMouseUp = () => setIsClicking(false);
+    const handleMouseLeave = () => setIsVisible(false);
+    const handleMouseEnter = () => setIsVisible(true);
 
-    window.addEventListener('mousemove', moveMouse);
+    window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('mouseover', handleMouseOver);
     window.addEventListener('mousedown', handleMouseDown);
     window.addEventListener('mouseup', handleMouseUp);
+    document.addEventListener('mouseleave', handleMouseLeave);
+    document.addEventListener('mouseenter', handleMouseEnter);
 
     return () => {
-      window.removeEventListener('mousemove', moveMouse);
+      window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseover', handleMouseOver);
       window.removeEventListener('mousedown', handleMouseDown);
       window.removeEventListener('mouseup', handleMouseUp);
+      document.removeEventListener('mouseleave', handleMouseLeave);
+      document.removeEventListener('mouseenter', handleMouseEnter);
     };
-  }, []);
+  }, [isVisible, mouseX, mouseY]);
+
+  if (!isVisible) return null;
 
   return (
-    <div className="fixed inset-0 pointer-events-none z-[9999] hidden md:block">
+    <>
+      {/* Main Cursor Dot */}
       <motion.div
-        className={cn(
-          "fixed top-0 left-0 w-8 h-8 rounded-full border border-gold/50 shadow-[0_0_15px_rgba(197,160,89,0.2)]",
-          isHovering ? "scale-[2.5] bg-gold/5 border-gold" : "scale-100",
-          isClicking ? "scale-[0.8]" : ""
-        )}
+        className="fixed top-0 left-0 w-2 h-2 bg-gold rounded-full pointer-events-none z-[100000000] shadow-[0_0_10px_rgba(150,112,53,0.5)]"
+        style={{
+          x: mouseX,
+          y: mouseY,
+          translateX: '-50%',
+          translateY: '-50%',
+        }}
+      />
+      
+      {/* Outer Ring */}
+      <motion.div
+        className="fixed top-0 left-0 w-8 h-8 border-2 border-gold rounded-full pointer-events-none z-[99999999]"
         style={{
           x: cursorX,
           y: cursorY,
-          backgroundColor: isHovering ? 'rgba(197, 160, 89, 0.1)' : 'transparent',
-          transition: 'background-color 0.3s ease, border-color 0.3s ease'
+          translateX: '-50%',
+          translateY: '-50%',
+          scale: isHovering ? 2 : isClicking ? 0.8 : 1,
         }}
-      />
-      <motion.div
-        className="fixed top-0 left-0 w-1.5 h-1.5 bg-gold rounded-full"
         animate={{
-          x: mousePosition.x - 3,
-          y: mousePosition.y - 3,
-          scale: isClicking ? 2.5 : 1
+          backgroundColor: isHovering ? 'rgba(150, 112, 53, 0.15)' : 'rgba(150, 112, 53, 0)',
         }}
         transition={{
-          type: 'spring',
-          damping: 30,
-          stiffness: 400,
-          mass: 0.1
+          backgroundColor: { duration: 0.3 }
         }}
       />
-    </div>
+    </>
   );
 };

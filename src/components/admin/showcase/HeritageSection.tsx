@@ -52,7 +52,7 @@ export const HeritageSection: React.FC<HeritageSectionProps> = ({ vitrineConfig,
           <div className="space-y-2">
             <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('heritageTitleField')}</label>
             <input 
-              value={vitrineConfig.heritageTitle}
+              value={vitrineConfig.heritageTitle || ''}
               onChange={(e) => setVitrineConfig({...vitrineConfig, heritageTitle: e.target.value})}
               className="w-full bg-white rounded-2xl border border-olive/10 py-3 px-5 text-olive text-sm font-bold" 
               placeholder={t('heritageTitlePlaceholder')}
@@ -61,9 +61,10 @@ export const HeritageSection: React.FC<HeritageSectionProps> = ({ vitrineConfig,
           <div className="space-y-2">
             <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('heritageDescField')}</label>
             <textarea 
-              value={vitrineConfig.heritageDesc}
+              value={vitrineConfig.heritageDesc || ''}
               onChange={(e) => setVitrineConfig({...vitrineConfig, heritageDesc: e.target.value})}
               className="w-full bg-white rounded-2xl border border-olive/10 py-3 px-5 text-olive text-sm min-h-[150px]" 
+              placeholder={t('heritageDescPlaceholder')}
             />
             <Helper text={t('heritageDescHint')} />
           </div>
@@ -72,7 +73,7 @@ export const HeritageSection: React.FC<HeritageSectionProps> = ({ vitrineConfig,
           <div className="space-y-2">
             <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('citation')}</label>
             <textarea 
-              value={vitrineConfig.heritageQuote}
+              value={vitrineConfig.heritageQuote || ''}
               onChange={(e) => setVitrineConfig({...vitrineConfig, heritageQuote: e.target.value})}
               className="w-full bg-white rounded-2xl border border-olive/10 py-3 px-5 text-olive text-sm italic" 
               placeholder={t('heritageQuotePlaceholder')}
@@ -83,14 +84,15 @@ export const HeritageSection: React.FC<HeritageSectionProps> = ({ vitrineConfig,
             {[1, 2].map(num => (
               <div key={num} className="p-6 bg-cream/20 rounded-[32px] border border-olive/5 space-y-4">
                 <AssetUpload 
-                  label={`${t('heritageImageLabel')} ${num}`}
+                  label={t(`heritageImageLabel${num}`)}
                   type="any"
                   value={vitrineConfig[`heritageImage${num}`]}
                   onUpload={(url) => setVitrineConfig({...vitrineConfig, [`heritageImage${num}`]: url})}
+                  aspectRatio={num === 1 ? "aspect-[4/3]" : "aspect-square"}
                 />
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="text-[9px] uppercase font-bold text-olive/30 ml-2">Titre du pavé</label>
+                    <label className="text-[9px] uppercase font-bold text-olive/30 ml-2">{t('heritageTileTitle')}</label>
                     <input 
                       value={vitrineConfig[`heritageImageTitle${num}`] || ''}
                       onChange={(e) => setVitrineConfig({...vitrineConfig, [`heritageImageTitle${num}`]: e.target.value})}
@@ -99,7 +101,7 @@ export const HeritageSection: React.FC<HeritageSectionProps> = ({ vitrineConfig,
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[9px] uppercase font-bold text-olive/30 ml-2">Bouton CTA</label>
+                    <label className="text-[9px] uppercase font-bold text-olive/30 ml-2">{t('heritageCTA')}</label>
                     <input 
                       value={vitrineConfig[`heritageImageCTA${num}`] || ''}
                       onChange={(e) => setVitrineConfig({...vitrineConfig, [`heritageImageCTA${num}`]: e.target.value})}

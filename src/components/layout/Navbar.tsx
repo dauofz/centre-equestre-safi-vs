@@ -4,7 +4,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { 
   Menu, X, ShieldCheck, LogOut, User as UserIcon, 
-  LayoutDashboard, Calendar, Trophy as HorseIcon 
+  LayoutDashboard, Calendar, Trophy as HorseIcon,
+  CloudOff, CloudRain, RefreshCw
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useAuth } from '../../context/AuthContext';
@@ -13,6 +14,7 @@ import { useAvailableLanguages } from '../../hooks/useAvailableLanguages';
 import { Button } from '../ui/Button';
 import { signOut } from 'firebase/auth';
 import { auth, db } from '../../lib/firebase';
+import { onSnapshot, collection, query, limit } from 'firebase/firestore';
 
 interface NavbarProps {
   onLoginClick?: () => void;
@@ -22,11 +24,12 @@ interface NavbarProps {
 
 export const Navbar: React.FC<NavbarProps> = ({ onLoginClick, showNav, setShowNav }) => {
   const { t, i18n } = useTranslation();
-  const { user, member, isStaff } = useAuth();
+  const { user, member, isStaff, isAdmin } = useAuth();
   const { vitrineConfig } = useData();
   const { panelLangs, vitrineLangs } = useAvailableLanguages();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -39,6 +42,26 @@ export const Navbar: React.FC<NavbarProps> = ({ onLoginClick, showNav, setShowNa
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  // Monitor pending writes for offline sync feedback
+  useEffect(() => {
+    if (!user) return;
+    // We check a small collection or just metadata
+    const unsub = onSnapshot(
+      query(collection(db, 'system_sync'), limit(1)), 
+      { includeMetadataChanges: true }, 
+      (snap) => {
+        setIsSyncing(snap.metadata.hasPendingWrites);
+      },
+      (error) => {
+        // Silent block for this specific metric, but log if developer needs it
+        if (process.env.NODE_ENV === 'development') {
+          console.log('Sync monitor skip (probably missing collection):', error.message);
+        }
+      }
+    );
+    return () => unsub();
+  }, [user]);
 
   const navItems = [
     { id: 'home', path: '/', label: t('home'), icon: LayoutDashboard },
@@ -58,14 +81,14 @@ export const Navbar: React.FC<NavbarProps> = ({ onLoginClick, showNav, setShowNa
     items.push(navItems.find(i => i.id === 'schedule')!);
     items.push(navItems.find(i => i.id === 'horses')!);
 
-    const staffRoles = ['admin', 'manager', 'instructor', 'secretary'];
-    const isStaffMember = isStaff || member?.roles?.some((r: string) => staffRoles.includes(r));
+    const adminRoles = ['admin', 'manager'];
+    const hasAdminRole = isAdmin || member?.roles?.some((r: string) => adminRoles.includes(r));
 
-    if (isStaffMember) {
+    if (hasAdminRole) {
       items.push(navItems.find(i => i.id === 'admin')!);
     }
     return items;
-  }, [user, member, i18n.language]);
+  }, [user, member, isAdmin, i18n.language]);
 
   const activeLanguages = React.useMemo(() => {
     const isPanel = activeTab === 'admin' || activeTab === 'members' || activeTab === 'horses';
@@ -113,16 +136,16 @@ export const Navbar: React.FC<NavbarProps> = ({ onLoginClick, showNav, setShowNa
           )}>
               <div className="flex-1 flex items-center justify-start min-w-[200px]">
                 <Link to="/" className="flex items-center gap-4 cursor-pointer" onClick={() => isHome && window.scrollTo({ top: 0, behavior: 'smooth' })}>
-              <div className={cn(
-                "w-10 h-10 bg-olive rounded-xl flex items-center justify-center text-cream shadow-inner transition-transform hover:rotate-6 overflow-hidden",
-                vitrineConfig?.logoUrl && "bg-transparent shadow-none"
-              )}>
-                {vitrineConfig?.logoUrl ? (
-                  <img src={vitrineConfig.logoUrl} alt="Logo" className="w-full h-full object-contain" />
-                ) : (
-                  <HorseIcon className="w-6 h-6" />
-                )}
-              </div>
+                <div className={cn(
+                  "w-10 h-10 bg-olive rounded-xl flex items-center justify-center text-cream shadow-inner transition-transform hover:rotate-6 overflow-hidden",
+                  (vitrineConfig?.logoUrl && vitrineConfig.logoUrl.trim() !== "") && "bg-transparent shadow-none"
+                )}>
+                  {vitrineConfig?.logoUrl && vitrineConfig.logoUrl.trim() !== "" ? (
+                    <img src={vitrineConfig.logoUrl} alt="Logo" className="w-full h-full object-contain" />
+                  ) : (
+                    <HorseIcon className="w-6 h-6" />
+                  )}
+                </div>
               <div className="flex flex-col justify-center">
                 <span className="text-gold font-black tracking-[0.4em] text-[8px] leading-none mb-1 uppercase opacity-60">
                   {vitrineConfig?.acronym || 'CES'}
@@ -154,6 +177,13 @@ export const Navbar: React.FC<NavbarProps> = ({ onLoginClick, showNav, setShowNa
             </nav>
 
             <div className="flex-1 flex items-center justify-end gap-4 min-w-[200px]">
+              {isSyncing && (
+                <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-50 text-amber-600 border border-amber-100/50 animate-pulse">
+                  <RefreshCw className="w-3 h-3 animate-spin-slow" />
+                  <span className="text-[8px] font-black uppercase tracking-tighter hidden sm:block">Syncing...</span>
+                </div>
+              )}
+
               <div className="hidden md:flex items-center gap-0.5 bg-olive/10 p-0.5 rounded-full border border-olive/5">
                 {activeLanguages.map((lang) => (
                   <button
@@ -221,7 +251,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onLoginClick, showNav, setShowNa
               <div className="flex justify-between items-center mb-10">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 bg-olive rounded-xl flex items-center justify-center text-cream shadow-lg shadow-olive/10">
-                    {vitrineConfig?.logoUrl ? (
+                    {vitrineConfig?.logoUrl && vitrineConfig.logoUrl.trim() !== "" ? (
                       <img src={vitrineConfig.logoUrl} alt="Logo" className="w-full h-full object-contain" />
                     ) : (
                       <HorseIcon className="w-6 h-6" />

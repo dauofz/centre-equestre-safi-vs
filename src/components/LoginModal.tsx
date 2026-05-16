@@ -2,7 +2,15 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, LogIn, Mail, Lock, ShieldCheck, Facebook, Apple } from 'lucide-react';
-import { signInWithPopup, GoogleAuthProvider, FacebookAuthProvider, OAuthProvider, signInWithEmailAndPassword, sendPasswordResetEmail } from 'firebase/auth';
+import { 
+  signInWithPopup, 
+  GoogleAuthProvider, 
+  FacebookAuthProvider, 
+  OAuthProvider, 
+  signInWithEmailAndPassword, 
+  sendPasswordResetEmail,
+  browserPopupRedirectResolver
+} from 'firebase/auth';
 import { auth } from '../lib/firebase';
 import { Button } from './ui/Button';
 
@@ -15,46 +23,73 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
   const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [isResetting, setIsResetting] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
   const handleGoogleLogin = async () => {
+    setIsLoading(true);
+    setMessage(null);
     try {
       const provider = new GoogleAuthProvider();
-      await signInWithPopup(auth, provider);
+      // browserPopupRedirectResolver is more robust for some iframed environments
+      await signInWithPopup(auth, provider, browserPopupRedirectResolver);
       onClose();
-    } catch (error) {
+    } catch (error: any) {
       console.error("Google Login error:", error);
+      if (error.code === 'auth/popup-blocked') {
+        setMessage({ type: 'error', text: "Le popup a été bloqué. Veuillez autoriser les fenêtres surgissantes pour ce site." });
+      } else if (error.code === 'auth/network-request-failed') {
+        setMessage({ type: 'error', text: "Erreur réseau Firebase. Vérifiez votre connexion ou essayez d'ouvrir l'application dans un nouvel onglet." });
+      } else {
+        setMessage({ type: 'error', text: error.message });
+      }
+    } finally {
+      setIsLoading(false);
     }
   };
 
   const handleFacebookLogin = async () => {
+    setIsLoading(true);
+    setMessage(null);
     try {
       const provider = new FacebookAuthProvider();
-      await signInWithPopup(auth, provider);
+      await signInWithPopup(auth, provider, browserPopupRedirectResolver);
       onClose();
-    } catch (error) {
+    } catch (error: any) {
       console.error("Facebook Login error:", error);
+      setMessage({ type: 'error', text: error.message });
+    } finally {
+      setIsLoading(false);
     }
   };
 
   const handleAppleLogin = async () => {
+    setIsLoading(true);
+    setMessage(null);
     try {
       const provider = new OAuthProvider('apple.com');
-      await signInWithPopup(auth, provider);
+      await signInWithPopup(auth, provider, browserPopupRedirectResolver);
       onClose();
-    } catch (error) {
+    } catch (error: any) {
       console.error("Apple Login error:", error);
+      setMessage({ type: 'error', text: error.message });
+    } finally {
+      setIsLoading(false);
     }
   };
 
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    setIsLoading(true);
+    setMessage(null);
     try {
       await signInWithEmailAndPassword(auth, email, password);
       onClose();
-    } catch (error) {
+    } catch (error: any) {
+      console.error("Email Login error:", error);
       setMessage({ type: 'error', text: t('loginFailed') });
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -160,9 +195,10 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
 
               <Button 
                 type="submit"
-                className="w-full py-4 text-[10px] tracking-[0.2em] uppercase font-black bg-olive hover:bg-ink text-cream rounded-xl transition-all shadow-lg shadow-olive/10"
+                disabled={isLoading}
+                className="w-full py-4 text-[10px] tracking-[0.2em] uppercase font-black bg-olive hover:bg-ink text-cream rounded-xl transition-all shadow-lg shadow-olive/10 disabled:opacity-50"
               >
-                {t('loginAction')}
+                {isLoading ? '...' : t('loginAction')}
               </Button>
             </form>
 
@@ -178,7 +214,8 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
             <div className="grid grid-cols-3 gap-3">
               <button 
                 onClick={handleGoogleLogin}
-                className="bg-white border border-olive/10 rounded-xl py-3 flex items-center justify-center hover:bg-olive/5 transition-all group shadow-sm"
+                disabled={isLoading}
+                className="bg-white border border-olive/10 rounded-xl py-3 flex items-center justify-center hover:bg-olive/5 transition-all group shadow-sm disabled:opacity-50"
                 title={t('continueWithGoogle')}
               >
                 <img src="https://www.google.com/favicon.ico" alt="Google" className="w-5 h-5 grayscale opacity-60 group-hover:grayscale-0 group-hover:opacity-100 transition-all" />

@@ -50,12 +50,44 @@
         "type": { "type": "string" },
         "totalTTC": { "type": "number" }
       }
+    },
+    "Role": {
+      "title": "Role",
+      "description": "Custom user roles and permissions",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "modules": { "type": "array", "items": { "type": "string" } },
+        "dashboards": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["name"]
+    },
+    "MemberDocument": {
+      "title": "Member Document",
+      "description": "Justificatifs and certificates for members",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "memberId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["assurance", "sante", "licence", "other"] },
+        "status": { "type": "string", "enum": ["valid", "expired", "pending"] },
+        "expiry": { "type": "string" },
+        "fileUrl": { "type": "string" },
+        "size": { "type": "string" }
+      },
+      "required": ["memberId", "title", "fileUrl"]
     }
   },
   "firestore": {
     "members": {
       "schema": "Member",
       "description": "Collection of club members"
+    },
+    "roles": {
+      "schema": "Role",
+      "description": "Custom roles collection"
     },
     "horses": {
       "schema": "Horse",
@@ -124,6 +156,10 @@
     "horse_events": {
       "schema": "HorseEvent",
       "description": "General audit log of all horse activities"
+    },
+    "member_documents": {
+      "schema": "MemberDocument",
+      "description": "Collection of member documents"
     }
   }
 }

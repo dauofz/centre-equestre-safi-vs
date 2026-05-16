@@ -74,13 +74,14 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ vitrineConfig, setVitr
               value={vitrineConfig.heroImage}
               onUpload={(url) => setVitrineConfig({...vitrineConfig, heroImage: url})}
               helperText={t('heroImageHint')}
+              aspectRatio="aspect-video"
             />
           </div>
 
         <div className="space-y-2">
           <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('heroTitleLabel')}</label>
           <input 
-            value={vitrineConfig.heroTitle}
+            value={vitrineConfig.heroTitle || ''}
             onChange={(e) => setVitrineConfig({...vitrineConfig, heroTitle: e.target.value})}
             className="w-full bg-white rounded-3xl border border-olive/10 py-4 px-6 text-olive text-sm font-bold focus:ring-2 focus:ring-gold/20 outline-none transition-all" 
             placeholder={t('heroTitlePlaceholder')} 
@@ -91,7 +92,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ vitrineConfig, setVitr
         <div className="space-y-2">
           <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('heroSloganLabel')}</label>
           <textarea 
-            value={vitrineConfig.heroSlogan}
+            value={vitrineConfig.heroSlogan || ''}
             onChange={(e) => setVitrineConfig({...vitrineConfig, heroSlogan: e.target.value})}
             className="w-full bg-white rounded-3xl border border-olive/10 py-4 px-6 text-olive text-sm min-h-[100px] focus:ring-2 focus:ring-gold/20 outline-none transition-all" 
             placeholder={t('heroSloganDefault')} 
@@ -102,7 +103,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ vitrineConfig, setVitr
         <div className="space-y-2">
           <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('heroDescLabel')}</label>
           <textarea 
-            value={vitrineConfig.heroDesc}
+            value={vitrineConfig.heroDesc || ''}
             onChange={(e) => setVitrineConfig({...vitrineConfig, heroDesc: e.target.value})}
             className="w-full bg-white rounded-3xl border border-olive/10 py-4 px-6 text-olive text-sm min-h-[120px] focus:ring-2 focus:ring-gold/20 outline-none transition-all" 
             placeholder={t('heroDescDefault')} 
@@ -113,12 +114,16 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ vitrineConfig, setVitr
 
       <div className="space-y-6">
         <div className="p-8 rounded-[48px] bg-white border border-olive/10 overflow-hidden relative group h-[450px] shadow-xl shadow-olive/5">
-          <div className="absolute inset-0 bg-olive/20 z-0">
-            <img 
-              src={vitrineConfig.heroImage} 
-              alt="Aperçu" 
-              className="w-full h-full object-cover opacity-60"
-            />
+          <div className="absolute inset-0 bg-olive/20 z-0 text-white flex items-center justify-center">
+            {vitrineConfig.heroImage ? (
+              <img 
+                src={vitrineConfig.heroImage} 
+                alt="Aperçu" 
+                className="w-full h-full object-cover opacity-60"
+              />
+            ) : (
+              <Video className="w-12 h-12 opacity-20" />
+            )}
           </div>
           <div className="relative z-10 flex flex-col items-center justify-center h-full text-center p-8">
             <span className="text-gold font-black tracking-[0.4em] text-[10px] uppercase mb-4 drop-shadow-md">{t('showcasePreview')}</span>

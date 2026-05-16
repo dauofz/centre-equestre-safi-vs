@@ -44,7 +44,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({ vitrineCon
             <div className="space-y-2">
               <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">Présentation de l'équipe</label>
               <textarea 
-                value={vitrineConfig.teamDesc}
+                value={vitrineConfig.teamDesc || ''}
                 onChange={(e) => setVitrineConfig({...vitrineConfig, teamDesc: e.target.value})}
                 className="w-full bg-white rounded-3xl border border-olive/10 py-4 px-6 text-olive text-sm min-h-[100px] outline-none transition-all" 
               />
@@ -56,6 +56,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({ vitrineCon
                 type="any"
                 value={vitrineConfig.teamImage}
                 onUpload={(url) => setVitrineConfig({...vitrineConfig, teamImage: url})}
+                aspectRatio="aspect-video"
               />
             </div>
           </div>
@@ -80,7 +81,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({ vitrineCon
                 <div className="space-y-2">
                   <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">Titre</label>
                   <input 
-                    value={vitrineConfig.cavalerieTitle}
+                    value={vitrineConfig.cavalerieTitle || ''}
                     onChange={(e) => setVitrineConfig({...vitrineConfig, cavalerieTitle: e.target.value})}
                     className="w-full bg-white rounded-2xl border border-olive/10 py-3 px-5 text-olive text-sm font-bold" 
                   />
@@ -88,7 +89,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({ vitrineCon
                 <div className="space-y-2">
                   <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">Description</label>
                   <textarea 
-                    value={vitrineConfig.cavalerieDesc}
+                    value={vitrineConfig.cavalerieDesc || ''}
                     onChange={(e) => setVitrineConfig({...vitrineConfig, cavalerieDesc: e.target.value})}
                     className="w-full bg-white rounded-2xl border border-olive/10 py-3 px-5 text-olive text-xs min-h-[80px]" 
                   />
@@ -114,7 +115,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({ vitrineCon
                 <div className="space-y-2">
                   <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">Titre d'engagement</label>
                   <input 
-                    value={vitrineConfig.ctaTitle}
+                    value={vitrineConfig.ctaTitle || ''}
                     onChange={(e) => setVitrineConfig({...vitrineConfig, ctaTitle: e.target.value})}
                     className="w-full bg-white rounded-2xl border border-olive/10 py-3 px-5 text-olive text-sm font-bold" 
                   />
@@ -122,7 +123,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({ vitrineCon
                 <div className="space-y-2">
                   <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">Texte incitatif</label>
                   <textarea 
-                    value={vitrineConfig.ctaDesc}
+                    value={vitrineConfig.ctaDesc || ''}
                     onChange={(e) => setVitrineConfig({...vitrineConfig, ctaDesc: e.target.value})}
                     className="w-full bg-white rounded-2xl border border-olive/10 py-3 px-5 text-olive text-xs min-h-[80px]" 
                   />
@@ -135,7 +136,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({ vitrineCon
           <div className="space-y-2">
             <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">Citation finale de bas de page</label>
             <textarea 
-              value={vitrineConfig.finalQuote}
+              value={vitrineConfig.finalQuote || ''}
               onChange={(e) => setVitrineConfig({...vitrineConfig, finalQuote: e.target.value})}
               className="w-full bg-white rounded-3xl border border-olive/10 py-4 px-6 text-olive text-sm min-h-[120px] font-serif italic" 
             />
@@ -159,26 +160,36 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({ vitrineCon
              </div>
              <div className="grid grid-cols-1 gap-4">
                {[1, 2, 3, 4].map(idx => (
-                 <div key={idx} className="flex gap-4 items-start pb-4 border-b border-olive/5 last:border-0">
-                   <div className="w-8 h-8 rounded-full bg-gold/10 flex items-center justify-center shrink-0">
-                      <span className="text-[10px] font-black text-gold">{idx}</span>
-                   </div>
-                   <div className="space-y-1 w-full">
-                     <input 
-                       value={vitrineConfig[`value${idx}Title`]}
-                       onChange={(e) => setVitrineConfig({...vitrineConfig, [`value${idx}Title`]: e.target.value})}
-                       className="bg-transparent border-0 p-0 text-sm font-bold text-olive focus:ring-0 w-full"
-                       placeholder="Titre de la valeur"
-                     />
-                     <textarea 
-                       value={vitrineConfig[`value${idx}Desc`]}
-                       onChange={(e) => setVitrineConfig({...vitrineConfig, [`value${idx}Desc`]: e.target.value})}
-                       className="bg-transparent border-0 p-0 text-[10px] text-olive/60 font-serif italic focus:ring-0 w-full min-h-[40px] resize-none"
-                       placeholder="Explication courte..."
-                     />
-                   </div>
-                 </div>
-               ))}
+                  <div key={idx} className="flex gap-4 items-start pb-6 border-b border-olive/5 last:border-0 last:pb-0">
+                    <div className="flex flex-col gap-2 shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-gold/10 flex items-center justify-center">
+                         <span className="text-[10px] font-black text-gold">{idx}</span>
+                      </div>
+                      <div className="w-16">
+                        <AssetUpload 
+                          type="image"
+                          value={vitrineConfig[`value${idx}Image`]}
+                          onUpload={(url) => setVitrineConfig({...vitrineConfig, [`value${idx}Image`]: url})}
+                          aspectRatio="aspect-[4/5]"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1 w-full pt-1">
+                      <input 
+                        value={vitrineConfig[`value${idx}Title`] || ''}
+                        onChange={(e) => setVitrineConfig({...vitrineConfig, [`value${idx}Title`]: e.target.value})}
+                        className="bg-transparent border-0 p-0 text-sm font-bold text-olive focus:ring-0 w-full"
+                        placeholder="Titre de la valeur"
+                      />
+                      <textarea 
+                        value={vitrineConfig[`value${idx}Desc`] || ''}
+                        onChange={(e) => setVitrineConfig({...vitrineConfig, [`value${idx}Desc`]: e.target.value})}
+                        className="bg-transparent border-0 p-0 text-[10px] text-olive/60 font-serif italic focus:ring-0 w-full min-h-[40px] resize-none"
+                        placeholder="Explication courte..."
+                      />
+                    </div>
+                  </div>
+                ))}
              </div>
           </div>
         </div>

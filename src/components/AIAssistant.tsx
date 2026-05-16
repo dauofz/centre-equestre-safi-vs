@@ -3,7 +3,11 @@ import { motion, AnimatePresence } from 'motion/react';
 import { MessageSquare, X, Send, Sparkles, Bot, User, Loader2 } from 'lucide-react';
 import { GoogleGenAI } from "@google/genai";
 import { useTranslation } from 'react-i18next';
+import Markdown from 'react-markdown';
 import { cn } from '../lib/utils';
+import { useNotifications } from '../context/NotificationContext';
+import { useData } from '../context/DataContext';
+import { useAuth } from '../context/AuthContext';
 
 let aiClient: GoogleGenAI | null = null;
 function getAI() {
@@ -20,6 +24,8 @@ interface Message {
 
 export default function AIAssistant() {
   const { t, i18n } = useTranslation();
+  const { user, member } = useAuth();
+  const { lessons, horses, vitrineConfig, transactions } = useData();
   const isRTL = i18n.language === 'ar';
   
   const [isOpen, setIsOpen] = useState(false);
@@ -28,20 +34,29 @@ export default function AIAssistant() {
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Initialize/Update welcome message when language changes
-  useEffect(() => {
-    if (messages.length === 0 || (messages.length === 1 && messages[0].role === 'assistant')) {
-      setMessages([{ role: 'assistant', content: t('aiWelcome') }]);
-    }
-  }, [t, i18n.language]);
+  // Prepare context for AI
+  const userContext = React.useMemo(() => {
+    if (!user) return "L'utilisateur n'est pas connecté.";
+    
+    const userLessons = lessons.filter(l => l.riderIds?.includes(user.uid));
+    const nextLesson = userLessons
+      .filter(l => new Date(l.start) > new Date())
+      .sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime())[0];
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
+    const riderTransactions = transactions.filter(t => t.memberUid === user.uid);
+    const balance = riderTransactions.reduce((acc, curr) => acc + (curr.totalTTC - (curr.amountPaid || 0)), 0);
 
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
+    return `
+      CONTEXTE UTILISATEUR :
+      - Nom : ${member?.displayName || user.displayName || 'Inconnu'}
+      - Rôles : ${member?.roles?.join(', ') || 'Cavalier'}
+      - Niveau Galop : ${member?.galop || 0}
+      - Solde financier : ${balance} MAD ${balance > 0 ? '(Attention: montant dû)' : '(A jour)'}
+      - Prochain cours : ${nextLesson ? `${nextLesson.title} le ${new Date(nextLesson.start).toLocaleString()}` : 'Aucun cours prévu'}
+      - Ses chevaux favoris/pension : ${horses.filter(h => h.ownerId === user.uid).map(h => h.name).join(', ') || 'Aucun'}
+      - Documents : Certificat médical expiré (le cas échéant).
+    `;
+  }, [user, member, lessons, horses, transactions]);
 
   const handleSendMessage = async () => {
     if (!input.trim() || isLoading) return;
@@ -65,12 +80,15 @@ export default function AIAssistant() {
         config: {
           systemInstruction: `Vous êtes le "Guide Équestre Intelligent" du Centre Équestre de Safi (CES). 
             Votre ton est professionnel, accueillant et passionné.
-            Vous aidez les utilisateurs avec :
-            - Des informations sur le club (cours tous niveaux, randonnées, pension).
-            - Des conseils techniques sur l'équitation.
-            - La gestion des chevaux et du matériel.
-            Si l'utilisateur pose une question sur les tarifs ou le planning, orientez-le vers les sections dédiées du site ou le panel membre s'il est connecté.
-            Répondez toujours dans la langue de l'utilisateur.`,
+            
+            ${userContext}
+
+            MISSIONS :
+            - Aider l'utilisateur avec ses questions personnelles sur ses cours ou son compte en utilisant le CONTEXTE fourni.
+            - Donner des conseils techniques sur l'équitation.
+            - Orienter vers les tarifs ou le planning si nécessaire.
+            
+            RÉPONSE : Répondez toujours dans la langue de l'utilisateur (${i18n.language}). Soyez concis mais chaleureux.`,
         }
       });
 
@@ -173,7 +191,15 @@ export default function AIAssistant() {
                       ? (isRTL ? "bg-gold text-white rounded-tl-none text-right" : "bg-gold text-white rounded-tr-none text-left") 
                       : (isRTL ? "bg-olive/5 text-olive rounded-tr-none border border-olive/5 text-right" : "bg-olive/5 text-olive rounded-tl-none border border-olive/5 text-left")
                   )}>
-                    {msg.content}
+                    <Markdown components={{
+                      p: ({children}) => <p className="m-0 mb-2 last:mb-0">{children}</p>,
+                      ul: ({children}) => <ul className="m-0 mb-2 list-disc pl-4">{children}</ul>,
+                      ol: ({children}) => <ol className="m-0 mb-2 list-decimal pl-4">{children}</ol>,
+                      li: ({children}) => <li className="m-0 mb-0.5">{children}</li>,
+                      strong: ({children}) => <strong className="font-bold">{children}</strong>,
+                    }}>
+                      {msg.content}
+                    </Markdown>
                   </div>
                 </motion.div>
               ))}
@@ -182,15 +208,20 @@ export default function AIAssistant() {
 
             {/* Footer / Input */}
             <div className="p-6 border-t border-olive/5 bg-cream/50">
-              <div className="relative flex items-center">
-                <input
-                  type="text"
+              <div className="relative flex items-end gap-2">
+                <textarea
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  onKeyPress={(e) => e.key === 'ENTER' && handleSendMessage()}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      handleSendMessage();
+                    }
+                  }}
+                  rows={Math.min(4, input.split('\n').length || 1)}
                   placeholder={t('aiPlaceholder')}
                   className={cn(
-                    "w-full bg-white rounded-2xl py-4 text-sm text-olive placeholder:text-olive/30 border-none shadow-inner",
+                    "w-full bg-white rounded-2xl py-4 text-sm text-olive placeholder:text-olive/30 border-none shadow-inner resize-none overflow-y-auto no-scrollbar",
                     isRTL ? "pr-6 pl-14" : "pl-6 pr-14"
                   )}
                 />
@@ -198,7 +229,7 @@ export default function AIAssistant() {
                   onClick={handleSendMessage}
                   disabled={isLoading || !input.trim()}
                   className={cn(
-                    "absolute w-10 h-10 rounded-xl bg-gold text-white flex items-center justify-center hover:bg-olive transition-colors disabled:opacity-50",
+                    "absolute bottom-2 w-10 h-10 rounded-xl bg-gold text-white flex items-center justify-center hover:bg-olive transition-colors disabled:opacity-50 z-10",
                     isRTL ? "left-2" : "right-2"
                   )}
                 >

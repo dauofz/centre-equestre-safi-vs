@@ -112,7 +112,10 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       <video
         ref={videoRef}
         src={src}
-        className="w-full h-full object-cover"
+        className={cn(
+          "w-full h-full",
+          metadata?.fit === 'contain' ? "object-contain" : "object-cover"
+        )}
         muted={muted}
         loop={loop}
         playsInline

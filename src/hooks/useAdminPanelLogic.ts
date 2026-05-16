@@ -24,7 +24,8 @@ import {
   ShieldAlert,
   Camera,
   AlertTriangle, 
-  LayoutDashboard
+  LayoutDashboard,
+  ShieldPlus
   } from 'lucide-react';
   import { useData } from '../context/DataContext';
   import { useFinancialAlerts } from './useFinancialAlerts';
@@ -52,6 +53,8 @@ export function useAdminPanelLogic(member: Member | null, userRole: string) {
     stocks: contextStocks, 
     lessons: contextLessons, 
     transactions: contextTransactions,
+    roles: contextRoles,
+    galopLevels: contextGalops,
     vitrineConfig: contextVitrineConfig,
     loading: contextLoading
   } = useData();
@@ -63,6 +66,7 @@ export function useAdminPanelLogic(member: Member | null, userRole: string) {
   const [searchHorse, setSearchHorse] = useState('');
   const [searchStock, setSearchStock] = useState('');
   const [searchTransaction, setSearchTransaction] = useState('');
+  const [searchGalop, setSearchGalop] = useState('');
 
   // Modal States
   const [isMemberModalOpen, setIsMemberModalOpen] = useState(false);
@@ -75,6 +79,8 @@ export function useAdminPanelLogic(member: Member | null, userRole: string) {
   const [editingStock, setEditingStock] = useState<Partial<StockItem> | null>(null);
   const [isLessonModalOpen, setIsLessonModalOpen] = useState(false);
   const [editingLesson, setEditingLesson] = useState<Partial<Lesson> | null>(null);
+  const [isGalopModalOpen, setIsGalopModalOpen] = useState(false);
+  const [editingGalop, setEditingGalop] = useState<any | null>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   // Use values from DataContext, but allow local updates for the Showcase form
@@ -154,6 +160,23 @@ export function useAdminPanelLogic(member: Member | null, userRole: string) {
 
   const financialAlerts = useFinancialAlerts();
 
+  const allSidebarItems = useMemo(() => [
+    { id: 'dashboard', label: t('adminDashboard'), icon: TrendingUp, defaultRoles: ['admin', 'manager', 'secretary', 'instructor'] },
+    { id: 'analytics', label: 'Centre d’Analyse', icon: LayoutDashboard, defaultRoles: ['admin', 'manager'] },
+    { id: 'members', label: t('membersModule'), icon: Users, defaultRoles: ['admin', 'manager', 'secretary'] },
+    { id: 'roles', label: t('rolesModule') || 'Gestion des Rôles', icon: ShieldPlus, defaultRoles: ['admin'] },
+    { id: 'galops', label: t('galopsModule') || 'Niveaux de Galop', icon: ShieldCheck, defaultRoles: ['admin'] },
+    { id: 'users', label: t('staffAccounts'), icon: ShieldCheck, defaultRoles: ['admin'] },
+    { id: 'horses', label: t('horsesModule'), icon: Activity, defaultRoles: ['admin', 'manager', 'instructor'] },
+    { id: 'finances', label: t('financeModule'), icon: DollarSign, defaultRoles: ['admin', 'manager'] },
+    { id: 'planning', label: t('planningModule'), icon: Calendar, defaultRoles: ['admin', 'manager', 'secretary', 'instructor'] },
+    { id: 'stocks', label: t('stocksModule'), icon: Package, defaultRoles: ['admin', 'manager'] },
+    { id: 'showcase', label: t('showcaseConfig'), icon: Camera, defaultRoles: ['admin', 'manager'] },
+    { id: 'comm', label: t('newsLabel'), icon: Share2, defaultRoles: ['admin', 'manager', 'secretary'] },
+    { id: 'archives', label: t('archivesModule') || 'Archives', icon: Archive, defaultRoles: ['admin', 'manager'] },
+    { id: 'config', label: t('settingsLabel'), icon: Settings, defaultRoles: ['admin'] },
+  ], [t]);
+
   const criticalAlerts = useMemo(() => {
     const alerts: any[] = [];
 
@@ -174,15 +197,25 @@ export function useAdminPanelLogic(member: Member | null, userRole: string) {
       });
     });
 
-    // 2. Alertes Stocks
-    stock.filter(s => s.quantity <= s.threshold).forEach(s => {
+    // 2. Alertes Stocks + Prédictions
+    stock.filter(s => s.quantity <= s.threshold || s.quantity < 50).forEach(s => {
+      // Simulation d'une consommation quotidienne basée sur la catégorie
+      let dailyConsumption = 0;
+      if (s.category === 'feed') dailyConsumption = horses.length * 0.5; // 0.5 unité par cheval/jour
+      else if (s.category === 'equipment') dailyConsumption = 2; // 2 par jour (litière etc)
+      else dailyConsumption = 0.5;
+
+      const daysLeft = dailyConsumption > 0 ? Math.floor(s.quantity / dailyConsumption) : 99;
+      const isCritical = s.quantity <= s.threshold || daysLeft <= 7;
+
       alerts.push({
         id: `stock-${s.id}`,
         type: 'stock',
-        label: `${s.name} - Niveau critique (${s.quantity} ${s.unit})`,
-        severity: s.quantity === 0 ? 'critical' : 'warning',
+        label: `${s.name} - ${daysLeft <= 0 ? 'Épuisé' : `Épuisement prévu dans ${daysLeft} jours`} (${s.quantity} ${s.unit})`,
+        severity: (s.quantity === 0 || daysLeft <= 3) ? 'critical' : 'warning',
         category: 'stock',
-        date: 'Urgent'
+        daysLeft,
+        date: daysLeft <= 3 ? 'Urgent' : 'À prévoir'
       });
     });
 
@@ -217,50 +250,51 @@ export function useAdminPanelLogic(member: Member | null, userRole: string) {
     const allGroups = [
       { 
         id: 'administration', label: t('administrationLabel'), 
-        items: [
-          { id: 'dashboard', label: t('adminDashboard'), icon: TrendingUp, defaultRoles: ['admin', 'manager', 'secretary', 'instructor'] },
-          { id: 'analytics', label: 'Centre d’Analyse', icon: LayoutDashboard, defaultRoles: ['admin', 'manager'] },
-          { id: 'members', label: t('membersModule'), icon: Users, defaultRoles: ['admin', 'manager', 'secretary'] },
-          { id: 'users', label: t('staffAccounts'), icon: ShieldCheck, defaultRoles: ['admin'] },
-        ]
+        items: allSidebarItems.filter(i => ['dashboard', 'analytics', 'members', 'roles', 'galops', 'users'].includes(i.id))
       },
       { 
         id: 'operations', label: t('operationsLabel'), 
-        items: [
-          { id: 'horses', label: t('horsesModule'), icon: Activity, defaultRoles: ['admin', 'manager', 'instructor'] },
-          { id: 'finances', label: t('financeModule'), icon: DollarSign, defaultRoles: ['admin', 'manager'] },
-          { id: 'planning', label: t('planningModule'), icon: Calendar, defaultRoles: ['admin', 'manager', 'secretary', 'instructor'] },
-          { id: 'stocks', label: t('stocksModule'), icon: Package, defaultRoles: ['admin', 'manager'] },
-        ]
+        items: allSidebarItems.filter(i => ['horses', 'finances', 'planning', 'stocks'].includes(i.id))
       },
       { 
         id: 'communication', label: t('communicationLabel'), 
-        items: [
-          { id: 'showcase', label: t('showcaseConfig'), icon: Camera, defaultRoles: ['admin', 'manager'] },
-          { id: 'comm', label: t('newsLabel'), icon: Share2, defaultRoles: ['admin', 'manager', 'secretary'] },
-          { id: 'archives', label: t('archivesLabel') || 'Archives', icon: Archive, defaultRoles: ['admin', 'manager'] },
-        ]
+        items: allSidebarItems.filter(i => ['showcase', 'comm', 'archives'].includes(i.id))
       },
       { 
         id: 'platform', label: t('platformLabel'), 
-        items: [
-          { id: 'config', label: t('settingsLabel'), icon: Settings, defaultRoles: ['admin'] },
-        ]
+        items: allSidebarItems.filter(i => ['config'].includes(i.id))
       }
     ];
 
     const isAdminUser = userRole === 'admin' || (member?.roles && member.roles.includes('admin'));
+    const userRoleNames = member?.roles || [userRole];
     
+    // Get modules and dashboards from custom roles
+    const customModules = new Set<string>();
+    const customDashboards = new Set<string>();
+    contextRoles.forEach(r => {
+      if (userRoleNames.includes(r.name) || userRoleNames.includes(r.id)) {
+        r.modules?.forEach((m: string) => customModules.add(m));
+        r.dashboards?.forEach((d: string) => customDashboards.add(d));
+      }
+    });
+
     return allGroups.map(group => ({
       ...group,
       items: group.items.filter(item => {
         if (isAdminUser) return true;
-        if (member?.modules && member.modules.length > 0) return member.modules.includes(item.id);
-        const userRoles = member?.roles || [userRole];
-        return item.defaultRoles.some(r => userRoles.includes(r));
+        
+        // Check per-user explicit modules
+        if (member?.modules?.includes(item.id)) return true;
+        
+        // Check custom roles modules
+        if (customModules.has(item.id)) return true;
+
+        // Check default role permissions
+        return item.defaultRoles.some(r => userRoleNames.includes(r));
       })
     })).filter(group => group.items.length > 0);
-  }, [userRole, member, i18n.language, t]);
+  }, [userRole, member, contextRoles, allSidebarItems, t]);
 
   const roleKPIs = useMemo(() => {
     const currentYear = new Date().getFullYear();
@@ -308,19 +342,34 @@ export function useAdminPanelLogic(member: Member | null, userRole: string) {
       count: members.filter(m => (m.galop || 0) === g).length
     }));
 
+    const userRoleNames = member?.roles || [userRole];
+    const isAdminUser = userRole === 'admin' || (member?.roles && member.roles.includes('admin'));
+
+    // Get dashboards from custom roles
+    const customDashboards = new Set<string>();
+    contextRoles.forEach(r => {
+      if (userRoleNames.includes(r.name) || userRoleNames.includes(r.id)) {
+        r.dashboards?.forEach((d: string) => customDashboards.add(d));
+      }
+    });
+
+    const isAuthorized = (id: string, defaultRoles: string[]) => {
+      if (isAdminUser) return true;
+      if (customDashboards.has(id)) return true;
+      return defaultRoles.some(r => userRoleNames.includes(r));
+    };
+
     const baseKPIs = [
-      { id: 'kpi-1', title: 'Membres actifs', value: activeMembersCount, change: `+${activeMembersCount > 0 ? Math.round(activeMembersCount*0.05) : 0} ce mois`, icon: Users, trend: 'up' },
-      { id: 'kpi-2', title: 'Paiements en attente', value: `${totalUnpaidAmount.toLocaleString()} DH`, change: `${unpaidAlerts.length} dossiers`, icon: ShieldAlert, trend: 'down' },
-      { id: 'kpi-3', title: 'Taux d’occupation', value: `${fillingRate}%`, change: 'Moyen global', icon: Calendar, trend: 'up' },
-      { id: 'kpi-4', title: 'Dossiers incomplets', value: incompleteDossiersCount, change: 'Action requise', icon: FileText, trend: 'down' },
-      { id: 'kpi-5', title: 'Nouvelles inscriptions', value: pendingInscriptionsCount, change: 'À valider', icon: Users, trend: 'up' },
-      { id: 'kpi-6', title: 'Renouvellements', value: renewalsCount, change: 'Ancienneté +1 an', icon: Activity, trend: 'up' },
-      { id: 'kpi-7', title: 'Absences cavaliers', value: simulatedAbsences, change: 'Dernier mois', icon: AlertTriangle, trend: 'down' },
-      { id: 'kpi-8', title: 'Répartition Galop 7', value: levelDistribution[7].count, change: 'Niveau Excellence', icon: TrendingUp, trend: 'up' }
+      { id: 'revenue', title: 'Chiffre d’affaires', value: `${totalRevenue.toLocaleString()} DH`, change: `Total ${currentYear}`, icon: DollarSign, trend: 'up', roles: ['admin', 'manager'] },
+      { id: 'members', title: 'Membres actifs', value: activeMembersCount, change: `+${activeMembersCount > 0 ? Math.round(activeMembersCount*0.05) : 0} ce mois`, icon: Users, trend: 'up', roles: ['admin', 'manager', 'secretary'] },
+      { id: 'attendance', title: 'Taux d’occupation', value: `${fillingRate}%`, change: 'Moyen global', icon: Calendar, trend: 'up', roles: ['admin', 'manager', 'secretary', 'instructor'] },
+      { id: 'horses', title: 'Chevaux actifs', value: horses.filter(h => h.status === 'Active').length, change: `${horses.length} au total`, icon: Activity, trend: 'up', roles: ['admin', 'manager', 'instructor'] },
+      { id: 'stockAlerts', title: 'Alertes Stocks', value: criticalAlerts.filter(a => a.category === 'stock').length, change: 'À vérifier', icon: Package, trend: 'down', roles: ['admin', 'manager'] },
+      { id: 'dossiers', title: 'Dossiers incomplets', value: incompleteDossiersCount, change: 'Action requise', icon: FileText, trend: 'down', roles: ['admin', 'manager', 'secretary'] },
     ];
 
-    return baseKPIs;
-  }, [userRole, members, horses, stock, criticalAlerts, transactions, lessons, t]);
+    return baseKPIs.filter(kpi => isAuthorized(kpi.id, kpi.roles));
+  }, [userRole, members, horses, stock, criticalAlerts, transactions, lessons, contextRoles, t]);
 
   // Données Analytics enrichies pour les dernières 12 mois
   const revenueData = useMemo(() => {
@@ -334,63 +383,53 @@ export function useAdminPanelLogic(member: Member | null, userRole: string) {
       const mIdx = d.getMonth();
       const year = d.getFullYear();
       const monthLabel = months[mIdx];
+      const yearShort = year.toString().slice(-2);
 
-      const monthTransactions = transactions.filter(tx => {
-        try {
-          const rawDate = parseDate(tx.date);
-          if (!rawDate) return false;
-          return rawDate.getFullYear() === year && rawDate.getMonth() === mIdx;
-        } catch (e) { return false; }
+      const monthTransactions = (transactions || []).filter(tx => {
+        const txDate = parseDate(tx.date);
+        return txDate && txDate.getFullYear() === year && txDate.getMonth() === mIdx;
       });
 
       const rev = monthTransactions
         .filter(tx => (tx.type === 'payment' || tx.type === 'invoice') && tx.status === 'paid')
-        .reduce((sum, tx) => sum + (tx.totalTTC || tx.amount || 0), 0);
+        .reduce((sum, tx) => sum + (Number(tx.totalTTC) || Number(tx.amount) || 0), 0);
 
       const exp = monthTransactions
         .filter(tx => tx.type === 'expense')
-        .reduce((sum, tx) => sum + (tx.totalTTC || tx.amount || 0), 0);
+        .reduce((sum, tx) => sum + (Number(tx.totalTTC) || Number(tx.amount) || 0), 0);
 
-      const monthLessons = lessons.filter(l => {
-        try {
-          const rawDate = parseDate(l.start);
-          if (!rawDate) return false;
-          return rawDate.getFullYear() === year && rawDate.getMonth() === mIdx;
-        } catch (e) { return false; }
+      const monthLessons = (lessons || []).filter(l => {
+        const lDate = parseDate(l.start);
+        return lDate && lDate.getFullYear() === year && lDate.getMonth() === mIdx;
       });
 
-      const totalCap = monthLessons.reduce((sum, l) => sum + (l.maxRiders || 8), 0);
+      const totalCap = monthLessons.reduce((sum, l) => sum + (Number(l.maxRiders) || 8), 0);
       const totalRid = monthLessons.reduce((sum, l) => sum + (l.riderIds?.length || 0), 0);
       const occRate = totalCap > 0 ? Math.round((totalRid / totalCap) * 100) : 0;
 
-      const newMembers = members.filter(mem => {
-        try {
-          const rawDate = parseDate(mem.createdAt);
-          if (!rawDate) return false;
-          return rawDate.getFullYear() === year && rawDate.getMonth() === mIdx;
-        } catch (e) { return false; }
+      const newMembers = (members || []).filter(mem => {
+        const mDate = parseDate(mem.createdAt);
+        return mDate && mDate.getFullYear() === year && mDate.getMonth() === mIdx;
       }).length;
 
       result.push({ 
-        month: `${monthLabel} ${year.toString().slice(-2)}`, 
-        revenue: rev, 
-        expenses: exp,
+        month: `${monthLabel} ${yearShort}`, 
+        revenue: Math.max(0, rev), 
+        expenses: Math.max(0, exp),
         net: rev - exp,
         planned: monthLessons.length,
         realized: monthLessons.filter(l => {
-          try {
-            const dateVal = parseDate(l.start);
-            return dateVal && dateVal < now;
-          } catch(e) { return false; }
+          const lDate = parseDate(l.start);
+          return lDate && lDate < now;
         }).length,
         inscriptions: newMembers || 0,
         absences: Math.round(totalRid * 0.1) || 0,
-        unavailable: horses.filter(h => h.status !== 'Active').length,
-        resting: horses.filter(h => h.status === 'Resting').length,
-        healthAlerts: horses.filter(h => h.healthStatus === 'critical').length,
+        unavailable: (horses || []).filter(h => h.status !== 'Active').length,
+        resting: (horses || []).filter(h => h.status === 'Resting').length,
+        healthAlerts: (horses || []).filter(h => h.healthStatus === 'critical').length,
         stockEntries: 0,
         stockExits: 0,
-        criticalStock: stock.filter(s => s.quantity <= s.threshold).length,
+        criticalStock: (stock || []).filter(s => s.quantity <= s.threshold).length,
         occupation: occRate,
         volume: totalRid
       });
@@ -415,7 +454,7 @@ export function useAdminPanelLogic(member: Member | null, userRole: string) {
         heritage: ['heritageTitle', 'heritageQuote', 'heritageDesc', 'heritageImage1', 'heritageImage2', 'heritageImageTitle1', 'heritageImageTitle2', 'heritageImageCTA1', 'heritageImageCTA2', 'showHeritage'],
         services: ['servicesTitle', 'service1Title', 'service1Desc', 'service1Image', 'service2Title', 'service2Desc', 'service2Image', 'service3Title', 'service3Desc', 'service3Image', 'service4Title', 'service4Desc', 'service4Image', 'showServices', 'showService1', 'showService2', 'showService3', 'showService4'],
         facilities: ['facilitiesTitle', 'facilitiesDesc', 'facility1Title', 'facility1Desc', 'facility1Image', 'facility2Title', 'facility2Desc', 'facility2Image', 'facility3Title', 'facility3Desc', 'facility3Image', 'showFacilities'],
-        experience: ['teamDesc', 'cavalerieTitle', 'cavalerieDesc', 'ctaTitle', 'ctaDesc', 'finalQuote', 'value1Title', 'value1Desc', 'value2Title', 'value2Desc', 'value3Title', 'value3Desc', 'value4Title', 'value4Desc', 'showExperience', 'showCavalerie', 'showCTA', 'showValues', 'teamImage'],
+        experience: ['teamDesc', 'cavalerieTitle', 'cavalerieDesc', 'ctaTitle', 'ctaDesc', 'finalQuote', 'value1Title', 'value1Desc', 'value1Image', 'value2Title', 'value2Desc', 'value2Image', 'value3Title', 'value3Desc', 'value3Image', 'value4Title', 'value4Desc', 'value4Image', 'showExperience', 'showCavalerie', 'showCTA', 'showValues', 'teamImage'],
         pricing: ['pricing', 'currencySymbol', 'currencyCode'],
         social: ['facebookLink', 'instagramLink', 'youtubeLink', 'tiktokLink', 'whatsappNumber', 'showSocial'],
         media: ['videoHero', 'videoHeroUrl', 'videoHeroType', 'videoGallery'],
@@ -458,8 +497,20 @@ export function useAdminPanelLogic(member: Member | null, userRole: string) {
     } catch (e) { handleFirestoreError(e, OperationType.CREATE, 'news'); }
   };
 
+  const filteredStaff = useMemo(() => {
+    return contextMembers.filter(m => {
+      // Is staff if has system role other than rider OR has any custom role
+      const hasSystemStaffRole = m.roles?.some((r: string) => ['admin', 'manager', 'instructor', 'secretary'].includes(r));
+      const hasCustomRole = m.roles?.some((r: string) => contextRoles.some(cr => cr.name === r || cr.id === r));
+      
+      const isStaff = hasSystemStaffRole || hasCustomRole;
+      const s = (searchStaff || '').toLowerCase();
+      return isStaff && ((m.displayName?.toLowerCase() || '').includes(s) || (m.email?.toLowerCase() || '').includes(s));
+    });
+  }, [contextMembers, contextRoles, searchStaff]);
+
   return {
-    members, horses, stock, lessons, transactions, loading: contextLoading,
+    members, horses, stock, lessons, transactions, roles: contextRoles, loading: contextLoading,
     searchMember, setSearchMember,
     searchStaff, setSearchStaff,
     searchHorse, setSearchHorse,
@@ -484,7 +535,8 @@ export function useAdminPanelLogic(member: Member | null, userRole: string) {
     kpiOrder, setKpiOrder,
     analyticsKpiOrder, setAnalyticsKpiOrder,
     alertOrder, setAlertOrder,
-    criticalAlerts, sidebarGroups, roleKPIs, revenueData,
+    criticalAlerts, sidebarGroups, allSidebarItems, roleKPIs, revenueData,
+    filteredStaff,
     handleUpdateConfig, handlePublishNews, handleRecoveryAction
   };
 }

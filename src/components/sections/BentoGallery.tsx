@@ -32,7 +32,7 @@ export const BentoGallery: React.FC<BentoGalleryProps> = ({ setZoomedImage, setI
     getTranslatedConfig(vitrineConfig, key, i18n.language, defaultValue);
 
   return (
-    <section className="bg-sand/30 py-64 rounded-[120px] md:rounded-[240px] relative overflow-hidden">
+    <section id="horses-showcase" className="bg-sand/30 py-64 rounded-[120px] md:rounded-[240px] relative overflow-hidden">
       <div className="absolute top-0 right-0 w-1/3 h-full bg-cream skew-x-12 translate-x-1/2 opacity-50" />
       <div className="container mx-auto px-6 relative z-10">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-12 mb-32">
@@ -64,7 +64,8 @@ export const BentoGallery: React.FC<BentoGalleryProps> = ({ setZoomedImage, setI
                   >
                     <UniversalMedia 
                       src={facilityImages[facilityImageIdx]} 
-                      className="w-full h-full object-cover" 
+                      className="w-full h-full" 
+                      fit="smart"
                       playbackSpeed={vitrineConfig?.[`facility${facilityImageIdx + 1}Speed`] || 1}
                     />
                   </motion.div>
@@ -97,7 +98,8 @@ export const BentoGallery: React.FC<BentoGalleryProps> = ({ setZoomedImage, setI
               >
                 <UniversalMedia 
                   src={vitrineConfig?.facility2Image || "https://picsum.photos/seed/stable-sm/800/1000"} 
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-[3s]" 
+                  className="w-full h-full group-hover:scale-110 transition-transform duration-[3s]" 
+                  fit="smart"
                   playbackSpeed={vitrineConfig?.facility2Speed || 1}
                 />
                 <div className="absolute inset-0 bg-olive/20 group-hover:bg-transparent transition-colors duration-700" />
@@ -113,7 +115,8 @@ export const BentoGallery: React.FC<BentoGalleryProps> = ({ setZoomedImage, setI
               >
                 <UniversalMedia 
                   src={vitrineConfig?.facility3Image || "https://picsum.photos/seed/club-sm/800/1000"} 
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-[3s]" 
+                  className="w-full h-full group-hover:scale-110 transition-transform duration-[3s]" 
+                  fit="smart"
                   playbackSpeed={vitrineConfig?.facility3Speed || 1}
                 />
                 <div className="absolute inset-0 bg-olive/20 group-hover:bg-transparent transition-colors duration-700" />

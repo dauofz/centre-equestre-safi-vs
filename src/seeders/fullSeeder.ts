@@ -1,6 +1,5 @@
 import { collection, addDoc, serverTimestamp, Timestamp, doc, setDoc, getDocs, writeBatch, query, limit } from 'firebase/firestore';
 import { db, auth } from '../lib/firebase';
-import { ADMIN_EMAILS } from '../lib/constants';
 
 /**
  * GÉNÉRATEUR BIG DATA "METABASE COMPLIANT"
@@ -56,12 +55,11 @@ async function wipeCollection(name: string) {
 export async function runFullSeeder(shouldWipe: boolean = false, userRoles: string[] = []) {
   const user = auth.currentUser;
   
-  // Autoriser la simulation si admin (email ou role) OU en local
+  // Autoriser la simulation si admin (role) OU en local
   const isAdminRole = userRoles.includes('admin') || userRoles.includes('manager');
-  const isAdminEmail = user && ADMIN_EMAILS.includes(user.email || '');
   const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
   
-  const isAllowed = isAdminRole || isAdminEmail || isLocal;
+  const isAllowed = isAdminRole || isLocal;
   
   if (!isAllowed) {
     console.error("Accès refusé au seeder:", { email: user?.email, roles: userRoles, isLocal });
@@ -137,6 +135,20 @@ export async function runFullSeeder(shouldWipe: boolean = false, userRoles: stri
     }
     await hBatch.commit();
 
+    // 1.5 RÉFÉRENTIEL GALOPS
+    console.log("🏅 Génération du référentiel galops...");
+    const galopsBatch = writeBatch(db);
+    const initialGalops = [
+      { id: 'g1', label: 'Galop 1 (Faris 1)', shortLabel: 'G1', order: 1, description: 'Initiation et équilibre' },
+      { id: 'g2', label: 'Galop 2 (Faris 2)', shortLabel: 'G2', order: 2, description: 'Direction et autonomie' },
+      { id: 'g3', label: 'Galop 3 (Faris 3)', shortLabel: 'G3', order: 3, description: 'Maîtrise aux trois allures' },
+      { id: 'g4', label: 'Galop 4 (Faris 4)', shortLabel: 'G4', order: 4, description: 'Brevet de cavalier' },
+    ];
+    initialGalops.forEach(g => {
+      galopsBatch.set(doc(db, 'galop_levels', g.id), { ...g, active: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    });
+    await galopsBatch.commit();
+
     // 2. MEMBRES (80 MEMBRES)
     console.log("👥 Génération des membres...");
     const memberIds: string[] = [];
@@ -185,17 +197,19 @@ export async function runFullSeeder(shouldWipe: boolean = false, userRoles: stri
       const amount = isExpense ? getRandInt(1000, 15000) : getRandInt(200, 5000);
       
       const date = new Date();
-      // Répartir uniformément sur les 12 derniers mois glissants
-      const monthsBack = i % 14; // Un peu plus de 12 mois pour avoir de la marge
+      // Répartir uniformément sur les 18 derniers mois glissants
+      const monthsBack = i % 18; // Plus de marge pour les graphiques 12 mois glissants
       date.setMonth(date.getMonth() - monthsBack);
       date.setDate(getRandInt(1, 28));
       if (date > new Date()) date.setDate(1); // Éviter le futur si bord de mois
 
       const txId = `tx_${i}_${Date.now()}`;
+      const memberUid = isExpense ? 'admin' : memberIds[mIdx];
       txBatch.set(doc(db, 'transactions', txId), {
         id: txId,
         uid: txId,
-        userId: isExpense ? 'admin' : memberIds[mIdx],
+        userId: memberUid, // Keep userId for legacy
+        memberUid: memberUid, // Use memberUid for consistency with components
         totalTTC: amount,
         amount: amount,
         type: isExpense ? 'expense' : 'invoice',
@@ -240,20 +254,21 @@ export async function runFullSeeder(shouldWipe: boolean = false, userRoles: stri
     }
     await sBatch.commit();
 
-    // 5. PLANNING & ACTIVITÉ (40 LEÇONS)
+    // 5. PLANNING & ACTIVITÉ (60 LEÇONS)
     console.log("🗓️ Génération du planning...");
     let lBatch = writeBatch(db);
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 60; i++) {
       const start = new Date();
-      // Répartir sur les 6 derniers mois et 2 mois futurs
-      const monthsOffset = (i % 8) - 6;
+      // Répartir sur les 12 derniers mois et 2 mois futurs pour un cockpit complet
+      const monthsOffset = (i % 14) - 11;
       start.setMonth(start.getMonth() + monthsOffset);
       start.setDate(getRandInt(1, 28));
       start.setHours(getRandInt(8, 19), 0, 0, 0);
       const end = new Date(start.getTime() + 3600000);
       
       const riders = [];
-      for(let j=0; j<getRandInt(2, 8); j++) riders.push(getRandom(memberIds));
+      const numRiders = getRandInt(2, 8);
+      for(let j=0; j<numRiders; j++) riders.push(getRandom(memberIds));
 
       const lId = `lesson_${i}_${Date.now()}`;
       lBatch.set(doc(db, 'lessons', lId), {
@@ -262,6 +277,8 @@ export async function runFullSeeder(shouldWipe: boolean = false, userRoles: stri
         start: Timestamp.fromDate(start),
         end: Timestamp.fromDate(end),
         riderIds: riders,
+        maxRiders: 8,
+        level: getRandInt(0, 7),
         createdAt: serverTimestamp()
       });
     }

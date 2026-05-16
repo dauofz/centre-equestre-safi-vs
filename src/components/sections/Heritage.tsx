@@ -5,7 +5,7 @@ import { ChevronRight } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Reveal } from '../ui/Reveal';
 import { UniversalMedia } from '../ui/UniversalMedia';
-import { getTranslatedConfig } from '../../lib/utils';
+import { getTranslatedConfig, scrollToId } from '../../lib/utils';
 import { useData } from '../../context/DataContext';
 
 interface HeritageProps {
@@ -43,7 +43,7 @@ export const Heritage: React.FC<HeritageProps> = ({ setZoomedImage, setIsHoverin
               </p>
               <Button 
                 variant="outline" 
-                onClick={() => document.getElementById('horses-showcase')?.scrollIntoView({ behavior: 'smooth' })}
+                onClick={() => scrollToId('horses-showcase')}
                 className="group px-[clamp(1rem,3vw,2rem)] py-[clamp(0.75rem,2vw,1.25rem)] btn-text rounded-full border-olive/20 text-olive hover:bg-olive hover:text-white transition-all duration-500 active:scale-95 flex items-center gap-2"
               >
                 {t('seeMore')}
@@ -65,7 +65,8 @@ export const Heritage: React.FC<HeritageProps> = ({ setZoomedImage, setIsHoverin
                 >
                   <UniversalMedia 
                     src={heritageImage1} 
-                    className="w-full h-full object-cover scale-110 group-hover:scale-125 transition-transform duration-[5s]" 
+                    className="w-full h-full scale-110 group-hover:scale-125 transition-transform duration-[5s]" 
+                    fit="smart"
                     playbackSpeed={vitrineConfig?.heritageVideoSpeed1 || 1}
                   />
                 </div>
@@ -81,7 +82,8 @@ export const Heritage: React.FC<HeritageProps> = ({ setZoomedImage, setIsHoverin
                 >
                   <UniversalMedia 
                     src={heritageImage2} 
-                    className="w-full h-full object-cover group-hover:scale-125 transition-transform duration-[5s]" 
+                    className="w-full h-full group-hover:scale-125 transition-transform duration-[5s]" 
+                    fit="smart"
                     playbackSpeed={vitrineConfig?.heritageVideoSpeed2 || 1}
                   />
                 </div>
@@ -94,7 +96,7 @@ export const Heritage: React.FC<HeritageProps> = ({ setZoomedImage, setIsHoverin
               className="absolute -right-12 top-1/2 -translate-y-1/2 w-56 h-56 glass-blur rounded-full flex flex-col items-center justify-center text-center p-6 shadow-2xl z-30"
             >
               <span className="text-5xl font-serif italic text-olive leading-none">25+</span>
-              <span className="text-[8px] uppercase font-black tracking-[0.3em] text-gold mt-2">{t('heritageYears')}</span>
+              <span className="text-[12px] uppercase font-black tracking-[0.3em] text-gold mt-2">{t('heritageYears')}</span>
             </motion.div>
           </div>
         </div>

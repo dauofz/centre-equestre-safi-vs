@@ -11,10 +11,12 @@ interface AssetUploadProps {
   className?: string;
   helperText?: string;
   maxSizeMB?: number;
+  aspectRatio?: string;
 }
 
 import { useNotifications } from '../../context/NotificationContext';
 import { VideoTrimmer } from './VideoTrimmer';
+import { uploadAsset } from '../../services/storageService';
 
 export function AssetUpload({ 
   onUpload, 
@@ -23,7 +25,8 @@ export function AssetUpload({
   label, 
   className,
   helperText,
-  maxSizeMB = 0.5
+  maxSizeMB = 0.5,
+  aspectRatio = "aspect-video"
 }: AssetUploadProps) {
   const { showAlert } = useNotifications();
   const [isHovering, setIsHovering] = React.useState(false);
@@ -32,52 +35,82 @@ export function AssetUpload({
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const processFile = async (file: File) => {
-    // For images, we can compress them
-    if (file.type.startsWith('image/')) {
-      setIsProcessing(true);
-      try {
-        const compressed = await compressImage(file, 1200, 1200, 0.7);
-        onUpload(compressed);
-      } catch (error) {
-        console.error('Image compression error:', error);
-        showAlert({ title: 'Erreur', message: 'Erreur lors de la compression de l\'image', type: 'error' });
-      } finally {
-        setIsProcessing(false);
-      }
-      return;
-    }
-
-    // For videos, check size and offer trimmer if too large
-    if (file.type.startsWith('video/')) {
-      if (file.size > maxSizeMB * 1024 * 1024) {
-        setPendingVideo(file);
-        showAlert({
-          title: 'Format Volumineux',
-          message: `Ce fichier fait ${(file.size / (1024 * 1024)).toFixed(2)} Mo. Par sécurité pour la base de données, nous allons ouvrir l'outil de découpage pour cibler un morceau de maximum ${maxSizeMB} Mo.`,
-          type: 'warning'
-        });
-      } else {
-        setIsProcessing(true);
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          onUpload(e.target?.result as string);
+    setIsProcessing(true);
+    try {
+      // 1. Handle Videos
+      if (file.type.startsWith('video/')) {
+        if (file.size > maxSizeMB * 1024 * 1024) {
+          setPendingVideo(file);
+          showAlert({
+            title: 'Format Volumineux',
+            message: `Ce fichier fait ${(file.size / (1024 * 1024)).toFixed(2)} Mo. Par sécurité, nous allons ouvrir l'outil de découpage (max ${maxSizeMB} Mo).`,
+            type: 'warning'
+          });
           setIsProcessing(false);
-        };
-        reader.readAsDataURL(file);
-      }
-      return;
-    }
+          return;
+        }
 
-    showAlert({ title: 'Type non supporté', message: 'Veuillez utiliser un fichier image ou vidéo standard.', type: 'warning' });
+        const path = `assets/videos/${Date.now()}_${file.name}`;
+        const { url } = await uploadAsset(file, path);
+        onUpload(url);
+        return;
+      }
+
+      // 2. Handle Images
+      if (file.type.startsWith('image/')) {
+        const path = `assets/images/${Date.now()}_${file.name}`;
+        const { url } = await uploadAsset(file, path, { compress: true, generateThumbnail: true });
+        onUpload(url);
+        return;
+      }
+
+      showAlert({ title: 'Type non supporté', message: 'Veuillez utiliser un fichier image ou vidéo standard.', type: 'warning' });
+    } catch (error: any) {
+      console.error('Upload error:', error);
+      let message = 'Échec de l\'envoi vers le serveur.';
+      
+      if (error.message.includes('PRESET_NOT_FOUND')) {
+        message = "Le Preset Cloudinary est manquant. Veuillez créer un 'Upload Preset' nommé 'centre-equestre-safi' (Non signé/Unsigned) dans votre compte Cloudinary.";
+      } else if (error.message.includes('PERMISSION_REFUSED')) {
+        message = 'Accès refusé : Vérifiez vos règles de sécurité.';
+      } else if (error.message.includes('CONFIG_REQUIRED') || error.message.includes('Clé API')) {
+        message = 'Configuration requise : Veuillez vérifier la configuration Cloudinary dans les paramètres.';
+      } else if (error.message.includes('TIMEOUT')) {
+        message = 'Temps d\'attente dépassé. Votre connexion est peut-être trop lente.';
+      } else if (error.message.includes('AUTH_REQUIRED')) {
+        message = 'Vous devez être connecté pour envoyer des fichiers.';
+      } else if (error.message.includes('UNKNOWN_ERROR')) {
+        message = 'Erreur serveur Firebase Storage. Réessayez dans un instant.';
+      }
+      
+      showAlert({ 
+        title: 'Erreur d\'envoi', 
+        message, 
+        type: 'error' 
+      });
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
-  const handleTrimmed = (blob: Blob) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      onUpload(e.target?.result as string);
-      setPendingVideo(null);
-    };
-    reader.readAsDataURL(blob);
+  const handleTrimmed = async (blob: Blob) => {
+    setPendingVideo(null);
+    setRetrimUrl(null);
+    setIsProcessing(true);
+    try {
+      const path = `assets/videos/${Date.now()}_trimmed.mp4`;
+      const { url } = await uploadAsset(blob, path);
+      onUpload(url);
+    } catch (error: any) {
+      console.error('Trim upload error:', error);
+      showAlert({ 
+        title: 'Erreur', 
+        message: error.message || 'Échec de l\'envoi de la vidéo découpée', 
+        type: 'error' 
+      });
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   const handleDrop = (e: React.DragEvent) => {
@@ -109,9 +142,10 @@ export function AssetUpload({
         onDragLeave={handleDragLeave}
         onClick={() => fileInputRef.current?.click()}
         className={cn(
-          "relative group cursor-pointer border-2 border-dashed rounded-[32px] transition-all overflow-hidden bg-white/50 min-h-[140px] flex items-center justify-center p-4",
-          isHovering ? "border-gold bg-gold/5 scale-[1.01]" : "border-olive/10 hover:border-gold hover:bg-gold/5",
-          value ? "border-none" : ""
+          "relative group cursor-pointer border-2 border-dashed rounded-[32px] transition-all overflow-hidden bg-white/50 flex items-center justify-center",
+          aspectRatio,
+          value ? "p-0 border-none" : "p-4",
+          isHovering ? "border-gold bg-gold/5 scale-[1.01]" : "border-olive/10 hover:border-gold hover:bg-gold/5"
         )}
       >
         <input 
@@ -128,21 +162,30 @@ export function AssetUpload({
         {value ? (
           <div className="absolute inset-0 w-full h-full">
             {isVideo ? (
-               <div className="w-full h-full bg-stone-900 flex items-center justify-center text-white">
-                 <div className="relative">
-                    <FileVideo className="w-12 h-12 text-gold animate-pulse" />
-                    <div className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full border-2 border-stone-900 shadow-sm" />
+               <div className="w-full h-full bg-stone-900">
+                 <video 
+                   src={value} 
+                   className="w-full h-full object-cover"
+                   muted 
+                   loop 
+                   autoPlay 
+                   playsInline
+                 />
+                 <div className="absolute bottom-4 left-4 flex items-center gap-2">
+                    <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse shadow-sm" />
+                    <p className="text-[9px] font-black uppercase tracking-widest text-white/60">Aperçu Vidéo</p>
                  </div>
-                 <p className="absolute bottom-4 text-[9px] font-black uppercase tracking-widest text-gold/60">Vidéo prête</p>
                </div>
             ) : (
               value ? (
-                <img 
-                  src={value} 
-                  className="w-full h-full object-cover" 
-                  alt="Upload preview"
-                  referrerPolicy="no-referrer"
-                />
+                <div className="w-full h-full bg-stone-50 flex items-center justify-center">
+                  <img 
+                    src={value} 
+                    className="max-w-full max-h-full object-contain" 
+                    alt="Upload preview"
+                    referrerPolicy="no-referrer"
+                  />
+                </div>
               ) : null
             )}
             
@@ -216,15 +259,7 @@ export function AssetUpload({
       {(pendingVideo || retrimUrl) && (
         <VideoTrimmer 
           file={pendingVideo || retrimUrl!}
-          onTrim={(blob) => {
-            const reader = new FileReader();
-            reader.onload = (e) => {
-              onUpload(e.target?.result as string);
-              setPendingVideo(null);
-              setRetrimUrl(null);
-            };
-            reader.readAsDataURL(blob);
-          }}
+          onTrim={handleTrimmed}
           onCancel={() => {
             setPendingVideo(null);
             setRetrimUrl(null);

@@ -113,7 +113,7 @@ export const ShowcaseModule: React.FC<ShowcaseModuleProps> = ({
       <div className="space-y-2 max-w-xl">
         <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">Intitulé de la section</label>
         <input 
-          value={vitrineConfig.facilitiesTitle}
+          value={vitrineConfig.facilitiesTitle || ''}
           onChange={(e) => setVitrineConfig({...vitrineConfig, facilitiesTitle: e.target.value})}
           className="w-full bg-white rounded-2xl border border-olive/10 py-4 px-6 text-olive text-sm font-bold shadow-sm" 
         />
@@ -125,7 +125,7 @@ export const ShowcaseModule: React.FC<ShowcaseModuleProps> = ({
              <div className="space-y-2">
                 <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">Titre de l'équipement {idx}</label>
                 <input 
-                  value={vitrineConfig[`facility${idx}Title`]}
+                  value={vitrineConfig[`facility${idx}Title`] || ''}
                   onChange={(e) => setVitrineConfig({...vitrineConfig, [`facility${idx}Title`]: e.target.value})}
                   className="w-full bg-sand/10 rounded-2xl border-transparent py-3 px-5 text-olive text-sm font-bold focus:bg-white focus:border-gold/30 outline-none transition-all" 
                 />
@@ -135,11 +135,12 @@ export const ShowcaseModule: React.FC<ShowcaseModuleProps> = ({
                type="any"
                value={vitrineConfig[`facility${idx}Image`]}
                onUpload={(url) => setVitrineConfig({...vitrineConfig, [`facility${idx}Image`]: url})}
+               aspectRatio={idx === 1 ? "aspect-[16/9]" : "aspect-[4/5]"}
              />
              <div className="space-y-2">
                 <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">Description détaillée</label>
                 <textarea 
-                  value={vitrineConfig[`facility${idx}Desc`]}
+                  value={vitrineConfig[`facility${idx}Desc`] || ''}
                   onChange={(e) => setVitrineConfig({...vitrineConfig, [`facility${idx}Desc`]: e.target.value})}
                   className="w-full bg-sand/10 rounded-2xl border-transparent py-3 px-5 text-olive text-xs min-h-[80px] focus:bg-white focus:border-gold/30 outline-none transition-all" 
                 />
@@ -191,7 +192,7 @@ export const ShowcaseModule: React.FC<ShowcaseModuleProps> = ({
               <div key={social.key} className="space-y-2">
                 <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{social.label}</label>
                 <input 
-                  value={vitrineConfig[social.key]}
+                  value={vitrineConfig[social.key] || ''}
                   onChange={(e) => setVitrineConfig({...vitrineConfig, [social.key]: e.target.value})}
                   className="w-full bg-white rounded-2xl border border-olive/10 py-3 px-5 text-olive text-sm font-mono" 
                   placeholder="https://..."
@@ -209,7 +210,7 @@ export const ShowcaseModule: React.FC<ShowcaseModuleProps> = ({
             <div className="space-y-2">
               <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">Numéro WhatsApp Clientèle</label>
               <input 
-                value={vitrineConfig.whatsappNumber}
+                value={vitrineConfig.whatsappNumber || ''}
                 onChange={(e) => setVitrineConfig({...vitrineConfig, whatsappNumber: e.target.value})}
                 className="w-full bg-white rounded-2xl border border-olive/10 py-4 px-6 text-olive text-sm font-bold" 
                 placeholder="+212600000000" 
@@ -220,11 +221,11 @@ export const ShowcaseModule: React.FC<ShowcaseModuleProps> = ({
             <div className="grid grid-cols-2 gap-4">
                <div className="space-y-2">
                   <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">Symbole de devise</label>
-                  <input value={vitrineConfig.currencySymbol} onChange={(e) => setVitrineConfig({...vitrineConfig, currencySymbol: e.target.value})} className="w-full bg-white rounded-2xl border border-olive/10 py-3 px-5 text-olive text-sm font-bold text-center" />
+                  <input value={vitrineConfig.currencySymbol || 'DH'} onChange={(e) => setVitrineConfig({...vitrineConfig, currencySymbol: e.target.value})} className="w-full bg-white rounded-2xl border border-olive/10 py-3 px-5 text-olive text-sm font-bold text-center" />
                </div>
                <div className="space-y-2">
                   <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">Code ISO</label>
-                  <input value={vitrineConfig.currencyCode} onChange={(e) => setVitrineConfig({...vitrineConfig, currencyCode: e.target.value})} className="w-full bg-white rounded-2xl border border-olive/10 py-3 px-5 text-olive text-sm font-bold text-center" />
+                  <input value={vitrineConfig.currencyCode || 'MAD'} onChange={(e) => setVitrineConfig({...vitrineConfig, currencyCode: e.target.value})} className="w-full bg-white rounded-2xl border border-olive/10 py-3 px-5 text-olive text-sm font-bold text-center" />
                </div>
             </div>
           </div>
@@ -285,7 +286,7 @@ export const ShowcaseModule: React.FC<ShowcaseModuleProps> = ({
                    <div className="space-y-1">
                      <label className="text-[9px] uppercase font-black text-olive/30 ml-2">Montant</label>
                      <input 
-                      value={item.price} 
+                      value={item.price || ''} 
                       onChange={(e) => updateItem(idx, { price: e.target.value })} 
                       className="w-full bg-sand/10 rounded-2xl border-transparent py-3 px-5 text-olive text-sm font-serif italic focus:bg-white focus:border-gold/30 outline-none transition-all" 
                      />
@@ -393,15 +394,15 @@ export const ShowcaseModule: React.FC<ShowcaseModuleProps> = ({
         <div className="space-y-6">
           <div className="space-y-2">
             <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">Email de contact</label>
-            <input value={vitrineConfig.email} onChange={(e) => setVitrineConfig({...vitrineConfig, email: e.target.value})} className="w-full bg-white rounded-2xl border border-olive/10 py-3 px-5 text-olive text-sm" placeholder="contact@centre.com" />
+            <input value={vitrineConfig.email || ''} onChange={(e) => setVitrineConfig({...vitrineConfig, email: e.target.value})} className="w-full bg-white rounded-2xl border border-olive/10 py-3 px-5 text-olive text-sm" placeholder="contact@centre.com" />
           </div>
           <div className="space-y-2">
             <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">Téléphone général</label>
-            <input value={vitrineConfig.phone} onChange={(e) => setVitrineConfig({...vitrineConfig, phone: e.target.value})} className="w-full bg-white rounded-2xl border border-olive/10 py-3 px-5 text-olive text-sm" placeholder="+212 ..." />
+            <input value={vitrineConfig.phone || ''} onChange={(e) => setVitrineConfig({...vitrineConfig, phone: e.target.value})} className="w-full bg-white rounded-2xl border border-olive/10 py-3 px-5 text-olive text-sm" placeholder="+212 ..." />
           </div>
           <div className="space-y-2">
             <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">Adresse postale</label>
-            <textarea value={vitrineConfig.footerAddress} onChange={(e) => setVitrineConfig({...vitrineConfig, footerAddress: e.target.value})} className="w-full bg-white rounded-2xl border border-olive/10 py-3 px-5 text-olive text-sm min-h-[80px]" placeholder="Route de la plage, Safi..." />
+            <textarea value={vitrineConfig.footerAddress || ''} onChange={(e) => setVitrineConfig({...vitrineConfig, footerAddress: e.target.value})} className="w-full bg-white rounded-2xl border border-olive/10 py-3 px-5 text-olive text-sm min-h-[80px]" placeholder="Route de la plage, Safi..." />
           </div>
         </div>
       </div>
@@ -456,6 +457,7 @@ export const ShowcaseModule: React.FC<ShowcaseModuleProps> = ({
                     value={vitrineConfig.videoHero}
                     onUpload={(url) => setVitrineConfig({...vitrineConfig, videoHero: url, videoHeroType: 'upload'})}
                     helperText="Privilégiez les vidéos courtes et légères pour un chargement fluide."
+                    aspectRatio="aspect-video"
                  />
                  <div className="space-y-2">
                     <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">Lien Vidéo Externe (Optionnel)</label>

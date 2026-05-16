@@ -27,7 +27,7 @@ export const Pricing: React.FC<PricingProps> = ({ setIsExternalBookingOpen }) =>
   };
 
   return (
-    <section className="py-32 container mx-auto px-6">
+    <section id="pricing" className="py-32 container mx-auto px-6">
         <div className="flex flex-col md:flex-row items-end justify-between gap-8 mb-20">
           <Reveal>
             <span className="label-text">{t('tarifsLabel')}</span>

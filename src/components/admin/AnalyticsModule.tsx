@@ -106,17 +106,17 @@ const KPICard: React.FC<{ title: string, value: string | number, trend: string, 
 );
 
 const ChartBox: React.FC<{ title: string, description?: string, children: React.ReactNode, className?: string, icon?: any }> = ({ title, description, children, className, icon: Icon }) => (
-  <div className={cn("bg-white p-8 rounded-3xl border border-stone-100 shadow-sm flex flex-col gap-6", className)}>
+  <div className={cn("bg-white p-8 rounded-[40px] border border-stone-100 shadow-sm flex flex-col gap-8", className)}>
     <div className="flex justify-between items-start">
       <div>
         <div className="flex items-center gap-2 mb-1">
-          {Icon && <Icon className="w-4 h-4 text-olive/40" />}
-          <h5 className="text-sm font-black uppercase tracking-widest text-stone-800">{title}</h5>
+          {Icon && <Icon className="w-4 h-4 text-olive" />}
+          <h5 className="text-sm font-black uppercase tracking-widest text-olive">{title}</h5>
         </div>
-        {description && <p className="text-[10px] text-stone-400">{description}</p>}
+        {description && <p className="text-[10px] uppercase font-black tracking-widest text-stone-300">{description}</p>}
       </div>
     </div>
-    <div className="flex-1 min-h-[300px]">
+    <div className="flex-1 min-h-[350px] overflow-visible">
       {children}
     </div>
   </div>
@@ -139,7 +139,7 @@ export const AnalyticsModule: React.FC<any> = ({ transactions, members, lessons,
 
   // --- Logic Data Enriched ---
   const filteredData = useMemo(() => {
-    let data = revenueData;
+    let data = revenueData || [];
     
     if (filterStartDate) {
       data = data.filter((d: any) => {
@@ -147,6 +147,7 @@ export const AnalyticsModule: React.FC<any> = ({ transactions, members, lessons,
         const monthNames = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Jun', 'Jul', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'];
         const mIdx = monthNames.indexOf(monthLabel);
         const year = 2000 + parseInt(yearShort);
+        
         const dDate = new Date(year, mIdx, 1);
         const sDate = new Date(filterStartDate);
         return dDate >= new Date(sDate.getFullYear(), sDate.getMonth(), 1);
@@ -170,24 +171,47 @@ export const AnalyticsModule: React.FC<any> = ({ transactions, members, lessons,
 
   const stats = useMemo(() => {
     const currentYear = new Date().getFullYear();
-    let currentTransactions = transactions?.filter((tx: any) => parseDate(tx.date)?.getFullYear() === currentYear) || [];
+    const currentMonth = new Date().getMonth();
     
-    // Apply filters to transactions list for consistency if date filters are active
+    // Total transactions matching filter or current year
+    let targetTransactions = transactions || [];
     if (filterStartDate || filterEndDate) {
-      currentTransactions = transactions.filter((tx: any) => {
+      targetTransactions = transactions.filter((tx: any) => {
         const d = parseDate(tx.date);
         if (!d) return false;
         if (filterStartDate && d < new Date(filterStartDate)) return false;
         if (filterEndDate && d > new Date(filterEndDate)) return false;
         return true;
       });
+    } else {
+      targetTransactions = transactions.filter((tx: any) => parseDate(tx.date)?.getFullYear() === currentYear);
     }
 
-    const totalCA = currentTransactions.filter((tx: any) => (tx.type === 'invoice' || tx.type === 'payment') && tx.status === 'paid').reduce((sum: number, tx: any) => sum + (tx.totalTTC || tx.amount || 0), 0);
-    const totalExpenses = currentTransactions.filter((tx: any) => tx.type === 'expense').reduce((sum: number, tx: any) => sum + (tx.totalTTC || tx.amount || 0), 0);
-    const unpaid = transactions?.filter((tx: any) => tx.status === 'unpaid').reduce((sum: number, tx: any) => sum + (tx.totalTTC || tx.amount || 0), 0) || 0;
-    
+    // Comparison for Trends (Previous month)
+    const lastMonthTransactions = transactions?.filter((tx: any) => {
+      const d = parseDate(tx.date);
+      if (!d) return false;
+      const prevMonth = currentMonth === 0 ? 11 : currentMonth - 1;
+      const prevYear = currentMonth === 0 ? currentYear - 1 : currentYear;
+      return d.getFullYear() === prevYear && d.getMonth() === prevMonth;
+    }) || [];
+
+    const currentMonthTransactions = transactions?.filter((tx: any) => {
+      const d = parseDate(tx.date);
+      if (!d) return false;
+      return d.getFullYear() === currentYear && d.getMonth() === currentMonth;
+    }) || [];
+
+    const totalCA = targetTransactions.filter((tx: any) => (tx.type === 'invoice' || tx.type === 'payment') && tx.status === 'paid').reduce((sum: number, tx: any) => sum + (tx.totalTTC || tx.amount || 0), 0);
+    const prevCA = lastMonthTransactions.filter((tx: any) => (tx.type === 'invoice' || tx.type === 'payment') && tx.status === 'paid').reduce((sum: number, tx: any) => sum + (tx.totalTTC || tx.amount || 0), 0);
+    const caTrend = prevCA > 0 ? `${Math.round(((totalCA / 12 - prevCA) / prevCA) * 100)}%` : "+0%";
+
     const activeMembers = members?.filter((m: any) => m.status === 'active').length || 0;
+    const prevMembers = members?.filter((m: any) => {
+      const d = parseDate(m.createdAt);
+      return d && d < new Date(currentYear, currentMonth, 1);
+    }).length || activeMembers;
+    const membersTrend = activeMembers > prevMembers ? `+${activeMembers - prevMembers}` : "Stable";
     
     const totalCapacity = lessons?.reduce((sum: number, l: any) => sum + (l.maxRiders || 8), 0) || 0;
     const totalRiders = lessons?.reduce((sum: number, l: any) => sum + (l.riderIds?.length || 0), 0) || 0;
@@ -201,27 +225,46 @@ export const AnalyticsModule: React.FC<any> = ({ transactions, members, lessons,
     const criticalStocks = stocks?.filter((s: any) => s.quantity <= s.threshold).length || 0;
     const sickHorses = filteredHorses.filter((h: any) => h.status === 'Sick' || h.status === 'Injured' || h.healthStatus === 'critical').length || 0;
     
+    const unpaid = transactions?.filter((tx: any) => tx.status === 'unpaid').reduce((sum: number, tx: any) => sum + (tx.totalTTC || tx.amount || 0), 0) || 0;
+
+    // Strategic Insights Calculation
+    let insight = "Optimisation de l'activité.";
+    if (activeMembers > 0) {
+      const levels = [0,1,2,3,4,5,6,7].map(g => ({
+        level: g,
+        count: members?.filter((m:any)=>(m.galop||0)===g).length || 0
+      }));
+      const topLevel = [...levels].sort((a,b) => b.count - a.count)[0];
+      if (topLevel.count > 0 && topLevel.level > 3) {
+        insight = `Forte concentration au Galop ${topLevel.level}. Envisagez plus de créneaux Perfectionnement.`;
+      } else if (criticalStocks > 5) {
+        insight = "Alerte : Rupture imminente sur plusieurs consommables vitaux.";
+      } else if (unpaid > 10000) {
+        insight = "Recouvrement : Vigilance sur les créances clients ce mois.";
+      }
+    }
+
     return {
       ca: totalCA,
-      expenses: totalExpenses,
-      margin: totalCA - totalExpenses,
-      unpaid,
+      caTrend,
       activeMembers,
+      membersTrend,
       occupationRate,
       criticalStocks,
       sickHorses,
       horsesCount: filteredHorses.length,
-      avgInvoice: totalCA > 0 ? Math.round(totalCA / (currentTransactions.filter((tx:any)=>tx.type==='invoice').length || 1)) : 0
+      unpaid,
+      insight
     };
   }, [transactions, members, lessons, horses, stocks, filterStartDate, filterEndDate, filterHorseType]);
 
   const baseKPIs = useMemo(() => [
-    { id: 'ca', title: "Chiffre d'Affaires", value: stats.ca.toLocaleString(), trend: "+12%", icon: DollarSign, suffix: "DH", color: "olive" },
+    { id: 'ca', title: "Chiffre d'Affaires", value: stats.ca.toLocaleString(), trend: stats.caTrend, icon: DollarSign, suffix: "DH", color: "olive" },
     { id: 'occupation', title: "Taux Occupation", value: `${stats.occupationRate}%`, trend: "+5%", icon: Target, color: "gold" },
-    { id: 'members', title: "Membres Actifs", value: stats.activeMembers, trend: "+8", icon: Users, color: "blue" },
+    { id: 'members', title: "Membres Actifs", value: stats.activeMembers, trend: stats.membersTrend, icon: Users, color: "blue" },
     { id: 'unpaid', title: "Impayés Globaux", value: stats.unpaid.toLocaleString(), trend: "-2%", icon: Clock, suffix: "DH", color: "rose" },
     { id: 'health', title: "Santé Cavalerie", value: `${stats.horsesCount - stats.sickHorses}/${stats.horsesCount}`, trend: "Stable", icon: HorseIcon, color: "emerald" },
-    { id: 'stocks', title: "Alertes Stocks", value: stats.criticalStocks, trend: "Urgences", icon: Package, color: "amber" }
+    { id: 'stocks', title: "Alertes Stocks", value: stats.criticalStocks, trend: stats.criticalStocks > 0 ? "Urgences" : "OK", icon: Package, color: "amber" }
   ], [stats]);
 
   const orderedKPIs = useMemo(() => {
@@ -380,12 +423,21 @@ export const AnalyticsModule: React.FC<any> = ({ transactions, members, lessons,
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
         <ChartBox title="Santé Financière" description="Flux de trésorerie mensuels (Recettes vs Dépenses)" icon={DollarSign}>
           <ResponsiveContainer width="100%" height={350}>
-            <ComposedChart data={filteredData}>
+            <ComposedChart data={filteredData} margin={{ bottom: 60 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F0F0F0" />
-              <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: '#A0A0A0', fontSize: 11 }} />
+              <XAxis 
+                dataKey="month" 
+                axisLine={false} 
+                tickLine={false} 
+                tick={{ fill: '#A0A0A0', fontSize: 10, fontWeight: '900' }}
+                interval={0}
+                angle={-20}
+                textAnchor="end"
+                dy={15}
+              />
               <YAxis axisLine={false} tickLine={false} tick={{ fill: '#A0A0A0', fontSize: 11 }} />
               <Tooltip contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 30px rgba(0,0,0,0.1)' }} />
-              <Legend verticalAlign="top" align="right" />
+              <Legend verticalAlign="top" align="right" height={40} />
               <Bar name="Recettes" dataKey="revenue" fill="#1B3022" radius={[4, 4, 0, 0]} barSize={20} />
               <Bar name="Dépenses" dataKey="expenses" fill="#C5A059" radius={[4, 4, 0, 0]} barSize={20} opacity={0.6} />
               <Line name="Solde Net" type="monotone" dataKey="net" stroke="#8B9D67" strokeWidth={3} dot={{ r: 4, fill: '#8B9D67' }} />
@@ -395,7 +447,7 @@ export const AnalyticsModule: React.FC<any> = ({ transactions, members, lessons,
 
         <ChartBox title="Dynamique d'Activité" description="Volume de séances et nouvelles adhésions" icon={Activity}>
           <ResponsiveContainer width="100%" height={350}>
-            <AreaChart data={filteredData}>
+            <AreaChart data={filteredData} margin={{ bottom: 60 }}>
               <defs>
                 <linearGradient id="colorSeances" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="#1B3022" stopOpacity={0.1}/>
@@ -403,10 +455,19 @@ export const AnalyticsModule: React.FC<any> = ({ transactions, members, lessons,
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F0F0F0" />
-              <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: '#A0A0A0', fontSize: 11 }} />
+              <XAxis 
+                dataKey="month" 
+                axisLine={false} 
+                tickLine={false} 
+                tick={{ fill: '#A0A0A0', fontSize: 10, fontWeight: '900' }}
+                interval={0}
+                angle={-20}
+                textAnchor="end"
+                dy={15}
+              />
               <YAxis axisLine={false} tickLine={false} tick={{ fill: '#A0A0A0', fontSize: 11 }} />
               <Tooltip />
-              <Legend verticalAlign="top" align="right" />
+              <Legend verticalAlign="top" align="right" height={40} />
               <Area name="Séances réalisées" type="monotone" dataKey="realized" stroke="#1B3022" fillOpacity={1} fill="url(#colorSeances)" strokeWidth={3} />
               <Bar name="Nouveaux Adhérents" dataKey="inscriptions" fill="#C5A059" barSize={12} radius={[2, 2, 0, 0]} />
             </AreaChart>
@@ -481,8 +542,8 @@ export const AnalyticsModule: React.FC<any> = ({ transactions, members, lessons,
           <div className="absolute top-0 right-0 p-8 opacity-10"><TrendingUp className="w-32 h-32" /></div>
           <div className="z-10">
             <span className="text-[10px] font-black uppercase tracking-[0.3em] text-gold/60">Insight Stratégique</span>
-            <h4 className="text-2xl font-serif italic mt-4 leading-tight">Optimisation de l'activité.</h4>
-            <p className="text-[11px] text-stone-400 mt-4 leading-relaxed italic">"Envisagez d'augmenter la fréquence des séances de Galop 4-7, la demande est forte."</p>
+            <h4 className="text-2xl font-serif italic mt-4 leading-tight">{stats.insight.split('. ')[0]}.</h4>
+            <p className="text-[11px] text-stone-400 mt-4 leading-relaxed italic">"{stats.insight.split('. ')[1] || stats.insight}"</p>
           </div>
         </div>
 

@@ -2,8 +2,9 @@ import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'motion/react';
 import { Routes, Route, useNavigate, useLocation, Navigate } from 'react-router-dom';
-import { doc, updateDoc, arrayUnion } from 'firebase/firestore';
-import { db } from './lib/firebase';
+import { doc, updateDoc, arrayUnion, arrayRemove, serverTimestamp } from 'firebase/firestore';
+import { signOut } from 'firebase/auth';
+import { db, auth } from './lib/firebase';
 import { useAuth } from './context/AuthContext';
 import { useData } from './context/DataContext';
 
@@ -21,16 +22,26 @@ import { Pricing } from './components/sections/Pricing';
 import { Footer } from './components/sections/Footer';
 import { MemberDashboard } from './components/MemberDashboard';
 import { MemberProfile } from './components/MemberProfile';
+import { MemberActivation } from './components/member/MemberActivation';
+import { MemberLayout } from './components/layout/MemberLayout';
+import { MemberFinances } from './components/member/MemberFinances';
+import { MemberDocuments } from './components/member/MemberDocuments';
+import { MemberHorses } from './components/member/MemberHorses';
+import { MemberSecurity } from './components/member/MemberSecurity';
 import { HorsesGrid } from './components/HorsesGrid';
 import { ScheduleGrid } from './components/ScheduleGrid';
+import { CustomCursor } from './components/ui/CustomCursor';
 import { cn } from './lib/utils';
 import { Loader2 } from 'lucide-react';
 
 // Lazy load Admin Panel as it's heavy
 const AdminPanel = lazy(() => import('./components/AdminPanel'));
 
+import { useNotifications } from './context/NotificationContext';
+
 export default function App() {
   const { t } = useTranslation();
+  const { showNotification } = useNotifications();
   const { loading: authLoading, user, member, isAdmin, isStaff } = useAuth();
   const { loading: dataLoading, vitrineConfig } = useData();
   const navigate = useNavigate();
@@ -56,8 +67,46 @@ export default function App() {
       await updateDoc(lessonRef, {
         riderIds: arrayUnion(user.uid)
       });
+      showNotification({ message: 'Réservation confirmée' });
     } catch (e) {
       console.error("Booking error:", e);
+      showNotification({ message: 'Erreur lors de la réservation', type: 'error' });
+    }
+  };
+
+  const handleCancelBooking = async (lessonId: string) => {
+    if (!user) return;
+    try {
+      const lessonRef = doc(db, 'lessons', lessonId);
+      await updateDoc(lessonRef, {
+        riderIds: arrayRemove(user.uid)
+      });
+      showNotification({ message: 'Réservation annulée' });
+    } catch (e) {
+      console.error("Cancel booking error:", e);
+      showNotification({ message: 'Erreur lors de l\'annulation', type: 'error' });
+    }
+  };
+
+  const handleUpdateProfile = async (data: any) => {
+    if (!user) return;
+    try {
+      const memberRef = doc(db, 'members', user.uid);
+      await updateDoc(memberRef, {
+        ...data,
+        updatedAt: serverTimestamp()
+      });
+    } catch (e) {
+      console.error("Profile update error:", e);
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      navigate('/');
+    } catch (e) {
+      console.error("Logout error:", e);
     }
   };
 
@@ -95,16 +144,19 @@ export default function App() {
   }
 
   const isHome = location.pathname === '/';
+  const isActivationPage = location.pathname.startsWith('/member/activate/');
 
   return (
-    <div className="min-h-screen bg-cream selection:bg-gold/30 selection:text-olive">
-      <Navbar 
-        onLoginClick={() => setIsLoginModalOpen(true)} 
-        showNav={showNav}
-        setShowNav={setShowNav}
-      />
+    <div className="min-h-screen bg-cream selection:bg-gold/30 selection:text-olive cursor-none">
+      {!isActivationPage && (
+        <Navbar 
+          onLoginClick={() => setIsLoginModalOpen(true)} 
+          showNav={showNav}
+          setShowNav={setShowNav}
+        />
+      )}
 
-      <main className={cn(isHome ? "pt-0" : "pt-[72px] md:pt-[80px]")}>
+      <main className={cn(!isActivationPage && (isHome ? "pt-0" : "pt-[72px] md:pt-[80px]"), "px-6 lg:px-12")}>
         <Routes location={location} key={location.pathname}>
           <Route path="/" element={
             <motion.div
@@ -120,7 +172,7 @@ export default function App() {
               {vitrineConfig?.showHeritage !== false && (
                 <Heritage setZoomedImage={setZoomedImage} setIsHovering={setIsHovering} />
               )}
-              {vitrineConfig?.showServices !== false && <Services />}
+              {vitrineConfig?.showServices !== false && <Services onZoomImage={setZoomedImage} />}
               {vitrineConfig?.showFacilities !== false && (
                 <BentoGallery setZoomedImage={setZoomedImage} setIsHovering={setIsHovering} />
               )}
@@ -131,20 +183,40 @@ export default function App() {
             </motion.div>
           } />
 
-          <Route path="/dashboard" element={
-            user ? <MemberDashboard onBookClick={() => navigate('/schedule')} onSeeAllHorses={() => navigate('/horses')} /> : <Navigate to="/" />
+          <Route path="/member/activate/:token" element={<MemberActivation />} />
+
+          <Route path="/member/*" element={
+            user ? (
+              <MemberLayout>
+                <Routes>
+                  <Route path="dashboard" element={
+                    <MemberDashboard 
+                      onBookClick={() => navigate('/member/planning')} 
+                      onSeeAllHorses={() => navigate('/member/horses')}
+                      onFinanceClick={() => navigate('/member/finances')}
+                      onDocumentsClick={() => navigate('/member/documents')}
+                    />
+                  } />
+                  <Route path="planning" element={<ScheduleGrid onBooking={handleBooking} onCancelBooking={handleCancelBooking} />} />
+                  <Route path="finances" element={<MemberFinances />} />
+                  <Route path="documents" element={<MemberDocuments />} />
+                  <Route path="horses" element={<MemberHorses />} />
+                  <Route path="profile" element={<MemberProfile onLogout={handleLogout} onUpdate={handleUpdateProfile} onCancelBooking={handleCancelBooking} />} />
+                  <Route path="security" element={<MemberSecurity />} />
+                  <Route path="*" element={<Navigate to="dashboard" replace />} />
+                </Routes>
+              </MemberLayout>
+            ) : <Navigate to="/" />
           } />
+
+          <Route path="/dashboard" element={<Navigate to="/member/dashboard" replace />} />
 
           <Route path="/horses" element={
-            user ? <HorsesGrid onZoomImage={setZoomedImage} /> : <Navigate to="/" />
-          } />
-
-          <Route path="/profile" element={
-            user ? <MemberProfile onLogout={() => {}} onUpdate={() => {}} onCancelBooking={() => {}} /> : <Navigate to="/" />
+            user ? <Navigate to="/member/horses" replace /> : <Navigate to="/" />
           } />
 
           <Route path="/schedule" element={
-            user ? <ScheduleGrid onBooking={handleBooking} /> : <Navigate to="/" />
+            user ? <Navigate to="/member/planning" replace /> : <Navigate to="/" />
           } />
 
           <Route path="/admin/*" element={
@@ -184,6 +256,8 @@ export default function App() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <CustomCursor />
     </div>
   );
 }

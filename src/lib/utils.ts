@@ -130,3 +130,17 @@ export function parseDate(date: any): Date | null {
 }
 
 export const getRandInt = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+export function scrollToId(id: string) {
+  const element = document.getElementById(id);
+  if (!element) return;
+  
+  const headerOffset = 80;
+  const elementPosition = element.getBoundingClientRect().top;
+  const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+
+  window.scrollTo({
+    top: offsetPosition,
+    behavior: 'smooth'
+  });
+}
