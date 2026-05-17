@@ -2,7 +2,6 @@ import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'motion/react';
 import { Routes, Route, useNavigate, useLocation, Navigate } from 'react-router-dom';
-import { doc, updateDoc, arrayUnion, arrayRemove, serverTimestamp } from 'firebase/firestore';
 import { signOut } from 'firebase/auth';
 import { db, auth } from './lib/firebase';
 import { useAuth } from './context/AuthContext';
@@ -37,11 +36,12 @@ import { Loader2 } from 'lucide-react';
 // Lazy load Admin Panel as it's heavy
 const AdminPanel = lazy(() => import('./components/AdminPanel'));
 
-import { useNotifications } from './context/NotificationContext';
+import { useScrollNav } from './hooks/useScrollNav';
+import { useProfileUpdate } from './hooks/useProfileUpdate';
+import { useBookings } from './hooks/useBookings';
 
 export default function App() {
   const { t } = useTranslation();
-  const { showNotification } = useNotifications();
   const { loading: authLoading, user, member, isAdmin, isStaff } = useAuth();
   const { loading: dataLoading, vitrineConfig } = useData();
   const navigate = useNavigate();
@@ -57,49 +57,9 @@ export default function App() {
     // Redirection only happens if the user specifically needs to be elsewhere.
   }, [user, location.pathname, navigate]);
 
-  const handleBooking = async (lessonId: string) => {
-    if (!user) {
-      setIsLoginModalOpen(true);
-      return;
-    }
-    try {
-      const lessonRef = doc(db, 'lessons', lessonId);
-      await updateDoc(lessonRef, {
-        riderIds: arrayUnion(user.uid)
-      });
-      showNotification({ message: 'Réservation confirmée' });
-    } catch (e) {
-      console.error("Booking error:", e);
-      showNotification({ message: 'Erreur lors de la réservation', type: 'error' });
-    }
-  };
+  const { handleBooking, handleCancelBooking } = useBookings(() => setIsLoginModalOpen(true));
 
-  const handleCancelBooking = async (lessonId: string) => {
-    if (!user) return;
-    try {
-      const lessonRef = doc(db, 'lessons', lessonId);
-      await updateDoc(lessonRef, {
-        riderIds: arrayRemove(user.uid)
-      });
-      showNotification({ message: 'Réservation annulée' });
-    } catch (e) {
-      console.error("Cancel booking error:", e);
-      showNotification({ message: 'Erreur lors de l\'annulation', type: 'error' });
-    }
-  };
-
-  const handleUpdateProfile = async (data: any) => {
-    if (!user) return;
-    try {
-      const memberRef = doc(db, 'members', user.uid);
-      await updateDoc(memberRef, {
-        ...data,
-        updatedAt: serverTimestamp()
-      });
-    } catch (e) {
-      console.error("Profile update error:", e);
-    }
-  };
+  const { handleUpdateProfile } = useProfileUpdate();
 
   const handleLogout = async () => {
     try {
@@ -110,30 +70,7 @@ export default function App() {
     }
   };
 
-  const [showNav, setShowNav] = useState(true);
-  const lastScrollYRef = React.useRef(0);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      const currentScrollY = window.scrollY;
-      const scrollDiff = Math.abs(currentScrollY - lastScrollYRef.current);
-      
-      if (scrollDiff > 80) {
-        if (currentScrollY > lastScrollYRef.current && currentScrollY > 400) {
-          setShowNav(false);
-        } else if (currentScrollY < lastScrollYRef.current) {
-          setShowNav(true);
-        }
-        lastScrollYRef.current = currentScrollY;
-      }
-      
-      if (currentScrollY < 100) {
-        setShowNav(true);
-      }
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  const { showNav, setShowNav } = useScrollNav();
 
   if (authLoading || dataLoading) {
     return (

@@ -30,29 +30,29 @@ export const StockForm: React.FC<StockFormProps> = ({
     <div className="space-y-12">
       {/* Section: Identité & Classification */}
       <FormSection 
-        title="Définition de l'article" 
+        title={t('stocks.stockFields.identification')} 
         icon={Package} 
-        help="Identification précise de la ressource stockée pour un suivi rigoureux de l'inventaire."
+        help={t('stocks.stockFields.itemNameHelp')}
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-6 space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">Intitulé / Désignation</label>
-              <HelpIcon text="Saisissez le nom complet du produit. Soyez précis pour faciliter la recherche ultérieure (ex: Foin de Crau 2ème coupe)." />
+              <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('stocks.stockFields.itemName')}</label>
+              <HelpIcon text={t('stocks.stockFields.itemNameHelp')} />
             </div>
             <input 
               required 
               className="w-full px-6 h-14 rounded-2xl bg-[#FAFAF8] border-none text-sm font-bold text-olive focus:ring-2 focus:ring-gold/20 transition-all shadow-sm"
               value={formData.name || ''} 
               onChange={e => setFormData({...formData, name: e.target.value})}
-              placeholder="Ex: Foin de Crau, Selle Obstacle 17'..."
+              placeholder={t('stocks.stockFields.itemNameAide')}
             />
           </div>
 
           <div className="lg:col-span-3 space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">Famille Métier</label>
-              <HelpIcon text="La catégorie permet d'organiser votre inventaire et de filtrer les rapports de consommation par pôle d'activité." />
+              <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('stocks.stockFields.family')}</label>
+              <HelpIcon text={t('stocks.stockFields.familyHelp')} />
             </div>
             <div className="relative group">
               <select
@@ -61,14 +61,16 @@ export const StockForm: React.FC<StockFormProps> = ({
                 value={formData.family || ''}
                 onChange={e => setFormData({...formData, family: e.target.value})}
               >
-                <option value="">Choisir une famille...</option>
-                <option value="alimentation">Alimentation & Fourrage</option>
-                <option value="sellerie">Sellerie & Équipement</option>
-                <option value="pharmacie">Pharmacie & Soins</option>
-                <option value="marechalerie">Maréchalerie</option>
-                <option value="grooming">Pansage & Entretien</option>
-                <option value="horsewear">Textile Cheval (Couvertures)</option>
-                <option value="maintenance">Maintenance Écurie</option>
+                <option value="">{t('stocks.selectCategory')}</option>
+                <option value="alimentation">{t('stocks.alimentation')}</option>
+                <option value="sellerie">{t('stocks.sellerie')}</option>
+                <option value="soins">{t('stocks.soins')}</option>
+                <option value="pansage">{t('stocks.pansage')}</option>
+                <option value="horsewear">{t('stocks.horsewear')}</option>
+                <option value="entretien">{t('stocks.entretien')}</option>
+                <option value="clotures">{t('stocks.clotures')}</option>
+                <option value="revente">{t('stocks.revente')}</option>
+                <option value="sante">{t('stocks.sante')}</option>
               </select>
               <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-olive/20 group-hover:text-gold transition-colors">
                 <ChevronDown className="w-4 h-4" />
@@ -78,8 +80,8 @@ export const StockForm: React.FC<StockFormProps> = ({
 
           <div className="lg:col-span-3 space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">Nature de la ressource</label>
-              <HelpIcon text="Un article 'Durable' est un équipement inventoriable. Un 'Consommable' est un produit détruit lors de son utilisation (ex: granulés)." />
+              <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('stocks.stockFields.type')}</label>
+              <HelpIcon text={t('stocks.stockFields.typeHelp')} />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -90,7 +92,7 @@ export const StockForm: React.FC<StockFormProps> = ({
                   formData.type === 'consumable' ? "bg-gold border-gold text-white" : "bg-white border-olive/5 text-olive/30 hover:border-gold/30"
                 )}
               >
-                <span>Consommable</span>
+                <span>{t('stocks.stockFields.consumable')}</span>
                 <span className="opacity-60 text-[7px] font-bold">Rotation rapide</span>
               </button>
               <button
@@ -101,7 +103,7 @@ export const StockForm: React.FC<StockFormProps> = ({
                   formData.type === 'durable' ? "bg-gold border-gold text-white" : "bg-white border-olive/5 text-olive/30 hover:border-gold/30"
                 )}
               >
-                <span>Durable</span>
+                <span>{t('stocks.stockFields.durable')}</span>
                 <span className="opacity-60 text-[7px] font-bold">Immobilisation</span>
               </button>
             </div>
@@ -112,12 +114,12 @@ export const StockForm: React.FC<StockFormProps> = ({
       {/* Section: Logistique & Fournisseurs */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div className="lg:col-span-8 flex flex-col gap-6">
-          <FormSection title="Logistique & Localisation" icon={Settings}>
+          <FormSection title={t('stocks.stockFields.usage')} icon={Settings}>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">Affectation Principale</label>
-                  <HelpIcon text="Définit qui utilise prioritairement cet article ou à qui il est facturé par défaut." />
+                  <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('stocks.stockFields.assignment')}</label>
+                  <HelpIcon text={t('stocks.stockFields.assignmentHelp')} />
                 </div>
                 <div className="relative group">
                   <select
@@ -125,9 +127,10 @@ export const StockForm: React.FC<StockFormProps> = ({
                     value={formData.assignmentType || 'general'}
                     onChange={e => setFormData({...formData, assignmentType: e.target.value})}
                   >
-                    <option value="general">Stock Général (Commun)</option>
-                    <option value="horse">Affecté à un Cheval</option>
-                    <option value="instructor">Affecté à un Enseignant</option>
+                    <option value="general">{t('stocks.stockFields.assignment_none')}</option>
+                    <option value="horse">{t('stocks.stockFields.assignment_horse')}</option>
+                    <option value="zone">{t('stocks.stockFields.assignment_zone')}</option>
+                    <option value="rider">{t('stocks.stockFields.assignment_rider')}</option>
                   </select>
                   <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-olive/20 group-hover:text-gold transition-colors">
                     <ChevronDown className="w-4 h-4" />
@@ -138,41 +141,41 @@ export const StockForm: React.FC<StockFormProps> = ({
               {formData.assignmentType === 'horse' && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">Nom du Cheval</label>
-                    <HelpIcon text="Précisez le nom du cheval propriétaire de cet équipement ou pour lequel ces consommables sont réservés." />
+                    <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('horses.modals.identity')}</label>
+                    <HelpIcon text={t('stocks.stockFields.assignmentHelp')} />
                   </div>
                   <input 
                     className="w-full px-6 h-14 rounded-2xl bg-[#FAFAF8] border-none text-sm font-bold text-olive focus:ring-2 focus:ring-gold/20 transition-all shadow-sm"
                     value={formData.horseName || ''}
                     onChange={e => setFormData({...formData, horseName: e.target.value})}
-                    placeholder="Rechercher le cheval..."
+                    placeholder={t('stocks.stockFields.assignmentAide')}
                   />
                 </div>
               )}
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">Rangement / Zone</label>
-                  <HelpIcon text="Indiquez l'emplacement physique exact pour retrouver l'article rapidement (ex: Écurie C, Armoire 4)." />
+                  <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('stocks.stockFields.location')}</label>
+                  <HelpIcon text={t('stocks.stockFields.locationHelp')} />
                 </div>
                 <input 
                   className="w-full px-6 h-14 rounded-2xl bg-[#FAFAF8] border-none text-sm font-bold text-olive font-mono focus:ring-2 focus:ring-gold/20 transition-all shadow-sm"
                   value={formData.location || ''} 
                   onChange={e => setFormData({...formData, location: e.target.value})}
-                  placeholder="EX: ÉCURIE A, BOX 12..."
+                  placeholder={t('stocks.stockFields.locationAide')}
                 />
               </div>
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">Marque / Fournisseur</label>
-                  <HelpIcon text="Détail utile pour les commandes de réassort et le suivi de la garantie." />
+                  <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('stocks.stockFields.supplier')}</label>
+                  <HelpIcon text={t('stocks.stockFields.supplierHelp')} />
                 </div>
                 <input 
                   className="w-full px-6 h-14 rounded-2xl bg-[#FAFAF8] border-none text-sm font-bold text-olive focus:ring-2 focus:ring-gold/20 transition-all shadow-sm"
                   value={formData.supplier || ''} 
                   onChange={e => setFormData({...formData, supplier: e.target.value})}
-                  placeholder="Nom du fournisseur..."
+                  placeholder={t('stocks.stockFields.supplierAide')}
                 />
               </div>
             </div>
@@ -188,8 +191,8 @@ export const StockForm: React.FC<StockFormProps> = ({
             
             <div className="space-y-2 relative">
               <div className="flex items-center justify-between">
-                <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">Quantité Actuelle</label>
-                <HelpIcon text="Nombre précis d'unités présentes en stock au moment de l'inventaire." />
+                <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('stocks.stockFields.quantity')}</label>
+                <HelpIcon text={t('stocks.stockFields.quantityHelp')} />
               </div>
               <div className="flex items-center gap-3">
                 <input 
@@ -204,19 +207,19 @@ export const StockForm: React.FC<StockFormProps> = ({
                    value={formData.unit || 'u'}
                    onChange={e => setFormData({...formData, unit: e.target.value})}
                 >
-                   <option value="u">UNITÉ</option>
+                   <option value="u">{t('stocks.units').toUpperCase()}</option>
                    <option value="kg">KG</option>
                    <option value="l">LITRE</option>
-                   <option value="sac">SAC</option>
-                   <option value="balle">BALLE</option>
+                   <option value="sac">{t('stocks.sacs').toUpperCase()}</option>
+                   <option value="balle">{t('stocks.balles').toUpperCase()}</option>
                 </select>
               </div>
             </div>
 
             <div className="space-y-2 relative">
               <div className="flex items-center justify-between">
-                <label className="text-[10px] uppercase font-black tracking-widest text-rose-500 italic">Seuil de Sécurité</label>
-                <HelpIcon text="Dès que le stock descend sous ce niveau, une alerte visuelle apparaîtra sur votre tableau de bord." />
+                <label className="text-[10px] uppercase font-black tracking-widest text-rose-500 italic">{t('stocks.stockFields.threshold')}</label>
+                <HelpIcon text={t('stocks.stockFields.thresholdHelp')} />
               </div>
               <input 
                 required 
@@ -225,7 +228,7 @@ export const StockForm: React.FC<StockFormProps> = ({
                 value={formData.threshold || ''} 
                 onChange={(e) => setFormData({...formData, threshold: e.target.value})}
               />
-              <p className="text-[9px] text-rose-400 font-bold uppercase tracking-widest text-center">Point de commande automatique</p>
+              <p className="text-[9px] text-rose-400 font-bold uppercase tracking-widest text-center">{t('stocks.stockFields.thresholdAide')}</p>
             </div>
           </div>
         </div>
@@ -233,13 +236,13 @@ export const StockForm: React.FC<StockFormProps> = ({
 
       {/* Section Traçabilité & Observations */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
-        <FormSection title={formData.type === 'durable' ? 'État & Immobilisation' : 'Traçabilité & Sanitaire'} icon={formData.type === 'durable' ? ShieldCheck : Clock}>
+        <FormSection title={formData.type === 'durable' ? t('stocks.stockFields.condition') : t('stocks.stockFields.expiryDate')} icon={formData.type === 'durable' ? ShieldCheck : Clock}>
           {formData.type === 'durable' ? (
             <div className="grid grid-cols-2 gap-6">
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <label className="text-[9px] uppercase font-black text-olive/40 italic">N° d'Inventaire</label>
-                  <HelpIcon text="Code unique affecté à cet équipement pour le marquage physique (ex: INV-2024-001)." />
+                  <label className="text-[9px] uppercase font-black text-olive/40 italic">{t('stocks.stockFields.inventoryNumber')}</label>
+                  <HelpIcon text={t('stocks.stockFields.inventoryNumberHelp')} />
                 </div>
                 <input 
                    className="w-full px-4 h-11 rounded-xl bg-[#FAFAF8] border-none text-sm font-bold text-olive font-mono focus:ring-2 focus:ring-gold/20 transition-all shadow-sm"
@@ -248,14 +251,14 @@ export const StockForm: React.FC<StockFormProps> = ({
               </div>
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <label className="text-[9px] uppercase font-black text-olive/40 italic">État Général</label>
-                  <HelpIcon text="État de conservation du matériel pour estimer les futurs besoins de remplacement." />
+                  <label className="text-[9px] uppercase font-black text-olive/40 italic">{t('stocks.stockFields.condition')}</label>
+                  <HelpIcon text={t('stocks.stockFields.conditionHelp')} />
                 </div>
                 <select className="w-full px-4 h-11 rounded-xl bg-[#FAFAF8] border-none text-sm font-bold text-olive focus:ring-2 focus:ring-gold/20 transition-all shadow-sm" value={formData.condition || 'new'} onChange={e => setFormData({...formData, condition: e.target.value})}>
-                  <option value="new">Neuf / Excellent</option>
-                  <option value="good">Bon état</option>
-                  <option value="worn">Usagé</option>
-                  <option value="damaged">Endommagé</option>
+                  <option value="new">{t('stocks.cond_new')}</option>
+                  <option value="good">{t('stocks.cond_good')}</option>
+                  <option value="worn">{t('stocks.cond_worn')}</option>
+                  <option value="damaged">{t('stocks.cond_damaged')}</option>
                 </select>
               </div>
             </div>
@@ -263,8 +266,8 @@ export const StockForm: React.FC<StockFormProps> = ({
             <div className="grid grid-cols-2 gap-6">
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <label className="text-[9px] uppercase font-black text-olive/40 italic">Date de Péremption</label>
-                  <HelpIcon text="Indispensable pour les produits alimentaires et vétérinaires. Permet d'anticiper le gaspillage." />
+                  <label className="text-[9px] uppercase font-black text-olive/40 italic">{t('stocks.stockFields.expiryDate')}</label>
+                  <HelpIcon text={t('stocks.stockFields.expiryDateHelp')} />
                 </div>
                 <input 
                   type="date" 
@@ -275,8 +278,8 @@ export const StockForm: React.FC<StockFormProps> = ({
               </div>
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <label className="text-[9px] uppercase font-black text-olive/40 italic">N° de Lot</label>
-                  <HelpIcon text="Référence fabricant permettant d'identifier une série spécifique en cas de rappel produit ou de problème de qualité." />
+                  <label className="text-[9px] uppercase font-black text-olive/40 italic">{t('stocks.stockFields.batchNumber')}</label>
+                  <HelpIcon text={t('stocks.stockFields.batchNumberHelp')} />
                 </div>
                 <input 
                   className="w-full px-4 h-11 rounded-xl bg-[#FAFAF8] border-none text-sm font-bold text-olive font-mono focus:ring-2 focus:ring-gold/20 transition-all shadow-sm" 
@@ -289,18 +292,18 @@ export const StockForm: React.FC<StockFormProps> = ({
           )}
         </FormSection>
 
-        <FormSection title="Commentaires & Notes" icon={FileText}>
+        <FormSection title={t('stocks.stockFields.notes')} icon={FileText}>
            <div className="space-y-4">
              <div className="flex items-center justify-between px-1">
-               <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">Notes Internes</label>
-               <HelpIcon text="Précisions utiles sur l'usage, la conservation ou les consignes de sécurité spécifiques à cet article." />
+               <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('stocks.stockFields.notes')}</label>
+               <HelpIcon text={t('stocks.stockFields.notesHelp')} />
              </div>
              <textarea 
                 rows={3}
                 className="w-full px-6 py-4 rounded-3xl bg-[#FAFAF8] border-none text-sm font-bold text-olive focus:outline-none focus:ring-2 focus:ring-gold/20 transition-all shadow-sm"
                 value={formData.notes || ''}
                 onChange={e => setFormData({...formData, notes: e.target.value})}
-                placeholder="Ex: Température de stockage < 20°C, Manipuler avec des gants..."
+                placeholder={t('stocks.stockFields.notesAide')}
               />
            </div>
         </FormSection>

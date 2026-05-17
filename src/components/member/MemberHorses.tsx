@@ -34,8 +34,8 @@ export const MemberHorses = () => {
     <div className="space-y-10 animate-in fade-in duration-700">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
-          <h2 className="text-4xl font-serif italic text-olive">Mes Chevaux</h2>
-          <p className="text-sm text-olive/40 font-bold uppercase tracking-widest">Suivi de votre cavalerie personnelle</p>
+          <h2 className="text-4xl font-serif italic text-olive">{t('members.myHorses')}</h2>
+          <p className="text-sm text-olive/40 font-bold uppercase tracking-widest">{t('members.personalCavalryDesc')}</p>
         </div>
         <div className="flex bg-cream p-1 rounded-2xl border border-olive/5 shadow-sm">
            <button 
@@ -79,7 +79,7 @@ export const MemberHorses = () => {
                          "px-4 py-2 rounded-full text-[9px] font-black uppercase tracking-widest backdrop-blur-md border",
                          horse.status === 'Active' ? "bg-green-500/80 border-white/20 text-white" : "bg-gold/80 border-white/20 text-white"
                        )}>
-                         {horse.status}
+                         {t(horse.status.toLowerCase())}
                        </span>
                     </div>
                  </div>
@@ -87,20 +87,22 @@ export const MemberHorses = () => {
                  <div className="p-8 flex-1 space-y-6">
                     <div>
                        <h3 className="text-3xl font-serif italic text-olive group-hover:text-gold transition-colors">{horse.name}</h3>
-                       <p className="text-[10px] font-black uppercase tracking-[0.2em] text-olive/20 mt-1">{horse.breed} • {horse.sex === 'M' ? 'Mâle' : horse.sex === 'F' ? 'Femelle' : 'Hongre'}</p>
+                       <p className="text-[10px] font-black uppercase tracking-[0.2em] text-olive/20 mt-1">
+                         {horse.breed} • {horse.sex === 'M' ? t('common.male') : horse.sex === 'F' ? t('common.female') : t('common.gelding')}
+                       </p>
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
                        <div className="p-4 bg-cream/50 rounded-[24px] border border-olive/5">
-                          <p className="text-[8px] font-black uppercase text-olive/30 mb-1">Santé</p>
+                          <p className="text-[8px] font-black uppercase text-olive/30 mb-1">{t('common.health')}</p>
                           <p className="text-xs font-bold text-olive flex items-center gap-2">
-                             <div className="w-2 h-2 rounded-full bg-green-500" />
-                             {horse.healthStatus || 'Stable'}
+                             <span className="w-2 h-2 rounded-full bg-green-500" />
+                             {horse.healthStatus ? t(horse.healthStatus.toLowerCase()) : t('common.stable')}
                           </p>
                        </div>
                        <div className="p-4 bg-cream/50 rounded-[24px] border border-olive/5">
-                          <p className="text-[8px] font-black uppercase text-olive/30 mb-1">Niveau</p>
-                          <p className="text-xs font-bold text-olive">{horse.level || 'Club'}</p>
+                          <p className="text-[8px] font-black uppercase text-olive/30 mb-1">{t('common.level')}</p>
+                          <p className="text-xs font-bold text-olive">{horse.level || t('common.club')}</p>
                        </div>
                     </div>
 
@@ -113,7 +115,7 @@ export const MemberHorses = () => {
                           ))}
                        </div>
                        <Button variant="ghost" className="text-gold group/btn text-[10px] font-black uppercase tracking-widest">
-                          Détails complets <ChevronRight className="w-4 h-4 ml-1 group-hover/btn:translate-x-1 transition-transform" />
+                          {t('common.fullDetails')} <ChevronRight className="w-4 h-4 ml-1 group-hover/btn:translate-x-1 transition-transform" />
                        </Button>
                     </div>
                  </div>
@@ -127,17 +129,17 @@ export const MemberHorses = () => {
               <HorseIcon className="w-12 h-12" />
            </div>
            <div className="max-w-md mx-auto space-y-2">
-              <h3 className="text-2xl font-serif italic text-olive">Aucun cheval lié</h3>
+              <h3 className="text-2xl font-serif italic text-olive">{t('members.noHorsesLinked')}</h3>
               <p className="text-olive/40 font-medium leading-relaxed">
-                Il semble que vous n'ayez pas encore de cheval personnel enregistré dans notre base de données.
+                {t('members.noPersonalHorseMessage')}
               </p>
            </div>
            <Button 
              variant="outline" 
              className="border-gold text-gold hover:bg-gold hover:text-white rounded-full px-12 py-5"
-             onClick={() => window.location.href = `mailto:contact@safi.com?subject=Demande de liaison de cheval - ${member?.displayName}`}
+             onClick={() => window.location.href = `mailto:contact@safi.com?subject=${t('common.horseLinkRequest')} - ${member?.displayName}`}
            >
-              Contacter le centre
+              {t('common.contactCenter')}
            </Button>
         </div>
       )}
@@ -150,9 +152,9 @@ export const MemberHorses = () => {
                <Info className="w-10 h-10" />
             </div>
             <div className="flex-1 space-y-2 text-center md:text-left">
-               <h4 className="text-2xl font-serif italic">Le saviez-vous ?</h4>
+               <h4 className="text-2xl font-serif italic">{t('common.didYouKnow')}</h4>
                <p className="text-white/40 font-medium leading-relaxed">
-                 Le pansage quotidien n'est pas seulement esthétique : c'est un moment privilégié pour vérifier l'absence de blessures et renforcer votre complicité.
+                 {t('common.groomingTipDesc')}
                </p>
             </div>
          </div>

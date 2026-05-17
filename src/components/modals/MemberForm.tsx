@@ -117,21 +117,21 @@ export const MemberForm: React.FC<MemberFormProps> = ({
           className="space-y-12"
         >
           {/* BLOC 1 — IDENTITÉ */}
-          <FormSection title={t('identite')} icon={UserIcon} help={t('modals.identityVerification')}>
+          <FormSection title={t('modals.identite')} icon={UserIcon} help={t('modals.identityVerification')}>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
               <AssetUpload 
                 label={t('modals.portrait')}
                 type="image"
                 value={formData.portraitUrl}
                 onUpload={(url) => setFormData({...formData, portraitUrl: url})}
-                helperText="Format carré recommandé."
+                helperText={t('modals.portraitHelp')}
               />
               <AssetUpload 
                 label={t('modals.identityDocument')}
                 type="any"
                 value={formData.identityDocUrl}
                 onUpload={(url) => setFormData({...formData, identityDocUrl: url})}
-                helperText="CIN ou Passeport."
+                helperText={t('modals.idDocHelp')}
               />
             </div>
 
@@ -170,7 +170,7 @@ export const MemberForm: React.FC<MemberFormProps> = ({
 
           {/* BLOC 2 & 3 — COORDONNÉES ET ADRESSE (SI MAJEUR) */}
           {!isMinor && (
-            <FormSection title="Coordonnées & Adresse" icon={MapPin} help={t('modals.addressHelpFull')}>
+            <FormSection title={t('modals.billingAddress')} icon={MapPin} help={t('modals.addressHelpFull')}>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
@@ -180,7 +180,7 @@ export const MemberForm: React.FC<MemberFormProps> = ({
                   <div className="relative">
                     <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-olive/20" />
                     <input 
-                      placeholder="+212 ..."
+                      placeholder={t('modals.phonePlaceholder')}
                       className={cn(
                         "w-full bg-white rounded-2xl border-none focus:ring-2 focus:ring-gold py-4 pl-12 pr-5 font-bold text-olive shadow-sm",
                         error === 'modals.emailOrPhoneRequired' && "ring-2 ring-rose-500"
@@ -192,14 +192,14 @@ export const MemberForm: React.FC<MemberFormProps> = ({
                 </div>
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('modals.email')}</label>
+                    <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('modals.emailLabel')}</label>
                     <HelpIcon text={t('modals.emailHelp')} />
                   </div>
                   <div className="relative">
                     <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-olive/20" />
                     <input 
                       type="email"
-                      placeholder="exemple@email.com"
+                      placeholder={t('modals.emailPlaceholder')}
                       className="w-full bg-white rounded-2xl border-none focus:ring-2 focus:ring-gold py-4 pl-12 pr-5 font-bold text-olive shadow-sm"
                       value={formData.email || ''} 
                       onChange={e => setFormData({...formData, email: e.target.value})}
@@ -238,10 +238,10 @@ export const MemberForm: React.FC<MemberFormProps> = ({
                     />
                   </div>
                   <div className="space-y-2 col-span-2 md:col-span-1">
-                    <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('modals.country')}</label>
+                    <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('modals.countryLabel')}</label>
                     <input 
                       className="w-full bg-white rounded-2xl border-none focus:ring-2 focus:ring-gold py-4 px-5 font-bold text-olive shadow-sm"
-                      value={formData.country || 'Maroc'} 
+                      value={formData.country || t('modals.defaultCountry')} 
                       onChange={e => setFormData({...formData, country: e.target.value})}
                     />
                   </div>
@@ -286,17 +286,17 @@ export const MemberForm: React.FC<MemberFormProps> = ({
                     <div className="space-y-2">
                       <label className="text-[10px] uppercase font-black text-olive/40">{t('modals.memberPhone')} *</label>
                       <input 
-                        placeholder="+212 ..."
+                        placeholder={t('modals.phonePlaceholder')}
                         value={formData.tutor1?.phone || ''} 
                         onChange={e => setFormData({...formData, tutor1: {...formData.tutor1, phone: e.target.value}})} 
                         className="w-full bg-white rounded-xl py-3 px-4 font-bold text-olive shadow-sm border-none focus:ring-2 focus:ring-gold" 
                       />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[10px] uppercase font-black text-olive/40">{t('modals.email')}</label>
+                      <label className="text-[10px] uppercase font-black text-olive/40">{t('modals.emailLabel')}</label>
                       <input 
                         type="email"
-                        placeholder="exemple@email.com"
+                        placeholder={t('modals.emailPlaceholder')}
                         value={formData.tutor1?.email || ''} 
                         onChange={e => setFormData({...formData, tutor1: {...formData.tutor1, email: e.target.value}})} 
                         className="w-full bg-white rounded-xl py-3 px-4 font-bold text-olive shadow-sm border-none focus:ring-2 focus:ring-gold" 
@@ -315,7 +315,7 @@ export const MemberForm: React.FC<MemberFormProps> = ({
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                       <input placeholder={t('modals.zipCode')} value={formData.tutor1?.zipCode || ''} onChange={e => handleZipChange(e.target.value, 'tutor1')} className="bg-white rounded-xl py-3 px-4 font-bold text-olive shadow-sm border-none focus:ring-2 focus:ring-gold" />
                       <input placeholder={t('modals.city')} value={formData.tutor1?.city || ''} onChange={e => setFormData({...formData, tutor1: {...formData.tutor1, city: e.target.value}})} className="bg-white rounded-xl py-3 px-4 font-bold text-olive shadow-sm border-none focus:ring-2 focus:ring-gold" />
-                      <input placeholder={t('modals.country')} value={formData.tutor1?.country || 'Maroc'} onChange={e => setFormData({...formData, tutor1: {...formData.tutor1, country: e.target.value}})} className="bg-white rounded-xl py-3 px-4 font-bold text-olive shadow-sm border-none focus:ring-2 focus:ring-gold" />
+                      <input placeholder={t('modals.country')} value={formData.tutor1?.country || t('modals.defaultCountry')} onChange={e => setFormData({...formData, tutor1: {...formData.tutor1, country: e.target.value}})} className="bg-white rounded-xl py-3 px-4 font-bold text-olive shadow-sm border-none focus:ring-2 focus:ring-gold" />
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-4 pt-4">
@@ -361,7 +361,7 @@ export const MemberForm: React.FC<MemberFormProps> = ({
                     <div className="space-y-2">
                       <label className="text-[10px] uppercase font-black text-olive/40">{t('modals.memberPhone')}</label>
                       <input 
-                        placeholder="+212 ..."
+                        placeholder={t('modals.phonePlaceholder') || "+212 ..."}
                         value={formData.tutor2?.phone || ''} 
                         onChange={e => setFormData({...formData, tutor2: {...formData.tutor2, phone: e.target.value}})} 
                         className="w-full bg-white rounded-xl py-3 px-4 font-bold text-olive shadow-sm border-none focus:ring-2 focus:ring-gold" 
@@ -380,7 +380,7 @@ export const MemberForm: React.FC<MemberFormProps> = ({
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                       <input placeholder={t('modals.zipCode')} value={formData.tutor2?.zipCode || ''} onChange={e => handleZipChange(e.target.value, 'tutor2')} className="bg-white rounded-xl py-3 px-4 font-bold text-olive shadow-sm border-none focus:ring-2 focus:ring-gold" />
                       <input placeholder={t('modals.city')} value={formData.tutor2?.city || ''} onChange={e => setFormData({...formData, tutor2: {...formData.tutor2, city: e.target.value}})} className="bg-white rounded-xl py-3 px-4 font-bold text-olive shadow-sm border-none focus:ring-2 focus:ring-gold" />
-                      <input placeholder={t('modals.country')} value={formData.tutor2?.country || 'Maroc'} onChange={e => setFormData({...formData, tutor2: {...formData.tutor2, country: e.target.value}})} className="bg-white rounded-xl py-3 px-4 font-bold text-olive shadow-sm border-none focus:ring-2 focus:ring-gold" />
+                      <input placeholder={t('modals.country')} value={formData.tutor2?.country || t('modals.defaultCountry')} onChange={e => setFormData({...formData, tutor2: {...formData.tutor2, country: e.target.value}})} className="bg-white rounded-xl py-3 px-4 font-bold text-olive shadow-sm border-none focus:ring-2 focus:ring-gold" />
                     </div>
                   </div>
                 </div>
@@ -444,11 +444,11 @@ export const MemberForm: React.FC<MemberFormProps> = ({
                     value={formData.discipline || ''}
                     onChange={e => setFormData({...formData, discipline: e.target.value})}
                   >
-                    <option value="">Sélectionner une discipline...</option>
-                    <option value="plat">Plat / Dressage</option>
-                    <option value="cso">CSO (Obstacle)</option>
-                    <option value="poney_club">Poney Club</option>
-                    <option value="loisir">Loisir / Balade</option>
+                    <option value="">{t('modals.selectDiscipline')}</option>
+                    <option value="plat">{t('modals.disciplinePlat')}</option>
+                    <option value="cso">{t('modals.disciplineCSO')}</option>
+                    <option value="poney_club">{t('modals.disciplinePoney')}</option>
+                    <option value="loisir">{t('modals.disciplineLoisir')}</option>
                   </select>
                 </div>
               </div>
@@ -459,10 +459,10 @@ export const MemberForm: React.FC<MemberFormProps> = ({
                 </div>
                 <textarea 
                   rows={4}
-                  placeholder="Informations pédagogiques, tempérament..."
+                  placeholder={t('modals.observationsHelp')}
                   className="w-full bg-white rounded-2xl border-none focus:ring-2 focus:ring-gold py-4 px-5 font-bold text-olive shadow-sm resize-none"
                   value={formData.observations || ''}
-                  onChange={e => setFormData({...formData, observations: e.target.value})}
+                  onChange={(e) => setFormData({...formData, observations: e.target.value})}
                 />
               </div>
             </div>
@@ -514,7 +514,7 @@ export const MemberForm: React.FC<MemberFormProps> = ({
                     </div>
                     <input 
                       type="text"
-                      placeholder={t('searchHorse')}
+                      placeholder={t('modals.searchHorse')}
                       value={horseSearch}
                       onChange={e => setHorseSearch(e.target.value)}
                       className="w-full bg-white rounded-2xl border-none focus:ring-2 focus:ring-gold py-4 pl-12 pr-6 font-bold text-olive shadow-sm text-sm"
@@ -556,7 +556,7 @@ export const MemberForm: React.FC<MemberFormProps> = ({
                                     </div>
                                     <div>
                                       <p className="font-bold text-xs">{horse.name}</p>
-                                      <p className="text-[9px] uppercase font-black tracking-tighter opacity-40">{horse.breed || 'Race non spécifiée'}</p>
+                                      <p className="text-[9px] uppercase font-black tracking-tighter opacity-40">{horse.breed || t('modals.raceUnspecified')}</p>
                                     </div>
                                   </div>
                                   {isSelected && <Check className="w-4 h-4 text-gold" />}
@@ -566,14 +566,14 @@ export const MemberForm: React.FC<MemberFormProps> = ({
                           </div>
                         ) : (
                           <div className="py-6 text-center space-y-3">
-                            <p className="text-xs font-serif italic text-olive/40 italic">"{horseSearch}" n'existe pas</p>
+                            <p className="text-xs font-serif italic text-olive/40 italic">"{horseSearch}" {t('modals.horseNotFound')}</p>
                             <button 
                               type="button" 
                               onClick={onOpenHorseForm}
                               className="inline-flex items-center gap-2 px-4 py-2 bg-gold text-white rounded-full text-[9px] font-black uppercase tracking-widest hover:bg-olive transition-all"
                             >
                               <Plus className="w-3 h-3" />
-                              Créer ce cheval
+                              {t('modals.createHorse')}
                             </button>
                           </div>
                         )}
@@ -655,8 +655,8 @@ export const MemberForm: React.FC<MemberFormProps> = ({
                     <p className="text-[10px] uppercase font-black text-gold tracking-widest">{t('modals.accessContact')}</p>
                     <p className="text-[11px] font-bold text-olive/60 leading-relaxed">
                       {isMinor 
-                        ? "L'accès sera créé pour le tuteur autorisé à gérer le compte membre. Un lien d'invitation sera envoyé à son adresse e-mail." 
-                        : "L'accès sera créé pour le cavalier majeur. Un lien d'invitation sera envoyé à son adresse e-mail."}
+                        ? t('modals.accessDescMinor')
+                        : t('modals.accessDescMajor')}
                     </p>
                   </div>
                 </div>
@@ -665,10 +665,10 @@ export const MemberForm: React.FC<MemberFormProps> = ({
           </FormSection>
 
           {/* LANGUAGE (FOR ALL) */}
-          <FormSection title="Préférences" icon={Settings} help="Définissez les réglages par défaut pour cet utilisateur.">
+          <FormSection title={t('modals.preferences')} icon={Settings} help={t('modals.preferencesHelp')}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('modals.user_language')}</label>
+                <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('modals.userLanguageLabel')}</label>
                 <div className="relative">
                   <select
                     className="w-full bg-white rounded-2xl border-none focus:ring-2 focus:ring-gold py-4 px-5 font-bold text-olive appearance-none shadow-sm"
@@ -702,8 +702,8 @@ export const MemberForm: React.FC<MemberFormProps> = ({
           <div className="p-6 bg-gold/[0.02] rounded-[32px] border border-gold/10 space-y-6 shadow-pill backdrop-blur-sm">
             <div className="flex justify-between items-center">
               <div>
-                <h5 className="text-lg font-serif italic text-gold">{t('selectGroups')}</h5>
-                <p className="text-[9px] uppercase font-black text-gold/40 tracking-widest">{t('selectGroupsDesc')}</p>
+                <h5 className="text-lg font-serif italic text-gold">{t('modals.selectGroups')}</h5>
+                <p className="text-[9px] uppercase font-black text-gold/40 tracking-widest">{t('modals.selectGroupsDesc')}</p>
               </div>
             </div>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
@@ -743,7 +743,7 @@ export const MemberForm: React.FC<MemberFormProps> = ({
             {customRoles.length === 0 && (
               <div className="py-12 text-center space-y-2">
                 <Users className="w-8 h-8 text-olive/10 mx-auto" />
-                <p className="text-xs text-olive/40 font-bold italic">Aucun groupe disponible. Créez-en un dans la Gestion des Rôles.</p>
+                <p className="text-xs text-olive/40 font-bold italic">{t('modals.noGroupsAvailable')}</p>
               </div>
             )}
           </div>
@@ -761,15 +761,15 @@ export const MemberForm: React.FC<MemberFormProps> = ({
           <div className="p-6 bg-rose-50 rounded-[32px] border border-rose-100 space-y-6">
             <div className="flex items-center gap-3">
                <ShieldAlert className="w-6 h-6 text-rose-500" />
-               <h5 className="text-lg font-serif italic text-rose-700">{t('alertesConfidentielles')}</h5>
+               <h5 className="text-lg font-serif italic text-rose-700">{t('modals.alertesConfidentielles') || "Alertes Confidentielles"}</h5>
             </div>
             <div className="grid grid-cols-1 gap-3">
                {[
-                 { id: 'prochainesSeances', label: t('prochainesSeances') },
-                 { id: 'reservationsAttente', label: t('reservationsAttente') },
-                 { id: 'impayesCritiques', label: t('impayesCritiques') },
-                 { id: 'stocksBas', label: t('stocksBas') },
-                 { id: 'equidesIndisponibles', label: t('equidesIndisponibles') }
+                 { id: 'prochainesSeances', label: t('modals.prochainesSeances') || "Prochaines Séances" },
+                 { id: 'reservationsAttente', label: t('modals.reservationsAttente') || "Réservations en attente" },
+                 { id: 'impayesCritiques', label: t('modals.impayesCritiques') || "Impayés critiques" },
+                 { id: 'stocksBas', label: t('modals.stocksBas') || "Stocks bas (Boutique)" },
+                 { id: 'equidesIndisponibles', label: t('modals.equidesIndisponibles') || "Équidés indisponibles" }
                ].map(alertItem => (
                  <div key={alertItem.id} className="flex items-center justify-between p-4 bg-white rounded-2xl shadow-sm">
                    <span className="text-sm font-bold text-olive">{alertItem.label}</span>

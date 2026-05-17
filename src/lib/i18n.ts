@@ -23,6 +23,14 @@ const extraTranslations = {
     ...planningTranslations.fr,
     ...adminTranslations.fr,
     ...showcaseTranslations.fr,
+    modals: {
+      ...(commonTranslations.fr as any).modals,
+      ...(horsesTranslations.fr as any).modals,
+      ...(membersTranslations.fr as any).modals,
+      ...(financesTranslations.fr as any).modals,
+      ...(stocksTranslations.fr as any).modals,
+      ...(planningTranslations.fr as any).modals,
+    }
   },
   en: {
     ...commonTranslations.en,
@@ -2627,9 +2635,16 @@ const resources: any = {
 Object.keys(extraTranslations).forEach((lang) => {
   const typedLang = lang as keyof typeof extraTranslations;
   if ((resources as any)[lang]) {
+    const existingModals = (resources as any)[lang].translation.modals || {};
+    const extraModals = (extraTranslations[typedLang] as any).modals || {};
+    
     (resources as any)[lang].translation = { 
       ...(resources as any)[lang].translation, 
-      ...extraTranslations[typedLang] 
+      ...extraTranslations[typedLang],
+      modals: {
+        ...existingModals,
+        ...extraModals
+      }
     };
   } else {
     (resources as any)[lang] = { translation: extraTranslations[typedLang] };

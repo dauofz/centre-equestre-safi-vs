@@ -27,7 +27,7 @@ export const MemberActivation = () => {
   useEffect(() => {
     const verifyToken = async () => {
       if (!token) {
-        setError("Token manquant.");
+        setError(t('modals.tokenMissing'));
         setLoading(false);
         return;
       }
@@ -35,40 +35,40 @@ export const MemberActivation = () => {
       try {
         const inv = await invitationService.getInvitation(token);
         if (!inv) {
-          setError("Invitation introuvable ou invalide.");
+          setError(t('modals.invitationNotFound'));
         } else if (inv.status !== 'pending') {
-          setError("Cette invitation a déjà été utilisée ou est expirée.");
+          setError(t('modals.invitationAlreadyUsed'));
         } else if (inv.expiresAt.toDate() < new Date()) {
-          setError("Cette invitation a expiré.");
+          setError(t('modals.invitationExpired'));
         } else {
           setInvitation(inv);
         }
       } catch (err) {
         console.error(err);
-        setError("Une erreur est survenue lors de la vérification de l'invitation.");
+        setError(t('modals.invitationVerifyError'));
       } finally {
         setLoading(false);
       }
     };
 
     verifyToken();
-  }, [token]);
+  }, [token, t]);
 
   const validatePassword = (pwd: string): string | null => {
     if (pwd.length < 8) {
-      return "Le mot de passe doit contenir au moins 8 caractères.";
+      return t('modals.passwordTooShort');
     }
     if (!/[A-Z]/.test(pwd)) {
-      return "Le mot de passe doit contenir au moins une lettre majuscule.";
+      return t('modals.passwordNoUpper');
     }
     if (!/[a-z]/.test(pwd)) {
-      return "Le mot de passe doit contenir au moins une lettre minuscule.";
+      return t('modals.passwordNoLower');
     }
     if (!/[0-9]/.test(pwd)) {
-      return "Le mot de passe doit contenir au moins un chiffre.";
+      return t('modals.passwordNoNumber');
     }
     if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(pwd)) {
-      return "Le mot de passe doit contenir au moins un caractère spécial (!@#$%^&* etc).";
+      return t('modals.passwordNoSpecial');
     }
     return null;
   };
@@ -79,7 +79,7 @@ export const MemberActivation = () => {
     setError(null);
 
     if (password !== confirmPassword) {
-      setValidationError("Les deux mots de passe ne correspondent pas.");
+      setValidationError(t('modals.passwordsDoNotMatch'));
       return;
     }
 
@@ -123,7 +123,7 @@ export const MemberActivation = () => {
               });
             }
           } catch (loginErr: any) {
-            setError("Impossible d'accéder au compte. Contactez l'administration.");
+            setError(t('modals.accountAccessError'));
             setIsActivating(false);
             return;
           }
@@ -151,7 +151,7 @@ export const MemberActivation = () => {
       setTimeout(() => navigate('/member/dashboard'), 3000);
     } catch (err: any) {
       console.error(err);
-      setError(err.message || "Erreur lors de l'activation.");
+      setError(err.message || t('modals.activationError'));
     } finally {
       setIsActivating(false);
     }
@@ -161,7 +161,7 @@ export const MemberActivation = () => {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center space-y-4">
         <Loader2 className="w-12 h-12 text-olive animate-spin" />
-        <p className="text-olive/60 font-serif italic tracking-wide">Vérification de votre invitation...</p>
+        <p className="text-olive/60 font-serif italic tracking-wide">{t('modals.verifyingInvitation')}</p>
       </div>
     );
   }
@@ -180,11 +180,11 @@ export const MemberActivation = () => {
               <XCircle className="w-10 h-10" />
             </div>
             <div className="space-y-2">
-              <h2 className="text-2xl font-serif italic text-rose-900">Oups !</h2>
+              <h2 className="text-2xl font-serif italic text-rose-900">{t('modals.errorTitle')}</h2>
               <p className="text-rose-700/60 font-medium">{error}</p>
             </div>
             <Button variant="outline" onClick={() => navigate('/')} className="w-full">
-              Retour à l'accueil
+              {t('modals.backToHome')}
             </Button>
           </motion.div>
         ) : isSuccess ? (
@@ -209,13 +209,13 @@ export const MemberActivation = () => {
                />
             </div>
             <div className="space-y-3">
-              <h2 className="text-3xl font-serif italic text-olive">Bienvenue parmi nous !</h2>
+              <h2 className="text-3xl font-serif italic text-olive">{t('modals.welcomeTitle')}</h2>
               <p className="text-olive/60 font-medium leading-relaxed">
-                Votre compte est maintenant activé. Vous allez être redirigé vers votre espace membre.
+                {t('modals.accountActivatedRedirect')}
               </p>
             </div>
             <div className="flex items-center justify-center gap-2 text-gold font-black uppercase tracking-widest text-[10px]">
-              Chargement de votre dashboard <Loader2 className="w-3 h-3 animate-spin" />
+              {t('modals.loadingDashboard')} <Loader2 className="w-3 h-3 animate-spin" />
             </div>
           </motion.div>
         ) : (
@@ -230,13 +230,13 @@ export const MemberActivation = () => {
             <div className="space-y-10">
               <div className="space-y-4">
                 <div className="flex items-center gap-3 text-gold font-black uppercase tracking-[0.2em] text-[10px]">
-                  <ShieldCheck className="w-4 h-4" /> Activation Sécurisée
+                  <ShieldCheck className="w-4 h-4" /> {t('modals.secureActivation')}
                 </div>
                 <h1 className="text-4xl md:text-5xl font-serif italic text-olive leading-tight">
-                  Bonjour {invitation?.recipient.name},
+                  {t('modals.helloUser', { name: invitation?.recipient.name })}
                 </h1>
                 <p className="text-olive/60 font-medium text-lg leading-relaxed">
-                  Votre accès au Centre Équestre de Safi est prêt. Choisissez un mot de passe pour finaliser votre inscription.
+                  {t('modals.accessReadyMessage')}
                 </p>
               </div>
 
@@ -245,7 +245,7 @@ export const MemberActivation = () => {
                   <Mail className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-olive/30">Identifiant de connexion</p>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-olive/30">{t('modals.loginId')}</p>
                   <p className="font-bold text-olive">{invitation?.recipient.email}</p>
                 </div>
               </div>
@@ -253,7 +253,7 @@ export const MemberActivation = () => {
               <form onSubmit={handleActivate} className="space-y-6">
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 ml-4">Mot de passe</label>
+                    <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 ml-4">{t('modals.password')}</label>
                     <div className="relative group">
                       <Lock className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-olive/20 group-focus-within:text-gold transition-colors" />
                       <input 
@@ -267,34 +267,34 @@ export const MemberActivation = () => {
                     </div>
                     {password && (
                       <div className="mt-3 p-4 bg-cream rounded-2xl border border-olive/10 space-y-2">
-                        <p className="text-[9px] font-black uppercase tracking-widest text-olive/40 mb-2">Critères de sécurité :</p>
+                        <p className="text-[9px] font-black uppercase tracking-widest text-olive/40 mb-2">{t('modals.securityCriteria')} :</p>
                         <div className="grid grid-cols-2 gap-2">
                           <div className={`flex items-center gap-2 text-[8px] font-bold ${password.length >= 8 ? 'text-green-600' : 'text-olive/30'}`}>
                             <div className={`w-3 h-3 rounded-full ${password.length >= 8 ? 'bg-green-600' : 'bg-olive/20'}`} />
-                            8+ caractères
+                            {t('modals.criteriaLength')}
                           </div>
                           <div className={`flex items-center gap-2 text-[8px] font-bold ${/[A-Z]/.test(password) ? 'text-green-600' : 'text-olive/30'}`}>
                             <div className={`w-3 h-3 rounded-full ${/[A-Z]/.test(password) ? 'bg-green-600' : 'bg-olive/20'}`} />
-                            Majuscule
+                            {t('modals.criteriaUpper')}
                           </div>
                           <div className={`flex items-center gap-2 text-[8px] font-bold ${/[a-z]/.test(password) ? 'text-green-600' : 'text-olive/30'}`}>
                             <div className={`w-3 h-3 rounded-full ${/[a-z]/.test(password) ? 'bg-green-600' : 'bg-olive/20'}`} />
-                            Minuscule
+                            {t('modals.criteriaLower')}
                           </div>
                           <div className={`flex items-center gap-2 text-[8px] font-bold ${/[0-9]/.test(password) ? 'text-green-600' : 'text-olive/30'}`}>
                             <div className={`w-3 h-3 rounded-full ${/[0-9]/.test(password) ? 'bg-green-600' : 'bg-olive/20'}`} />
-                            Chiffre
+                            {t('modals.criteriaNumber')}
                           </div>
                           <div className={`flex items-center gap-2 text-[8px] font-bold col-span-2 ${/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password) ? 'text-green-600' : 'text-olive/30'}`}>
                             <div className={`w-3 h-3 rounded-full ${/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password) ? 'bg-green-600' : 'bg-olive/20'}`} />
-                            Caractère spécial (!@#$% etc)
+                            {t('modals.criteriaSpecial')}
                           </div>
                         </div>
                       </div>
                     )}
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 ml-4">Confirmer le mot de passe</label>
+                    <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 ml-4">{t('modals.confirmPassword')}</label>
                     <div className="relative group">
                       <Lock className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-olive/20 group-focus-within:text-gold transition-colors" />
                       <input 
@@ -320,7 +320,7 @@ export const MemberActivation = () => {
                       <AlertCircle className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
                       <div className="flex-1">
                         <p className="text-sm font-bold text-rose-700">{validationError}</p>
-                        <p className="text-[10px] text-rose-600/70 mt-1 font-medium">Veuillez corriger et réessayer.</p>
+                        <p className="text-[10px] text-rose-600/70 mt-1 font-medium">{t('modals.pleaseCorrectError')}</p>
                       </div>
                     </motion.div>
                   )}
@@ -335,14 +335,14 @@ export const MemberActivation = () => {
                     <Loader2 className="w-5 h-5 animate-spin" />
                   ) : (
                     <>
-                      Activer mon compte <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
+                      {t('modals.activateAccountAction')} <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
                     </>
                   )}
                 </Button>
               </form>
 
               <p className="text-[10px] text-center text-olive/30 font-bold italic">
-                En activant votre compte, vous acceptez les conditions générales du centre.
+                {t('modals.activationAgreement')}
               </p>
             </div>
           </motion.div>

@@ -18,7 +18,8 @@ import {
   TrendingDown,
   FileText,
   BadgeCent,
-  ChevronRight
+  ChevronRight,
+  Check
 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { ActionMenu } from '../ui/ActionMenu';
@@ -71,7 +72,7 @@ export const FinancesModule: React.FC<FinancesModuleProps> = ({
   onImport
 }) => {
   const { t } = useTranslation();
-  const { showAlert } = useNotifications();
+  const { showAlert, showConfirm } = useNotifications();
   const { clubSettings } = useData();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [viewMode, setViewMode] = React.useState<'list' | 'grid'>('list');
@@ -148,13 +149,50 @@ export const FinancesModule: React.FC<FinancesModuleProps> = ({
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-        <div className="p-8 rounded-[40px] bg-emerald-500/5 border border-emerald-500/10 flex flex-col gap-2 shadow-sm">
-          <span className="text-[10px] uppercase font-black tracking-widest text-emerald-600">{t('totalRevenue')}</span>
-          <h3 className="text-4xl font-serif italic text-emerald-700">{totalRevenue.toLocaleString()} DH</h3>
+        <div className="p-8 rounded-[40px] bg-emerald-500/5 border border-emerald-500/10 flex items-start gap-6 shadow-sm">
+          <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 flex items-center justify-center shrink-0">
+            <TrendingUp className="w-7 h-7 text-emerald-600" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="text-[10px] uppercase font-black tracking-widest text-emerald-600">{t('totalRevenue')}</span>
+            <h3 className="text-4xl font-serif italic text-emerald-700">{totalRevenue.toLocaleString()} DH</h3>
+            <span className="text-[10px] font-bold text-emerald-500/60">
+              {transactions.filter(tx => (tx.status === 'paid' || (tx.status as string) === 'partial') && tx.type !== 'quote').length} transactions
+            </span>
+          </div>
         </div>
-        <div className="p-8 rounded-[40px] bg-rose-500/5 border border-rose-500/10 flex flex-col gap-2 shadow-sm">
-          <span className="text-[10px] uppercase font-black tracking-widest text-rose-600">{t('detectedUnpaid')}</span>
-          <h3 className="text-4xl font-serif italic text-rose-700">{totalUnpaid.toLocaleString()} DH</h3>
+        <div className="p-8 rounded-[40px] bg-rose-500/5 border border-rose-500/10 flex items-start gap-6 shadow-sm">
+          <div className="w-14 h-14 rounded-2xl bg-rose-500/10 flex items-center justify-center shrink-0">
+            <AlertTriangle className="w-7 h-7 text-rose-600" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="text-[10px] uppercase font-black tracking-widest text-rose-600">{t('detectedUnpaid')}</span>
+            <h3 className="text-4xl font-serif italic text-rose-700">{totalUnpaid.toLocaleString()} DH</h3>
+            <span className="text-[10px] font-bold text-rose-500/60">
+              {transactions.filter(tx => (tx.status === 'unpaid' || tx.status === 'pending') && tx.type !== 'quote').length} transactions
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-6 mb-4 px-2">
+        <div className="flex items-center gap-2">
+          <div className="w-2 h-2 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.4)]" />
+          <span className="text-[10px] font-black uppercase tracking-tighter text-rose-600/60">
+            {t('status_unpaid')} : <span className="font-medium normal-case">Relance nécessaire (Retard)</span>
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="w-2 h-2 rounded-full bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.4)]" />
+          <span className="text-[10px] font-black uppercase tracking-tighter text-amber-600/60">
+            {t('status_pending')} : <span className="font-medium normal-case">À vérifier (Virement/Chèque)</span>
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="w-2 h-2 rounded-full bg-emerald-500/40" />
+          <span className="text-[10px] font-black uppercase tracking-tighter text-emerald-600/40">
+            {t('status_paid')} : <span className="font-medium normal-case">Règlement encaissé</span>
+          </span>
         </div>
       </div>
 
@@ -171,7 +209,12 @@ export const FinancesModule: React.FC<FinancesModuleProps> = ({
           </thead>
           <tbody>
             {displayed.map((tx) => (
-              <tr key={tx.id} className="group hover:bg-cream/40 transition-colors border-b border-olive/5 last:border-0">
+              <tr key={tx.id} className={cn(
+                "group transition-colors border-b border-olive/5 last:border-0",
+                tx.status === 'unpaid' ? "bg-rose-50/50 hover:bg-rose-100/60" :
+                tx.status === 'pending' ? "bg-amber-50/40 hover:bg-amber-100/50" :
+                "hover:bg-cream/40"
+              )}>
                 <td className="py-4 text-xs font-bold text-olive/60 px-4">{tx.date?.toDate ? tx.date.toDate().toLocaleDateString() : new Date(tx.date).toLocaleDateString()}</td>
                 <td className="py-4 px-4">
                   <div className="flex flex-col">
@@ -181,7 +224,12 @@ export const FinancesModule: React.FC<FinancesModuleProps> = ({
                 </td>
                 <td className="py-4 px-4 font-serif italic text-olive">{(Number(tx.amount) || 0).toLocaleString()} DH</td>
                 <td className="py-4 px-4">
-                  <span className={cn("px-3 py-1 rounded-full text-[9px] font-black uppercase", tx.status === 'paid' ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700")}>
+                  <span className={cn("px-3 py-1 rounded-full text-[9px] font-black uppercase",
+                    tx.status === 'paid' ? "bg-emerald-100 text-emerald-700" :
+                    tx.status === 'pending' ? "bg-amber-100 text-amber-700" :
+                    tx.status === 'refunded' ? "bg-slate-100 text-slate-600" :
+                    "bg-rose-100 text-rose-700"
+                  )}>
                     {t(`status_${tx.status}`) || tx.status}
                   </span>
                 </td>
@@ -209,6 +257,27 @@ export const FinancesModule: React.FC<FinancesModuleProps> = ({
                     >
                       <FileText className="w-4 h-4" />
                     </button>
+
+                    {(tx.status === 'unpaid' || tx.status === 'pending') && (
+                      <button 
+                        onClick={() => {
+                          showConfirm({
+                            title: t('confirm_payment_title') || "Valider le paiement",
+                            message: `Voulez-vous marquer cette transaction de ${tx.amount} DH (${getMemberName(tx.userId)}) comme payée ?`,
+                            confirmLabel: t('confirm') || "Confirmer",
+                            cancelLabel: t('cancel') || "Annuler",
+                            type: 'info',
+                            onConfirm: () => {
+                              onUpdateTransaction?.(tx.id, { status: 'paid' });
+                            }
+                          });
+                        }} 
+                        className="w-8 h-8 rounded-lg bg-emerald-500 text-white hover:bg-emerald-600 transition-colors flex items-center justify-center"
+                        title="Marquer comme payé"
+                      >
+                        <Check className="w-4 h-4" />
+                      </button>
+                    )}
                     <ActionMenu 
                       variant="list" 
                       onOpen={() => onEditTransaction?.(tx)} 

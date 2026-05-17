@@ -75,7 +75,7 @@ export const MemberDocuments = () => {
     const MAX_SIZE = 10 * 1024 * 1024; // 10MB
     if (selectedFile.size > MAX_SIZE) {
       showNotification({ 
-        message: `Le fichier est trop volumineux. Taille max: 10MB. (Actuelle: ${(selectedFile.size / (1024 * 1024)).toFixed(2)}MB)`, 
+        message: t('members.fileTooLarge', { size: (selectedFile.size / (1024 * 1024)).toFixed(2) }), 
         type: 'error' 
       });
       return;
@@ -97,11 +97,11 @@ export const MemberDocuments = () => {
         uploadedAt: serverTimestamp()
       });
 
-      showNotification({ message: 'Document envoyé avec succès. En attente de validation.' });
+      showNotification({ message: t('members.documentUploadSuccess') });
       handleCloseModal();
     } catch (err) {
       console.error("Upload error:", err);
-      showNotification({ message: "Erreur lors de l'envoi du document", type: 'error' });
+      showNotification({ message: t('members.documentUploadError'), type: 'error' });
     } finally {
       setIsUploading(false);
     }
@@ -114,7 +114,7 @@ export const MemberDocuments = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Supprimer ce document ?")) return;
+    if (!confirm(t('common.confirm_delete'))) return;
     try {
       await deleteDoc(doc(db, 'member_documents', id));
     } catch (err) {
@@ -133,15 +133,15 @@ export const MemberDocuments = () => {
     <div className="space-y-10 animate-in fade-in duration-700">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
-          <h2 className="text-4xl font-serif italic text-olive">Mes Documents</h2>
-          <p className="text-sm text-olive/40 font-bold uppercase tracking-widest">Gérez vos justificatifs et certificats</p>
+          <h2 className="text-4xl font-serif italic text-olive">{t('members.myDocuments')}</h2>
+          <p className="text-sm text-olive/40 font-bold uppercase tracking-widest">{t('members.manageDocumentsDesc')}</p>
         </div>
         <div className="flex gap-4">
           <div className="relative group flex-1 md:w-64">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-olive/20 group-hover:text-gold transition-colors" />
             <input 
               type="text" 
-              placeholder="Rechercher..."
+              placeholder={t('common.searchPlaceholder') || "Rechercher..."}
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               className="w-full bg-white border border-olive/5 rounded-2xl py-4 pl-12 pr-6 text-xs font-bold text-olive focus:ring-2 focus:ring-gold/20 focus:border-gold transition-all shadow-xl shadow-olive/5"
@@ -152,7 +152,7 @@ export const MemberDocuments = () => {
             className="bg-olive hover:bg-gold text-white shadow-xl shadow-olive/10 px-8 py-4 rounded-2xl group flex items-center shrink-0"
           >
             <FileUp className="w-5 h-5 mr-2" /> 
-            <span className="hidden sm:inline">Téléverser</span>
+            <span className="hidden sm:inline">{t('common.upload')}</span>
           </Button>
         </div>
       </div>
@@ -170,9 +170,9 @@ export const MemberDocuments = () => {
                 <AlertTriangle className="w-7 h-7" />
             </div>
             <div className="space-y-2">
-                <h4 className="text-xl font-serif italic text-rose-900">Documents à régulariser</h4>
+                <h4 className="text-xl font-serif italic text-rose-900">{t('members.expiredDocumentsTitle')}</h4>
                 <p className="text-rose-900/60 font-medium">
-                  {expiredDocs.length} document(s) expiré(s). Veuillez téléverser une nouvelle version pour maintenir votre accès complet.
+                  {t('members.expiredDocumentsDesc', { count: expiredDocs.length })}
                 </p>
             </div>
           </motion.div>
@@ -183,7 +183,7 @@ export const MemberDocuments = () => {
       {loading ? (
         <div className="py-24 flex flex-col items-center justify-center gap-4 text-olive/20">
           <Loader2 className="w-12 h-12 animate-spin" />
-          <p className="font-bold uppercase tracking-widest text-[10px]">Chargement de vos documents...</p>
+          <p className="font-bold uppercase tracking-widest text-[10px]">{t('common.loadingDocuments')}</p>
         </div>
       ) : filteredDocs.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -208,7 +208,7 @@ export const MemberDocuments = () => {
                     doc.status === 'valid' ? 'bg-green-50 border-green-100 text-green-600' : 
                     doc.status === 'expired' ? 'bg-rose-50 border-rose-100 text-rose-600' : 'bg-gold/10 border-gold/10 text-gold'
                   )}>
-                    {doc.status === 'valid' ? 'Valide' : doc.status === 'expired' ? 'Expiré' : 'En attente'}
+                    {doc.status === 'valid' ? t('common.status_valid') : doc.status === 'expired' ? t('common.status_expired') : t('common.status_pending')}
                   </div>
                 </div>
 
@@ -220,7 +220,7 @@ export const MemberDocuments = () => {
                 <div className="mt-8 pt-6 border-t border-olive/5 flex items-center justify-between">
                   {doc.expiry && (
                     <p className="text-[9px] font-bold text-olive/30 uppercase tracking-widest">
-                      {doc.status === 'expired' ? 'Expiré le: ' : 'Expire le: '} 
+                      {doc.status === 'expired' ? `${t('common.expiredOn')}: ` : `${t('common.expiresOn')}: `} 
                       <span className={cn(doc.status === 'expired' ? 'text-rose-500' : 'text-olive/60')}>{doc.expiry}</span>
                     </p>
                   )}
@@ -260,16 +260,16 @@ export const MemberDocuments = () => {
             <div className="w-16 h-16 bg-white rounded-[24px] flex items-center justify-center text-olive/20 group-hover:text-gold shadow-sm transition-all text-2xl font-bold">
                +
             </div>
-            <p className="text-xs font-black uppercase tracking-widest text-olive/20 group-hover:text-gold transition-all">Ajouter un document</p>
+            <p className="text-xs font-black uppercase tracking-widest text-olive/20 group-hover:text-gold transition-all">{t('members.addDocument')}</p>
           </button>
         </div>
       ) : (
         <div className="py-24 text-center bg-white rounded-[50px] border-2 border-dashed border-olive/10">
           <FileText className="w-16 h-16 text-olive/10 mx-auto mb-6" />
-          <h3 className="text-2xl font-serif italic text-olive">Aucun document trouvé</h3>
-          <p className="text-olive/40 mt-2">Commencez par téléverser vos certificats ou assurances.</p>
+          <h3 className="text-2xl font-serif italic text-olive">{t('members.noDocumentsFound')}</h3>
+          <p className="text-olive/40 mt-2">{t('members.noDocumentsDesc')}</p>
           <Button onClick={() => setIsUploadModalOpen(true)} className="mt-8 bg-olive text-white rounded-full">
-            Téléverser mon premier document
+            {t('members.uploadFirstDocument')}
           </Button>
         </div>
       )}
@@ -298,37 +298,37 @@ export const MemberDocuments = () => {
                 <X className="w-6 h-6 text-olive/40" />
               </button>
 
-              <h3 className="text-3xl font-serif italic text-olive mb-8">Téléverser un document</h3>
+              <h3 className="text-3xl font-serif italic text-olive mb-8">{t('members.uploadDocumentTitle')}</h3>
 
               <form onSubmit={handleUpload} className="space-y-8">
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-olive/40 ml-4">Titre du document</label>
+                  <label className="text-[10px] font-black uppercase tracking-widest text-olive/40 ml-4">{t('members.documentTitleLabel')}</label>
                   <input 
                     required
                     type="text" 
                     value={newDoc.title}
                     onChange={e => setNewDoc({...newDoc, title: e.target.value})}
-                    placeholder="ex: Assurance RC 2024"
+                    placeholder={t('members.documentTitlePlaceholder')}
                     className="w-full bg-cream rounded-2xl px-6 py-4 border-none focus:ring-2 focus:ring-olive/10"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-olive/40 ml-4">Catégorie</label>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-olive/40 ml-4">{t('common.category')}</label>
                     <select 
                       value={newDoc.category}
                       onChange={e => setNewDoc({...newDoc, category: e.target.value as any})}
                       className="w-full bg-cream rounded-2xl px-6 py-4 border-none focus:ring-2 focus:ring-olive/10"
                     >
-                      <option value="assurance">Assurance</option>
-                      <option value="sante">Santé / Certificat</option>
-                      <option value="licence">Licence</option>
-                      <option value="other">Autre</option>
+                      <option value="assurance">{t('common.assurance')}</option>
+                      <option value="sante">{t('common.sante')}</option>
+                      <option value="licence">{t('common.licence')}</option>
+                      <option value="other">{t('common.other')}</option>
                     </select>
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-olive/40 ml-4">Date d'expiration</label>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-olive/40 ml-4">{t('common.expiryDate')}</label>
                     <input 
                       type="date" 
                       value={newDoc.expiry}
@@ -339,7 +339,7 @@ export const MemberDocuments = () => {
                 </div>
 
                 <div className="space-y-2">
-                   <label className="text-[10px] font-black uppercase tracking-widest text-olive/40 ml-4">Fichier</label>
+                   <label className="text-[10px] font-black uppercase tracking-widest text-olive/40 ml-4">{t('common.file')}</label>
                    <div className="relative group">
                      <input 
                         required
@@ -357,8 +357,8 @@ export const MemberDocuments = () => {
                         ) : (
                           <div className="space-y-2">
                              <Upload className="w-8 h-8 text-olive/20 mx-auto" />
-                             <p className="text-xs font-bold text-olive/40">Cliquez ou glissez pour choisir un fichier</p>
-                             <p className="text-[10px] text-olive/20">PDF, JPG, PNG (Max 5MB)</p>
+                             <p className="text-xs font-bold text-olive/40">{t('common.clickOrDragFile')}</p>
+                             <p className="text-[10px] text-olive/20">{t('common.allowedFileTypesDesc')}</p>
                           </div>
                         )}
                       </div>
@@ -370,7 +370,7 @@ export const MemberDocuments = () => {
                   disabled={isUploading}
                   className="w-full py-6 text-[10px] font-black uppercase tracking-widest bg-olive text-white shadow-2xl shadow-olive/20"
                 >
-                  {isUploading ? <Loader2 className="w-5 h-5 animate-spin mx-auto" /> : "Envoyer le document"}
+                  {isUploading ? <Loader2 className="w-5 h-5 animate-spin mx-auto" /> : t('members.uploadDocumentAction')}
                 </Button>
               </form>
             </motion.div>

@@ -162,8 +162,8 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div className="space-y-2">
             <div className="flex items-center gap-2 mb-1">
-              <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">Désignation / Intitulé <span className="text-gold">*</span></label>
-              <HelpIcon text="Titre principal de l'opération (ex: Vente de matériel, Facture Foin, Honoraires...). Ce libellé apparaîtra sur vos documents comptables." />
+              <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('modals.title')} <span className="text-gold">*</span></label>
+              <HelpIcon text={t('modals.titleHelp')} />
             </div>
             <input 
               required 
@@ -176,22 +176,22 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                 const newTitle = e.target.value;
                 setFormData({...formData, title: newTitle});
               }}
-              placeholder="Libellé de la transaction (ex: Facture #2026-001)"
+              placeholder={t('modals.titlePlaceholder')}
             />
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center gap-2 mb-1">
-              <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">Nature de l'opération <span className="text-gold">*</span></label>
-              <HelpIcon text={t('typeHelp')} />
+              <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('modals.operationNature')} <span className="text-gold">*</span></label>
+              <HelpIcon text={t('modals.typeHelp')} />
             </div>
             <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
               {[
-                { id: 'invoice', label: t('type_invoice'), icon: TrendingUp, color: 'emerald', help: "Génère une créance à payer par le client (pension, cours, soins, boutique…)." },
-                { id: 'quote', label: t('type_quote'), icon: FileText, color: 'blue', help: "Proposition commerciale sans impact comptable immédiat." },
-                { id: 'payment', label: t('type_payment'), icon: BadgeCent, color: 'gold', help: "Enregistre un règlement reçu pour une facture existante ou un paiement libre." },
-                { id: 'credit_note', label: t('type_credit_note'), icon: History, color: 'purple', help: "Annule ou réduit le montant d'une facture émise." },
-                { id: 'expense', label: t('type_expense'), icon: TrendingDown, color: 'rose', help: "Enregistre une facture ou un ticket fournisseur (foin, litière, matériel, vétérinaire…)." }
+                { id: 'invoice', label: t('modals.typeInvoice') || "Facture", icon: TrendingUp, color: 'emerald', help: t('modals.invoiceHelp') || "Génère une créance à payer par le client." },
+                { id: 'quote', label: t('modals.typeQuote') || "Devis", icon: FileText, color: 'blue', help: t('modals.quoteHelp') || "Proposition commerciale sans impact immédiat." },
+                { id: 'payment', label: t('modals.typePayment') || "Paiement", icon: BadgeCent, color: 'gold', help: t('modals.paymentHelp') || "Enregistre un règlement reçu." },
+                { id: 'credit_note', label: t('modals.typeCreditNote') || "Avoir", icon: History, color: 'purple', help: t('modals.creditNoteHelp') || "Annule ou réduit le montant d'une facture." },
+                { id: 'expense', label: t('modals.typeExpense') || "Dépense", icon: TrendingDown, color: 'rose', help: t('modals.expenseHelp') || "Enregistre une facture fournisseur." }
               ].map(opt => (
                 <div key={opt.id}>
                   <Tooltip content={opt.help}>
@@ -202,7 +202,8 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                         let newTitle = formData.title;
                         if (!newTitle) {
                           const dateStr = new Date().toLocaleDateString('fr-FR');
-                          newTitle = `${t(`type_${newType}`) || newType} - ${dateStr}`;
+                          const typeLabel = t(`modals.type${opt.id.charAt(0).toUpperCase() + opt.id.slice(1)}`) || opt.label;
+                          newTitle = `${typeLabel} - ${dateStr}`;
                         }
                         setFormData({...formData, type: newType, title: newTitle});
                       }}
@@ -232,7 +233,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
               <div className="flex items-center gap-2">
                 <UserIcon className="w-3.5 h-3.5 text-gold" />
                 <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">
-                  {isExpense ? 'Tiers / Fournisseur' : 'Tiers / Client'} <span className="text-gold">*</span>
+                  {isExpense ? t('modals.tierSupplier') : t('modals.tierClient')} <span className="text-gold">*</span>
                 </label>
               </div>
               <button 
@@ -256,9 +257,9 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                 )}
               >
                 {formData.isCompany ? (
-                  <><Building2 className="w-2.5 h-2.5" /> {t('legalPerson')}</>
+                  <><Building2 className="w-2.5 h-2.5" /> {t('modals.legalPerson') || "Personne Morale"}</>
                 ) : (
-                  <><UserIcon className="w-2.5 h-2.5" /> {t('physicalPerson')}</>
+                  <><UserIcon className="w-2.5 h-2.5" /> {t('modals.physicalPerson') || "Personne Physique"}</>
                 )}
               </button>
             </div>
@@ -278,13 +279,14 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                       const dateStr = new Date().toLocaleDateString('fr-FR');
                       let newTitle = formData.title;
                       if (!newTitle || newTitle.includes('Opération') || newTitle.includes('Dépense')) {
-                        const typeLabel = t(`type_${formData.type}`) || formData.type || 'Opération';
+                        const typeValue = formData.type || '';
+                        const typeLabel = (typeValue ? t(`modals.type${typeValue.charAt(0).toUpperCase() + typeValue.slice(1)}`) : '') || 'Opération';
                         newTitle = `${typeLabel} - ${member?.displayName || 'Tiers'} - ${dateStr}`;
                       }
                       setFormData({...formData, memberUid: uid, userId: uid, title: newTitle, supplier: ''});
                     }}
                   >
-                    <option value="">Choisir un membre...</option>
+                    <option value="">{t('modals.selectMember')}</option>
                     {members.map(m => (
                       <option key={m.uid} value={m.uid}>{m.displayName}</option>
                     ))}
@@ -294,7 +296,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
 
                 <div className="flex items-center gap-3">
                   <div className="h-px flex-1 bg-olive/5" />
-                  <span className="text-[7px] font-black text-olive/20 uppercase tracking-widest whitespace-nowrap">Ou saisie manuelle</span>
+                  <span className="text-[7px] font-black text-olive/20 uppercase tracking-widest whitespace-nowrap">{t('modals.manualEntry')}</span>
                   <div className="h-px flex-1 bg-olive/5" />
                 </div>
 
@@ -310,12 +312,13 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                       const dateStr = new Date().toLocaleDateString('fr-FR');
                       let newTitle = formData.title;
                       if (!newTitle || newTitle.includes('Opération') || newTitle.includes('Dépense') || newTitle.includes(' - ')) {
-                        const typeLabel = t(`type_${formData.type}`) || formData.type || (isExpense ? 'Dépense' : 'Opération');
+                        const typeValue = formData.type || '';
+                        const typeLabel = (typeValue ? t(`modals.type${typeValue.charAt(0).toUpperCase() + typeValue.slice(1)}`) : '') || (isExpense ? 'Dépense' : 'Opération');
                         newTitle = `${typeLabel} - ${name || 'Tiers'} - ${dateStr}`;
                       }
                       setFormData({...formData, supplier: name, memberUid: '', userId: '', title: newTitle});
                     }}
-                    placeholder={isExpense ? "Nom du fournisseur..." : "Nom du client..."}
+                    placeholder={isExpense ? t('modals.supplierPlaceholder') : t('modals.clientPlaceholder')}
                   />
                   {!formData.supplier && !formData.memberUid && (
                     <button
@@ -326,7 +329,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                       }}
                       className="absolute right-2 top-1.5 px-3 py-1.5 rounded-xl bg-gold/10 text-gold text-[8px] font-black uppercase tracking-tighter hover:bg-gold/20 transition-all"
                     >
-                      Client de passage
+                      {t('modals.guestClient')}
                     </button>
                   )}
                 </div>
@@ -335,9 +338,11 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
               <div className="p-4 bg-gold/5 border border-gold/10 rounded-2xl">
                  <div className="flex items-center gap-2">
                    <Building2 className="w-4 h-4 text-gold" />
-                   <span className="text-[10px] font-bold text-gold">Mode Entreprise activé</span>
+                                       <span className="text-[10px] font-bold text-gold">{t('modals.companyModeActive') || "Mode Entreprise activé"}</span>
+
                  </div>
-                 <p className="text-[9px] text-olive/40 mt-1 italic">Remplissez les détails ci-dessous.</p>
+                                   <p className="text-[9px] text-olive/40 mt-1 italic">{t('modals.companyLegalInfo')}</p>
+
               </div>
             )}
           </div>
@@ -348,7 +353,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                 <div className="flex items-center gap-2 mb-1">
                   <Smartphone className="w-3.5 h-3.5 text-gold" />
                   <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">
-                    Tél. Mobile {formData.isWhatsapp && <span className="text-gold">*</span>}
+                    {t('modals.mobilePhone')} {formData.isWhatsapp && <span className="text-gold">*</span>}
                   </label>
                 </div>
                 <div className="flex gap-4">
@@ -359,7 +364,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                     )}
                     value={formData.phone || ''}
                     onChange={e => setFormData({...formData, phone: e.target.value})}
-                    placeholder="06 12 34 56 78"
+                    placeholder={t('modals.phonePlaceholder') || "06 12 34 56 78"}
                     required={formData.isWhatsapp}
                   />
                   <div className="flex items-center gap-3 px-4 py-2 bg-[#FAFAF8] rounded-2xl border border-olive/5">
@@ -385,7 +390,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                 <div className="flex items-center gap-2 mb-1">
                   <Phone className="w-3.5 h-3.5 text-olive/30" />
                   <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">
-                    {formData.isCompany ? 'Téléphone entreprise' : 'Tél. Fixe'}
+                    {formData.isCompany ? t('modals.companyPhone') : t('modals.landlinePhone')}
                   </label>
                 </div>
                 <div className="flex gap-4">
@@ -393,7 +398,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                     className="flex-1 bg-[#FAFAF8] rounded-2xl border-none focus:ring-2 focus:ring-gold py-3 px-5 font-bold text-olive"
                     value={formData.landline || ''}
                     onChange={e => setFormData({...formData, landline: e.target.value})}
-                    placeholder="05 24 33 22 11"
+                    placeholder={t('modals.phonePlaceholder') || "05 24 33 22 11"}
                   />
                   {formData.isCompany && (
                     <div className="flex items-center gap-3 px-4 py-2 bg-[#FAFAF8] rounded-2xl border border-olive/5">
@@ -422,13 +427,13 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
               <div className="mt-4 pt-6 border-t border-olive/5 space-y-4">
                 <div className="flex items-center gap-2 mb-2">
                   <Globe className="w-3.5 h-3.5 text-gold" />
-                  <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">Adresse de facturation</label>
+                  <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('modals.billingAddress')}</label>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                   <div className="md:col-span-3">
                     <input 
                       className="w-full bg-[#FAFAF8] rounded-xl border-none py-3 px-4 text-sm font-bold"
-                      placeholder="N° de rue"
+                      placeholder={t('modals.streetNumber')}
                       value={formData.streetNumber || ''}
                       onChange={e => setFormData({...formData, streetNumber: e.target.value})}
                     />
@@ -436,7 +441,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                   <div className="md:col-span-9">
                     <input 
                       className="w-full bg-[#FAFAF8] rounded-xl border-none py-3 px-4 text-sm font-bold"
-                      placeholder="Nom de la rue / Boulevard / Résidence..."
+                      placeholder={t('modals.streetName')}
                       value={formData.streetName || ''}
                       onChange={e => setFormData({...formData, streetName: e.target.value})}
                     />
@@ -444,7 +449,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                   <div className="md:col-span-4">
                     <input 
                       className="w-full bg-[#FAFAF8] rounded-xl border-none py-3 px-4 text-sm font-bold"
-                      placeholder="Code Postal"
+                      placeholder={t('modals.postalCode') || "Code Postal"}
                       value={formData.postalCode || ''}
                       onChange={e => handlePostalCodeChange(e.target.value, false)}
                     />
@@ -455,7 +460,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                         "w-full bg-[#FAFAF8] rounded-xl border-none py-3 px-4 text-sm font-bold transition-all",
                         MOROCCO_CITIES[formData.postalCode || ''] ? "ring-2 ring-gold/20" : ""
                       )}
-                      placeholder="Ville"
+                      placeholder={t('modals.city') || "Ville"}
                       value={formData.city || ''}
                       onChange={e => setFormData({...formData, city: e.target.value})}
                     />
@@ -466,7 +471,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                           onClick={() => setFormData({...formData, city: MOROCCO_CITIES[formData.postalCode!]})}
                           className="w-full text-left px-4 py-2 hover:bg-gold/5 rounded-lg transition-all"
                         >
-                          <p className="text-[10px] font-black uppercase text-gold tracking-widest leading-none mb-1">Suggéré pour {formData.postalCode}</p>
+                          <p className="text-[10px] font-black uppercase text-gold tracking-widest leading-none mb-1">{t('modals.citySuggestion')} {formData.postalCode}</p>
                           <p className="text-sm font-bold text-olive">{MOROCCO_CITIES[formData.postalCode]}</p>
                         </button>
                       </div>
@@ -486,47 +491,47 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                     <Building2 className="w-5 h-5 text-gold" />
                   </div>
                   <div>
-                    <h4 className="text-[11px] uppercase font-black tracking-widest text-gold leading-none mb-1">{t('companyDetails')}</h4>
-                    <p className="text-[9px] font-bold text-gold/60 italic">Informations légales pour la facturation</p>
+                    <h4 className="text-[11px] uppercase font-black tracking-widest text-gold leading-none mb-1">{t('modals.companyDetails') || "Détails Entreprise"}</h4>
+                    <p className="text-[9px] font-bold text-gold/60 italic">{t('modals.companyLegalInfo')}</p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3 p-1.5 bg-white/50 rounded-2xl border border-gold/10">
-                  <button 
-                    type="button"
-                    onClick={() => setFormData({...formData, companyType: 'national', companyCountry: 'Maroc'})}
-                    className={cn(
-                      "px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all",
-                      formData.companyType === 'national' ? "bg-gold text-white shadow-md shadow-gold/20" : "text-gold/40 hover:text-gold/60"
-                    )}
-                  >
-                    {t('companyTypeNational')}
-                  </button>
-                  <button 
-                    type="button"
-                    onClick={() => setFormData({...formData, companyType: 'foreign'})}
-                    className={cn(
-                      "px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all",
-                      formData.companyType === 'foreign' ? "bg-gold text-white shadow-md shadow-gold/20" : "text-gold/40 hover:text-gold/60"
-                    )}
-                  >
-                    {t('companyTypeForeign')}
-                  </button>
+                    <button 
+                      type="button"
+                      onClick={() => setFormData({...formData, companyType: 'national', companyCountry: 'Maroc'})}
+                      className={cn(
+                        "px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all",
+                        formData.companyType === 'national' ? "bg-gold text-white shadow-md shadow-gold/20" : "text-gold/40 hover:text-gold/60"
+                      )}
+                    >
+                      {t('modals.companyTypeNational') || "National"}
+                    </button>
+                    <button 
+                      type="button"
+                      onClick={() => setFormData({...formData, companyType: 'foreign'})}
+                      className={cn(
+                        "px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all",
+                        formData.companyType === 'foreign' ? "bg-gold text-white shadow-md shadow-gold/20" : "text-gold/40 hover:text-gold/60"
+                      )}
+                    >
+                      {t('modals.companyTypeForeign') || "Étranger"}
+                    </button>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                 <div className="space-y-2">
                   <div className="flex justify-between px-1">
-                    <label className="text-[9px] uppercase font-black text-olive/40 tracking-[0.1em]">Raison Sociale <span className="text-gold">*</span></label>
-                    <span className="text-[8px] font-bold text-rose-500 uppercase tracking-tighter">Obligatoire</span>
+                    <label className="text-[9px] uppercase font-black text-olive/40 tracking-[0.1em]">{t('modals.companyName')} <span className="text-gold">*</span></label>
+                    <span className="text-[8px] font-bold text-rose-500 uppercase tracking-tighter">{t('modals.mandatoryField')}</span>
                   </div>
                   <input 
                     className={cn(
                       "w-full bg-white rounded-2xl border-none p-4 text-sm font-bold shadow-sm focus:ring-2 focus:ring-gold transition-all",
                       !formData.companyName ? "ring-2 ring-rose-500/20 bg-rose-50/10 placeholder:text-rose-300" : "bg-white"
                     )}
-                    placeholder="Dénomination..."
+                    placeholder={t('modals.companyNamePlaceholder')}
                     value={formData.companyName || ''}
                     onChange={e => {
                       const name = e.target.value;
@@ -548,7 +553,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
 
                 <div className="space-y-2">
                   <div className="flex justify-between px-1">
-                    <label className="text-[9px] uppercase font-black text-olive/40 tracking-[0.1em]">{t('country')} <span className="text-gold">*</span></label>
+                    <label className="text-[9px] uppercase font-black text-olive/40 tracking-[0.1em]">{t('modals.country') || "Pays"} <span className="text-gold">*</span></label>
                   </div>
                   <div className="relative">
                     <select 
@@ -575,7 +580,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                     <label className="text-[9px] uppercase font-black text-olive/40 tracking-[0.1em]">
                       {formData.companyCountry === 'Maroc' ? 'ICE' : formData.companyCountry === 'France' ? 'SIRET / SIREN' : 'ID Fiscal'}
                     </label>
-                    <HelpIcon text="Identifiant légal unique." />
+                    <HelpIcon text={t('modals.taxIdHelp') || "Identifiant légal unique."} />
                   </div>
                   <input 
                     className="w-full bg-white rounded-2xl border-none p-4 text-sm font-bold shadow-sm focus:ring-2 focus:ring-gold"
@@ -587,13 +592,13 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
 
                 <div className="md:col-span-2 space-y-4">
                   <div className="flex justify-between px-1">
-                    <label className="text-[9px] uppercase font-black text-olive/40 tracking-[0.1em]">{t('legalAddress')} <span className="text-gold">*</span></label>
+                    <label className="text-[9px] uppercase font-black text-olive/40 tracking-[0.1em]">{t('modals.legalAddress') || "Siège Social"} <span className="text-gold">*</span></label>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                     <div className="md:col-span-3">
                       <input 
                         className="w-full bg-white rounded-xl border-none p-4 text-sm font-bold shadow-sm"
-                        placeholder="N°"
+                        placeholder={t('modals.streetNumber')}
                         value={formData.companyStreetNumber || ''}
                         onChange={e => setFormData({...formData, companyStreetNumber: e.target.value})}
                       />
@@ -601,7 +606,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                     <div className="md:col-span-9">
                       <input 
                         className="w-full bg-white rounded-xl border-none p-4 text-sm font-bold shadow-sm"
-                        placeholder="Rue / Boulevard / Zone industrielle..."
+                        placeholder={t('modals.streetName')}
                         value={formData.companyStreetName || ''}
                         onChange={e => setFormData({...formData, companyStreetName: e.target.value})}
                       />
@@ -609,7 +614,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                     <div className="md:col-span-4">
                       <input 
                         className="w-full bg-white rounded-xl border-none p-4 text-sm font-bold shadow-sm"
-                        placeholder="Code Postal"
+                        placeholder={t('modals.postalCode')}
                         value={formData.companyPostalCode || ''}
                         onChange={e => handlePostalCodeChange(e.target.value, true)}
                       />
@@ -620,7 +625,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                           "w-full bg-white rounded-xl border-none p-4 text-sm font-bold shadow-sm transition-all",
                           MOROCCO_CITIES[formData.companyPostalCode || ''] ? "ring-2 ring-gold/20" : ""
                         )}
-                        placeholder="Ville"
+                        placeholder={t('modals.city')}
                         value={formData.companyCity || ''}
                         onChange={e => setFormData({...formData, companyCity: e.target.value})}
                       />
@@ -631,7 +636,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                             onClick={() => setFormData({...formData, companyCity: MOROCCO_CITIES[formData.companyPostalCode!]})}
                             className="w-full text-left px-4 py-2 hover:bg-gold/5 rounded-lg transition-all"
                           >
-                            <p className="text-[10px] font-black uppercase text-gold tracking-widest leading-none mb-1">Suggéré pour {formData.companyPostalCode}</p>
+                            <p className="text-[10px] font-black uppercase text-gold tracking-widest leading-none mb-1">{t('modals.citySuggestion')} {formData.companyPostalCode}</p>
                             <p className="text-sm font-bold text-olive">{MOROCCO_CITIES[formData.companyPostalCode]}</p>
                           </button>
                         </div>
@@ -642,12 +647,12 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
 
                 <div className="space-y-2">
                   <div className="px-1">
-                    <label className="text-[9px] uppercase font-black text-olive/40 tracking-[0.1em]">Email contact</label>
+                    <label className="text-[9px] uppercase font-black text-olive/40 tracking-[0.1em]">{t('modals.email')}</label>
                   </div>
                   <input 
                     type="email"
                     className="w-full bg-white rounded-2xl border-none p-4 text-sm font-bold shadow-sm focus:ring-2 focus:ring-gold"
-                    placeholder={t('emailPlaceholder')}
+                    placeholder={t('modals.emailPlaceholder') || "exemple@email.com"}
                     value={formData.companyEmail || ''}
                     onChange={e => setFormData({...formData, companyEmail: e.target.value})}
                   />
@@ -656,27 +661,27 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                 <div className="md:col-span-2 lg:col-span-3 pt-4 border-t border-gold/10">
                   <div className="flex items-center gap-2 mb-4">
                     <BadgeCent className="w-3.5 h-3.5 text-gold" />
-                    <h5 className="text-[9px] uppercase font-black tracking-widest text-gold/60">{t('bankDetails')}</h5>
+                    <h5 className="text-[9px] uppercase font-black tracking-widest text-gold/60">{t('modals.bankDetails') || "Coordonnées Bancaires"}</h5>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
                       <div className="px-1">
-                        <label className="text-[9px] uppercase font-black text-olive/40 tracking-[0.1em]">Banque & Succursale</label>
+                        <label className="text-[9px] uppercase font-black text-olive/40 tracking-[0.1em]">{t('modals.bankBranch')}</label>
                       </div>
                       <input 
                         className="w-full bg-white rounded-2xl border-none p-4 text-sm font-bold shadow-sm focus:ring-2 focus:ring-gold"
-                        placeholder="Ex: CIH Safi Ville"
+                        placeholder={t('modals.bankBranchPlaceholder')}
                         value={formData.companyBank || ''}
                         onChange={e => setFormData({...formData, companyBank: e.target.value})}
                       />
                     </div>
                     <div className="space-y-2">
                       <div className="px-1">
-                        <label className="text-[9px] uppercase font-black text-olive/40 tracking-[0.1em]">{t('iban')}</label>
+                        <label className="text-[9px] uppercase font-black text-olive/40 tracking-[0.1em]">{t('modals.ibanLabel')}</label>
                       </div>
                       <input 
                         className="w-full bg-white rounded-2xl border-none p-4 text-sm font-mono font-bold shadow-sm focus:ring-2 focus:ring-gold"
-                        placeholder="011 254 ..."
+                        placeholder={t('modals.ibanPlaceholder')}
                         value={formData.companyIban || ''}
                         onChange={e => setFormData({...formData, companyIban: e.target.value})}
                       />
@@ -691,7 +696,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
           <div className="space-y-2">
             <div className="flex items-center gap-2 mb-1">
               <History className="w-3.5 h-3.5 text-gold" />
-              <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">Domaine de l'opération <span className="text-gold">*</span></label>
+              <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('modals.operationCategory')} <span className="text-gold">*</span></label>
               <HelpIcon text={t('categoryHelp')} />
             </div>
             <div className="relative">
@@ -715,31 +720,32 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                     'structure': 'Entretien Structure'
                   }[newCat] || newCat;
 
-                  const typeLabel = t(`type_${formData.type}`) || formData.type || 'Opération';
+                  const typeValue = formData.type || '';
+                  const typeLabel = (typeValue ? t(`modals.type${typeValue.charAt(0).toUpperCase() + typeValue.slice(1)}`) : '') || (isExpense ? 'Dépense' : 'Opération');
                   const orderNum = formData.orderNumber ? `#${formData.orderNumber.toString().padStart(3, '0')}` : '';
                   const newTitle = `${typeLabel} ${orderNum} - ${categoryLabel} - ${dateStr}`;
                   
                   setFormData({...formData, category: newCat, title: newTitle});
                 }}
               >
-                <option value="">Sélectionner une catégorie...</option>
+                <option value="">{t('modals.categoryPlaceholder')}</option>
                 {isExpense ? (
                   <>
-                    <option value="feed">Foin / Litière</option>
-                    <option value="equipment">Matériel</option>
-                    <option value="vet">Vétérinaire</option>
-                    <option value="pharmacy">Pharmacie</option>
-                    <option value="structure">Structure / Entretien</option>
-                    <option value="other">Autre Dépense</option>
+                    <option value="feed">{t('modals.catFeed')}</option>
+                    <option value="equipment">{t('modals.catEquipment')}</option>
+                    <option value="vet">{t('modals.catVet')}</option>
+                    <option value="pharmacy">{t('modals.catPharmacy')}</option>
+                    <option value="structure">{t('modals.catStructure')}</option>
+                    <option value="other">{t('modals.catOther')}</option>
                   </>
                 ) : (
                   <>
-                    <option value="pension">Pension</option>
-                    <option value="lesson">Cours</option>
-                    <option value="stage">Stage</option>
-                    <option value="care">Soins / Pharmacie</option>
-                    <option value="shop">Boutique</option>
-                    <option value="other">Autre Service</option>
+                    <option value="pension">{t('modals.catPension')}</option>
+                    <option value="lesson">{t('modals.catLesson')}</option>
+                    <option value="stage">{t('modals.catStage')}</option>
+                    <option value="care">{t('modals.catCare')}</option>
+                    <option value="shop">{t('modals.catShop')}</option>
+                    <option value="other">{t('modals.catOther')}</option>
                   </>
                 )}
               </select>
@@ -754,8 +760,8 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
               <div className="space-y-2">
                 <div className="flex items-center gap-2 mb-1">
                   <Trophy className="w-3.5 h-3.5 text-gold" />
-                  <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">Cheval concerné</label>
-                  <HelpIcon text="Cheval directement concerné par la pension ou le soin facturé. Obligatoire pour lier la transaction à l’historique du cheval." />
+                  <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('modals.horseConcerned')}</label>
+                  <HelpIcon text={t('modals.horseConcernedHelp')} />
                 </div>
                 <div className="relative">
                   <select
@@ -771,7 +777,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                       });
                     }}
                   >
-                    <option value="">Sélectionner un cheval...</option>
+                    <option value="">{t('modals.selectHorse')}</option>
                     {horses.map(h => (
                       <option key={h.id} value={h.id}>{h.name}</option>
                     ))}
@@ -784,8 +790,8 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
               <div className="space-y-2">
                 <div className="flex items-center gap-2 mb-1">
                   <Calendar className="w-3.5 h-3.5 text-gold" />
-                  <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">Période concernée</label>
-                  <HelpIcon text="Mois et année pour lesquels la prestation est facturée (ex : pension ou stage). Permet de retrouver facilement les factures par période." />
+                  <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('modals.periodConcerned')}</label>
+                  <HelpIcon text={t('modals.periodConcernedHelp')} />
                 </div>
                 <div className="flex gap-2">
                   <select 
@@ -824,8 +830,8 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
         <div className="bg-white rounded-[32px] p-8 border border-gold/20 shadow-sm space-y-6">
           <div className="flex items-center gap-2 mb-1">
             <BadgeCent className="w-4 h-4 text-gold" />
-            <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 font-black">Montant du règlement</label>
-            <HelpIcon text="Saisissez le montant exact encaissé. Ce montant sera déduit du solde du client." />
+            <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 font-black">{t('modals.amountPaid')}</label>
+            <HelpIcon text={t('modals.amountHelp')} />
           </div>
           <div className="relative group max-w-sm">
             <input 
@@ -843,19 +849,19 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
         <div className="space-y-4">
           <div className="flex items-center justify-between px-2">
             <div className="flex items-center gap-2">
-              <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-olive/30 italic">Lignes de détail</h4>
-              <Tooltip content="Les lignes de détail constituent le cœur de la facture ou de la dépense. Chaque ligne représente une prestation ou un article distinct.">
+              <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-olive/30 italic">{t('modals.linesTitle')}</h4>
+              <Tooltip content={t('modals.linesTitleHelp') || "Les lignes de détail constituent le cœur du document."}>
                 <Info className="w-3 h-3 text-olive/20 cursor-help" />
               </Tooltip>
             </div>
-            <Tooltip content="Ajoutez une ligne par prestation ou article (ex : pension d’un cheval, cours, sac de granulés…).">
+            <Tooltip content={t('modals.addLineHelp') || "Ajoutez une ligne par prestation."}>
               <button
                 type="button"
                 onClick={addLine}
                 className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gold/10 text-gold hover:bg-gold/20 transition-all text-[9px] font-black uppercase tracking-widest"
               >
                 <Plus className="w-3 h-3" />
-                Ajouter une ligne
+                {t('modals.addline')}
               </button>
             </Tooltip>
           </div>
@@ -867,15 +873,15 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                   <BadgeCent className="w-8 h-8 text-olive/20" />
                 </div>
                 <div className="space-y-1">
-                  <p className="text-sm font-black uppercase tracking-widest text-olive/40 italic">Aucune ligne financière</p>
-                  <p className="text-[10px] font-bold text-olive/20">Commencez par ajouter une prestation ou un article à facturer.</p>
+                  <p className="text-sm font-black uppercase tracking-widest text-olive/40 italic">{t('noTransactions')}</p>
+                  <p className="text-[10px] font-bold text-olive/20">{t('modals.categoryPlaceholder')}</p>
                 </div>
                 <button
                   type="button"
                   onClick={addLine}
                   className="px-8 py-4 rounded-2xl bg-white border border-gold text-gold text-[10px] font-black uppercase tracking-widest hover:bg-gold hover:text-white transition-all shadow-sm"
                 >
-                  Ajouter ma première ligne
+                  {t('modals.addline')}
                 </button>
               </div>
             ) : (
@@ -887,11 +893,11 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
                     <div className="md:col-span-4 lg:col-span-4 space-y-1">
                       <div className="flex items-center gap-2 mb-1">
-                        <label className="text-[8px] uppercase font-black tracking-widest text-olive/30 italic">Désignation de la ligne <span className="text-gold">*</span></label>
+                        <label className="text-[8px] uppercase font-black tracking-widest text-olive/30 italic">{t('modals.designation')} <span className="text-gold">*</span></label>
                       </div>
                       <input 
                         required
-                        placeholder="Prestation ou article..."
+                        placeholder={t('modals.designation')}
                         className="w-full bg-transparent border-0 p-0 font-bold text-sm text-olive placeholder:text-olive/20 focus:ring-0"
                         value={line.designation}
                         onChange={e => updateLine(line.id, { designation: e.target.value })}
@@ -899,7 +905,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                     </div>
                     <div className="md:col-span-1 lg:col-span-1.5">
                       <div className="flex items-center gap-2 mb-1">
-                        <label className="text-[8px] uppercase font-black tracking-widest text-olive/30 text-center w-full italic">Qté <span className="text-gold">*</span></label>
+                        <label className="text-[8px] uppercase font-black tracking-widest text-olive/30 text-center w-full italic">{t('modals.quantity')} <span className="text-gold">*</span></label>
                       </div>
                       <div className="flex items-center bg-[#FAFAF8] rounded-xl px-2 py-2 ring-1 ring-olive/[0.03]">
                         <input 
@@ -916,7 +922,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                         <label className="text-[8px] uppercase font-black tracking-[0.1em] text-gold font-black">
                           {formData.isCompany ? t('unitPriceHT') : t('unitPriceTTC')} <span className="text-gold">*</span>
                         </label>
-                        <HelpIcon text="Double-cliquez pour saisir." />
+                        <HelpIcon text={t('modals.amountHelp')} />
                       </div>
                       <div className="flex items-center bg-gold/5 rounded-2xl px-5 py-4 focus-within:ring-2 focus-within:ring-gold/30 ring-1 ring-gold/20 transition-all shadow-sm relative">
                         <input 
@@ -935,7 +941,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                     </div>
                     <div className="md:col-span-2 lg:col-span-1.5 px-2">
                        <div className="flex items-center gap-2 mb-1">
-                        <label className="text-[8px] uppercase font-black tracking-widest text-olive/30 italic">Total</label>
+                        <label className="text-[8px] uppercase font-black tracking-widest text-olive/30 italic">{t('total')}</label>
                       </div>
                       <div className="font-black text-olive text-right">
                         {(line.total || 0).toLocaleString()}
@@ -963,14 +969,14 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
         <div className="bg-white rounded-[32px] p-8 border border-olive/5 shadow-sm space-y-6">
           <div className="flex items-center justify-between">
             <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-olive/40 flex items-center gap-2">
-              <Calendar className="w-3.5 h-3.5" /> Administration
+              <Calendar className="w-3.5 h-3.5" /> {t('administration') || 'Administration'}
             </h4>
           </div>
           <div className="space-y-6">
             <div className="space-y-2">
               <div className="flex items-center gap-2 mb-1">
-                <label className="text-[9px] uppercase font-black tracking-widest text-olive/40 italic">Émission</label>
-                <HelpIcon text="Date d'émission comptable de la pièce." />
+                <label className="text-[9px] uppercase font-black tracking-widest text-olive/40 italic">{t('date')}</label>
+                <HelpIcon text={t('periodHelp')} />
               </div>
               <div className="relative group">
                 <input 
@@ -985,8 +991,8 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
             {!isPayment && (
               <div className="space-y-2">
                 <div className="flex items-center gap-2 mb-1">
-                  <label className="text-[9px] uppercase font-black tracking-widest text-olive/40 italic">Échéance</label>
-                  <HelpIcon text="Date limite de paiement prévue." />
+                  <label className="text-[9px] uppercase font-black tracking-widest text-olive/40 italic">{t('due_date') || 'Échéance'}</label>
+                  <HelpIcon text={t('modals.statusHelp')} />
                 </div>
                 <div className="relative group">
                   <input 
@@ -1008,7 +1014,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
         )}>
           <div className="flex items-center justify-between mb-2">
             <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-olive/40 flex items-center gap-2">
-              <BadgeCent className="w-3.5 h-3.5" /> Règlement
+              <BadgeCent className="w-3.5 h-3.5" /> {t('modals.paymentStatus')}
             </h4>
             {!isPayment && (
               <label className="flex items-center gap-2 cursor-pointer group">
@@ -1018,7 +1024,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                   checked={!!formData.immediatePayment}
                   onChange={e => setFormData({...formData, immediatePayment: e.target.checked})}
                 />
-                <span className="text-[8px] font-black uppercase tracking-widest text-olive/30 group-hover:text-olive/60 transition-colors">Immediate</span>
+                <span className="text-[8px] font-black uppercase tracking-widest text-olive/30 group-hover:text-olive/60 transition-colors">{t('modals.immediatePayment')}</span>
               </label>
             )}
           </div>
@@ -1026,8 +1032,8 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
           <div className="space-y-6">
             <div className="space-y-2">
               <div className="flex items-center gap-2 mb-1">
-                <label className="text-[9px] uppercase font-black tracking-widest text-olive/40 italic">Mode</label>
-                <HelpIcon text="Moyen de paiement utilisé (espèces, virement, chèque, carte…). Permet de suivre la répartition des encaissements." />
+                <label className="text-[9px] uppercase font-black tracking-widest text-olive/40 italic">{t('modals.paymentMethod')}</label>
+                <HelpIcon text={t('modals.paymentMethodHelp')} />
               </div>
               <div className="relative">
                 <select 
@@ -1039,22 +1045,22 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                   })}
                   disabled={!isPayment && !formData.immediatePayment}
                 >
-                  <option value="cash">Espèces</option>
-                  <option value="transfer">Virement</option>
-                  <option value="cheque">Chèque</option>
-                  <option value="card">Carte</option>
+                  <option value="cash">{t('modals.cash') || "Espèces"}</option>
+                  <option value="transfer">{t('modals.transfer') || "Virement"}</option>
+                  <option value="cheque">{t('modals.cheque') || "Chèque"}</option>
+                  <option value="card">{t('modals.card') || "Carte Bancaire"}</option>
                 </select>
                 <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-olive/20 pointer-events-none" />
               </div>
             </div>
             <div className="space-y-2">
               <div className="flex items-center gap-2 mb-1">
-                <label className="text-[9px] uppercase font-black tracking-widest text-olive/40 italic">Référence</label>
-                <HelpIcon text="Identifiant du paiement (N° de chèque, référence bancaire…). Utile pour les rapprochements." />
+                <label className="text-[9px] uppercase font-black tracking-widest text-olive/40 italic">{t('modals.reference') || 'Référence'}</label>
+                <HelpIcon text={t('modals.internalNotesPlaceholder')} />
               </div>
               <input 
                 className="w-full bg-[#FAFAF8] rounded-xl border-none h-14 px-4 font-bold text-olive text-sm"
-                placeholder="N° Chèque, virement..."
+                placeholder={t('modals.internalNotesPlaceholder')}
                 value={formData.payment?.reference || ''}
                 onChange={e => setFormData({
                   ...formData, 
@@ -1072,11 +1078,11 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
         <div className="bg-white rounded-[32px] p-8 border border-olive/5 shadow-sm space-y-4">
           <div className="flex items-center gap-2 mb-1">
             <FileText className="w-3.5 h-3.5 text-gold" />
-            <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 font-black underline decoration-gold/30">Notes administratives</label>
-            <HelpIcon text="Commentaires internes pour l’équipe du centre. Ces notes ne sont pas visibles par le client." />
+            <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 font-black underline decoration-gold/30">{t('modals.internalNotes')}</label>
+            <HelpIcon text={t('modals.internalNotesHelp') || "Commentaires internes pour l’équipe."} />
           </div>
           <textarea 
-            placeholder="Commentaires visibles uniquement par l'équipe..."
+            placeholder={t('modals.internalNotesPlaceholder')}
             className="w-full bg-[#FAFAF8] rounded-2xl border-none focus:ring-2 focus:ring-gold py-4 px-6 font-medium text-olive min-h-[120px] text-sm leading-relaxed"
             value={formData.notes || ''}
             onChange={e => setFormData({...formData, notes: e.target.value})}
@@ -1085,10 +1091,10 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
 
         <div className="bg-white rounded-[32px] p-8 border border-olive/5 shadow-sm space-y-4">
           <AssetUpload 
-            label={t('attachJustificatif')}
+            label={t('modals.attachJustificatif') || "Joindre un justificatif"}
             value={formData.attachmentUrl}
             onUpload={handleFileUploaded}
-            helperText={t('justificatifHelp') || 'Joignez une photo de la facture fournisseur ou du ticket de caisse.'}
+            helperText={t('modals.justificatifHelp') || 'Facture fournisseur, reçu ou ticket de caisse.'}
           />
         </div>
       </div>

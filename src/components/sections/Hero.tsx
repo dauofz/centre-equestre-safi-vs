@@ -65,7 +65,7 @@ export const Hero: React.FC<HeroProps> = ({ setIsLoginModalOpen }) => {
               <div className="flex items-center gap-6 mb-8 group">
                 <div className="w-px h-12 bg-gold/30 group-hover:h-24 transition-all duration-1000" />
                 <div className="flex flex-col text-center">
-                  <span className="text-gold font-black tracking-[0.8em] text-[12px] uppercase mb-2">Since 1998</span>
+                  <span className="text-gold font-black tracking-[0.8em] text-[12px] uppercase mb-2">{t('sinceLabel')}</span>
                   <span className="text-cream/40 text-[12px] font-black uppercase tracking-[0.4em] text-center">{t('prestigeLabel')}</span>
                 </div>
                 <div className="w-px h-12 bg-gold/30 group-hover:h-24 transition-all duration-1000" />

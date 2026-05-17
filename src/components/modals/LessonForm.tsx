@@ -29,12 +29,12 @@ export const LessonForm: React.FC<LessonFormProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('modals.title')}</label>
-            <HelpIcon text={t('modals.planningHelp') || "Titre de la séance ou de l'événement pour le planning"} />
+            <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('planning.modals.title')}</label>
+            <HelpIcon text={t('planning.modals.planningHelp') || "Titre de la séance ou de l'événement pour le planning"} />
           </div>
           <input 
             required 
-            placeholder={t('modals.lessonTitlePlaceholder') || "Ex: Perfectionnement Obstacle"}
+            placeholder={t('planning.modals.lessonTitlePlaceholder')}
             className="w-full bg-white rounded-2xl border-none focus:ring-2 focus:ring-gold py-3 px-4 font-bold text-olive"
             value={formData.title || ''} 
             onChange={e => setFormData({...formData, title: e.target.value})}
@@ -43,7 +43,7 @@ export const LessonForm: React.FC<LessonFormProps> = ({
 
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('type')}</label>
+            <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('planning.modals.lessonType')}</label>
           </div>
           <div className="relative">
             <select
@@ -51,10 +51,10 @@ export const LessonForm: React.FC<LessonFormProps> = ({
               value={formData.type || 'lesson'}
               onChange={e => setFormData({...formData, type: e.target.value})}
             >
-              <option value="lesson">{t('seanceClub') || 'Séance Club'}</option>
-              <option value="private">{t('coursParticulier') || 'Cours Particulier'}</option>
-              <option value="event">{t('evenement') || 'Événement'}</option>
-              <option value="stage">{t('stage') || 'Stage'}</option>
+              <option value="lesson">{t('planning.modals.lessonTypeClub')}</option>
+              <option value="private">{t('planning.modals.lessonTypePrivate')}</option>
+              <option value="event">{t('planning.modals.lessonTypeEvent')}</option>
+              <option value="stage">{t('planning.modals.lessonTypeStage')}</option>
             </select>
             <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-olive/20 pointer-events-none" />
           </div>
@@ -63,7 +63,7 @@ export const LessonForm: React.FC<LessonFormProps> = ({
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="space-y-2">
-          <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('date')}</label>
+          <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('planning.modals.date')}</label>
           <input 
             required
             type="date"
@@ -73,7 +73,7 @@ export const LessonForm: React.FC<LessonFormProps> = ({
           />
         </div>
         <div className="space-y-2">
-          <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('heure')}</label>
+          <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('planning.modals.startTime')}</label>
           <input 
             required
             type="time"
@@ -83,11 +83,12 @@ export const LessonForm: React.FC<LessonFormProps> = ({
           />
         </div>
         <div className="space-y-2">
-          <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('duree')} (min)</label>
+          <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('planning.modals.duration')}</label>
           <input 
             type="number"
+            placeholder={t('planning.modals.durationPlaceholder')}
             className="w-full bg-white rounded-2xl border-none focus:ring-2 focus:ring-gold py-3 px-4 font-bold text-olive"
-            value={formData.duration || 60} 
+            value={formData.duration || ''} 
             onChange={e => setFormData({...formData, duration: parseInt(e.target.value)})}
           />
         </div>
@@ -97,7 +98,7 @@ export const LessonForm: React.FC<LessonFormProps> = ({
         <div className="space-y-2">
           <div className="flex items-center gap-2 mb-1">
             <UserIcon className="w-3.5 h-3.5 text-gold" />
-            <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('moniteur')}</label>
+            <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('planning.modals.instructor')}</label>
           </div>
           <div className="relative">
             <select
@@ -105,7 +106,7 @@ export const LessonForm: React.FC<LessonFormProps> = ({
               value={formData.instructorUid || ''}
               onChange={e => setFormData({...formData, instructorUid: e.target.value})}
             >
-              <option value="">{t('choisirMoniteur') || 'Choisir un moniteur...'}</option>
+              <option value="">{t('planning.modals.selectInstructor')}</option>
               {instructors.map(inst => (
                 <option key={inst.uid} value={inst.uid}>{inst.displayName}</option>
               ))}
@@ -117,12 +118,13 @@ export const LessonForm: React.FC<LessonFormProps> = ({
         <div className="space-y-2">
           <div className="flex items-center gap-2 mb-1">
             <Users className="w-3.5 h-3.5 text-gold" />
-            <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('maxPlaces')}</label>
+            <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('planning.modals.maxRiders')}</label>
           </div>
           <input 
             type="number"
+            placeholder={t('planning.modals.maxRidersPlaceholder')}
             className="w-full bg-white rounded-2xl border-none focus:ring-2 focus:ring-gold py-3 px-4 font-bold text-olive"
-            value={formData.capacity || 10} 
+            value={formData.capacity || ''} 
             onChange={e => setFormData({...formData, capacity: parseInt(e.target.value)})}
           />
         </div>
@@ -131,7 +133,7 @@ export const LessonForm: React.FC<LessonFormProps> = ({
       <div className="space-y-2">
         <div className="flex items-center gap-2 mb-1">
           <Activity className="w-3.5 h-3.5 text-gold" />
-          <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('galopMin')}</label>
+          <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('planning.modals.levelRequired')}</label>
         </div>
         <select 
           className="w-full bg-white rounded-2xl border-none focus:ring-2 focus:ring-gold py-3 px-4 font-bold text-olive"
@@ -139,7 +141,7 @@ export const LessonForm: React.FC<LessonFormProps> = ({
           onChange={e => setFormData({...formData, minLevel: parseInt(e.target.value)})}
         >
           {[0,1,2,3,4,5,6,7].map(g => (
-            <option key={g} value={g}>{t('galopLevel')} {g}</option>
+            <option key={g} value={g}>{t('members.galopLevel')} {g}</option>
           ))}
         </select>
       </div>

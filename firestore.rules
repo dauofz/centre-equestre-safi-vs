@@ -16,17 +16,10 @@ service cloud.firestore {
       );
     }
     
-    // Check if user is staff based on legacy roles or dynamic role definition
     function isStaff() {
-      return isAdminEmail() || (
-        isSignedIn() && 
-        exists(/databases/$(database)/documents/members/$(request.auth.uid)) &&
-        (
-          get(/databases/$(database)/documents/members/$(request.auth.uid)).data.roles.hasAny(['admin', 'manager', 'instructor', 'secretary']) ||
-          get(/databases/$(database)/documents/members/$(request.auth.uid)).data.roles.size() > 1 ||
-          (get(/databases/$(database)/documents/members/$(request.auth.uid)).data.roles.size() == 1 && !get(/databases/$(database)/documents/members/$(request.auth.uid)).data.roles.hasAny(['rider', 'tuteur']))
-        )
-      );
+      return isAdminEmail() || 
+        (isSignedIn() && request.auth.token.role in ['admin', 'manager', 'instructor', 'secretary']) ||
+        (isSignedIn() && exists(/databases/$(database)/documents/members/$(request.auth.uid)) && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.roles.hasAny(['admin', 'manager', 'instructor', 'secretary']));
     }
 
     function isAdmin() {
@@ -39,29 +32,30 @@ service cloud.firestore {
 
     // --- 2. SECURITY POLICIES ---
 
-    // CRITICAL: Admin access by UID (First priority)
     match /roles/{roleId} {
-      allow write: if request.auth.uid == 'bI2aQeiBYNOCgNL8mCFJNaYFnxr1';
-    }
-
-    // Roles and Permissions - Publicly readable for dynamic permission loading
-    match /roles/{roleId} {
-      allow read: if true;
-      allow write: if isAdminEmail();
+      allow read: if isSignedIn();
+      allow write: if isAdminEmail() || request.auth.uid == 'bI2aQeiBYNOCgNL8mCFJNaYFnxr1';
     }
 
     match /roles {
-      allow read: if true;
+      allow read: if isSignedIn();
       allow write: if isAdminEmail();
     }
 
     // Members (Riders & Staff)
     match /members/{memberId} {
       allow get: if isSignedIn() && (request.auth.uid == memberId || isAdminEmail() || isStaff());
-      allow list: if isSignedIn();
+      allow list: if isSignedIn() && (isAdminEmail() || isStaff());
       allow create: if isSignedIn();
       allow update: if isSignedIn() && (request.auth.uid == memberId || isAdminEmail() || isStaff());
       allow delete: if isAdminEmail() || isAdmin();
+    }
+
+    // Profils publics (Données non sensibles pour le planning)
+    match /public_profiles/{memberId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow write: if isSignedIn() && (request.auth.uid == memberId || isAdminEmail() || isStaff());
     }
 
     // Horses & Cavalerie (Full Tracking)
@@ -76,11 +70,9 @@ service cloud.firestore {
 
     // Finance & Accounting
     match /transactions/{id} { 
-      allow read: if isSignedIn();
+      allow get: if isStaff() || isAdminEmail() || (isSignedIn() && request.auth.uid == resource.data.memberUid);
+      allow list: if isStaff() || isAdminEmail() || (isSignedIn() && request.auth.uid == resource.data.memberUid);
       allow write: if isStaff() || isAdminEmail(); 
-    }
-    match /transactions {
-      allow list: if isSignedIn();
     }
     
     // Stocks & Inventory
@@ -92,7 +84,7 @@ service cloud.firestore {
     // Activity & Planning
     match /lessons/{id} { 
       allow read: if true; 
-      allow write: if isStaff() || isSignedIn(); 
+      allow write: if isStaff() || isAdminEmail(); 
     }
     match /bookings/{id} { 
       allow read: if isSignedIn(); 

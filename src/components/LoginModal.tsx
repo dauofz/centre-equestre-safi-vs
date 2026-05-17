@@ -37,11 +37,11 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
     } catch (error: any) {
       console.error("Google Login error:", error);
       if (error.code === 'auth/popup-blocked') {
-        setMessage({ type: 'error', text: "Le popup a été bloqué. Veuillez autoriser les fenêtres surgissantes pour ce site." });
+        setMessage({ type: 'error', text: t('modals.authPopupBlocked') || "Fenêtre bloquée" });
       } else if (error.code === 'auth/network-request-failed') {
-        setMessage({ type: 'error', text: "Erreur réseau Firebase. Vérifiez votre connexion ou essayez d'ouvrir l'application dans un nouvel onglet." });
+        setMessage({ type: 'error', text: t('modals.authNetworkError') || "Erreur réseau" });
       } else {
-        setMessage({ type: 'error', text: error.message });
+        setMessage({ type: 'error', text: t('modals.authErrorGeneric') || "Erreur authentification" });
       }
     } finally {
       setIsLoading(false);
@@ -57,7 +57,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
       onClose();
     } catch (error: any) {
       console.error("Facebook Login error:", error);
-      setMessage({ type: 'error', text: error.message });
+      setMessage({ type: 'error', text: t('authErrorGeneric') });
     } finally {
       setIsLoading(false);
     }
@@ -72,7 +72,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
       onClose();
     } catch (error: any) {
       console.error("Apple Login error:", error);
-      setMessage({ type: 'error', text: error.message });
+      setMessage({ type: 'error', text: t('authErrorGeneric') });
     } finally {
       setIsLoading(false);
     }
@@ -87,7 +87,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
       onClose();
     } catch (error: any) {
       console.error("Email Login error:", error);
-      setMessage({ type: 'error', text: t('loginFailed') });
+      setMessage({ type: 'error', text: t('modals.loginFailed') || "Connexion échouée" });
     } finally {
       setIsLoading(false);
     }
@@ -95,14 +95,14 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
 
   const handleForgotPassword = async () => {
     if (!email) {
-      setMessage({ type: 'error', text: t('enterEmail') });
+      setMessage({ type: 'error', text: t('modals.enterEmail') || "Saisir email" });
       return;
     }
     try {
       await sendPasswordResetEmail(auth, email);
-      setMessage({ type: 'success', text: t('resetEmailSent') });
+      setMessage({ type: 'success', text: t('modals.resetEmailSent') || "Email envoyé" });
     } catch (error) {
-      setMessage({ type: 'error', text: t('resetEmailError') });
+      setMessage({ type: 'error', text: t('modals.resetEmailError') || "Erreur envoi" });
     }
   };
 
@@ -137,9 +137,9 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
             </div>
             
             <div className="text-center mb-8">
-              <h3 className="text-2xl font-serif italic text-olive mb-2">{t('login')}</h3>
+              <h3 className="text-2xl font-serif italic text-olive mb-2">{t('modals.loginTitle') || "Connexion"}</h3>
               <p className="text-olive/40 text-[10px] uppercase font-black tracking-[0.2em] leading-relaxed">
-                {t('secureAuthByFirebase')}
+                {t('modals.secureAuthByFirebase') || "Authentification Sécurisée"}
               </p>
             </div>
 
@@ -153,14 +153,14 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
 
             <form onSubmit={handleEmailLogin} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-[9px] uppercase font-black text-olive/40 ml-3 tracking-wider">{t('email')}</label>
+                <label className="text-[9px] uppercase font-black text-olive/40 ml-3 tracking-wider">{t('modals.email') || "Email"}</label>
                 <div className="relative group">
                   <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-olive/30 group-focus-within:text-gold transition-colors" />
                   <input
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="votre@email.com"
+                    placeholder={t('modals.emailPlaceholder') || "exemple@email.com"}
                     className="w-full bg-white border border-olive/5 rounded-xl py-3 pl-12 pr-4 text-sm text-olive placeholder:text-olive/20 focus:ring-4 focus:ring-gold/5 focus:border-gold/20 outline-none transition-all shadow-sm"
                     required
                   />
@@ -170,14 +170,14 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
               <div className="space-y-1.5">
                 <div className="flex justify-between items-center px-3">
                   <label className="text-[9px] uppercase font-black text-olive/40 tracking-wider">
-                    {t('password')}
+                    {t('modals.password') || "Mot de passe"}
                   </label>
                   <button 
                     type="button"
                     onClick={handleForgotPassword}
                     className="text-[9px] font-bold text-gold hover:text-gold/80 hover:underline transition-all"
                   >
-                    {t('forgotPassword')}
+                    {t('modals.forgotPassword') || "Oublié ?"}
                   </button>
                 </div>
                 <div className="relative group">
@@ -198,7 +198,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
                 disabled={isLoading}
                 className="w-full py-4 text-[10px] tracking-[0.2em] uppercase font-black bg-olive hover:bg-ink text-cream rounded-xl transition-all shadow-lg shadow-olive/10 disabled:opacity-50"
               >
-                {isLoading ? '...' : t('loginAction')}
+                {isLoading ? '...' : (t('modals.loginAction') || "Se connecter")}
               </Button>
             </form>
 
@@ -207,7 +207,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
                 <div className="w-full border-t border-olive/10"></div>
               </div>
               <div className="relative flex justify-center text-[10px] uppercase font-black text-olive/20">
-                <span className="bg-cream px-4 tracking-normal">{t('or')}</span>
+                <span className="bg-cream px-4 tracking-normal">{t('modals.or') || "Ou"}</span>
               </div>
             </div>
 
@@ -216,7 +216,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
                 onClick={handleGoogleLogin}
                 disabled={isLoading}
                 className="bg-white border border-olive/10 rounded-xl py-3 flex items-center justify-center hover:bg-olive/5 transition-all group shadow-sm disabled:opacity-50"
-                title={t('continueWithGoogle')}
+                title={t('modals.continueWithGoogle') || "Google"}
               >
                 <img src="https://www.google.com/favicon.ico" alt="Google" className="w-5 h-5 grayscale opacity-60 group-hover:grayscale-0 group-hover:opacity-100 transition-all" />
               </button>
@@ -239,7 +239,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
             </div>
             
             <p className="mt-10 text-[9px] uppercase font-black tracking-[0.5em] text-olive/10 text-center">
-              PRESTIGE & TRADITION
+              {t('modals.sloganPrestige') || "CES Safi"}
             </p>
           </div>
         </motion.div>

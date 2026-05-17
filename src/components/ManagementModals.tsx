@@ -299,32 +299,32 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
         };
 
         const errors: string[] = [];
-        if (!formData.title?.trim()) errors.push("L'intitulé est obligatoire.");
-        if (!formData.type) errors.push("La nature de l'opération est obligatoire.");
-        if (!formData.category) errors.push("Le domaine (catégorie) est obligatoire.");
+        if (!formData.title?.trim()) errors.push(t('modals.errorTitleRequired'));
+        if (!formData.type) errors.push(t('modals.errorTypeRequired'));
+        if (!formData.category) errors.push(t('modals.errorCategoryRequired'));
         
         if (formData.type !== 'payment') {
           if (!formData.lines || formData.lines.length === 0) {
-            errors.push("Vous devez ajouter au moins une ligne financière.");
+            errors.push(t('modals.errorLinesRequired'));
           } else {
             formData.lines.forEach((line: any, idx: number) => {
-              if (!line.designation?.trim()) errors.push(`Désignation manquante à la ligne ${idx + 1}.`);
+              if (!line.designation?.trim()) errors.push(`${t('modals.errorDesignationRequired')} (${idx + 1})`);
               if (line.unitPrice === undefined || line.unitPrice === null || isNaN(line.unitPrice) || line.unitPrice < 0) {
-                errors.push(`Montant/Prix invalide à la ligne ${idx + 1}.`);
+                errors.push(`${t('modals.errorPriceInvalid')} (${idx + 1})`);
               }
               if (line.quantity === undefined || line.quantity === null || isNaN(line.quantity) || line.quantity <= 0) {
-                errors.push(`Quantité invalide à la ligne ${idx + 1}.`);
+                errors.push(`${t('modals.errorQuantityInvalid')} (${idx + 1})`);
               }
             });
           }
         }
 
         if (formData.isCompany) {
-          if (!formData.companyName?.trim()) errors.push("La raison sociale est obligatoire pour une entreprise.");
-          if (!formData.companyAddress?.trim()) errors.push("L'adresse du siège est obligatoire.");
+          if (!formData.companyName?.trim()) errors.push(t('modals.errorCompanyNameRequired'));
+          if (!formData.companyAddress?.trim()) errors.push(t('modals.errorCompanyAddressRequired'));
         } else {
           if (!formData.memberUid && !formData.userId && !formData.supplier?.trim()) {
-            errors.push(formData.type === 'expense' ? "Le nom du fournisseur est obligatoire." : "Vous devez sélectionner un membre ou un client.");
+            errors.push(formData.type === 'expense' ? t('modals.errorSupplierRequired') : t('modals.errorMemberRequired'));
           }
         }
 
@@ -480,7 +480,19 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
               </div>
               <div>
                 <h3 className="text-lg md:text-xl font-serif italic text-white uppercase tracking-widest">
-                  {isAddingHorse ? t('modals.addHorseAction') : type === 'member' ? ((formData.roles || []).some((r: any) => r !== 'rider' && r !== 'tuteur') ? (isNew ? t('newStaffMember') : t('editStaffMember')) : (isNew ? t('modals.newRider') : t('modals.editRider'))) : type === 'horse' ? (isNew ? t('modals.newHorse') : t('modals.editHorse')) : type === 'stock' ? (isNew ? t('modals.newitem') : t('editItem')) : type === 'lesson' ? (isNew ? t('addLesson') : t('editLesson')) : (isNew ? t('addTransaction') : t('editTransaction'))}
+                  {isAddingHorse 
+                    ? (t('modals.addHorseAction') || "Nouveau Cheval")
+                    : type === 'member' 
+                      ? ((formData.roles || []).some((r: any) => r !== 'rider' && r !== 'tuteur') 
+                        ? (isNew ? (t('modals.newStaffMember') || "Nouveau Membre Staff") : (t('modals.editStaffMember') || "Édition Membre Staff")) 
+                        : (isNew ? (t('modals.newRider') || "Nouvel Adhérent") : (t('modals.editRider') || "Édition Adhérent"))) 
+                      : type === 'horse' 
+                        ? (isNew ? (t('modals.newHorse') || "Nouveau Cheval") : (t('modals.editHorse') || "Édition Cheval")) 
+                        : type === 'stock' 
+                          ? (isNew ? (t('modals.newitem') || "Nouvel Article") : (t('modals.editItem') || "Modifier l'Article")) 
+                          : type === 'lesson' 
+                            ? (isNew ? (t('modals.addLesson') || "Nouvelle Séance") : (t('modals.editLesson') || "Modifier la Séance")) 
+                            : (isNew ? (t('modals.addTransaction') || "Nouvelle Transaction") : (t('modals.editTransaction') || "Modifier la Transaction"))}
                 </h3>
               </div>
             </div>
@@ -489,7 +501,7 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
 
           {type === 'member' && !isAddingHorse && (
             <div className="flex border-b border-olive/10 px-6 gap-6 overflow-x-auto no-scrollbar bg-white/50 shrink-0">
-              {[{ id: 'identity', label: t('identite'), icon: UserIcon }, { id: 'modules', label: t('accesGroupes'), icon: Lock, hidden: !(formData.roles || []).some((r: any) => r !== 'rider' && r !== 'tuteur') }, { id: 'alerts', label: t('alerts'), icon: ShieldAlert, hidden: !(formData.roles || []).some((r: any) => r !== 'rider' && r !== 'tuteur') }].filter(t => !t.hidden).map(tTab => (
+              {[{ id: 'identity', label: t('modals.identite'), icon: UserIcon }, { id: 'modules', label: t('modals.accesGroupes'), icon: Lock, hidden: !(formData.roles || []).some((r: any) => r !== 'rider' && r !== 'tuteur') }, { id: 'alerts', label: t('modals.alerts'), icon: ShieldAlert, hidden: !(formData.roles || []).some((r: any) => r !== 'rider' && r !== 'tuteur') }].filter(t => !t.hidden).map(tTab => (
                 <button key={tTab.id} type="button" onClick={() => setModalTab(tTab.id as any)} className={cn("py-4 flex items-center gap-2 border-b-2 transition-all text-[9px] font-black uppercase tracking-widest whitespace-nowrap", modalTab === tTab.id ? "border-gold text-gold" : "border-transparent text-olive/30 hover:text-olive/60")}>
                   <tTab.icon className="w-3 h-3" />{tTab.label}
                 </button>
@@ -503,7 +515,7 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
                 <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="mb-6 p-5 rounded-[24px] bg-rose-50 border-2 border-rose-100 flex items-start gap-4 text-rose-700 shadow-sm">
                   <ShieldAlert className="w-6 h-6 shrink-0 mt-0.5" />
                   <div className="space-y-1">
-                    <p className="text-[11px] font-black uppercase tracking-[0.1em]">{t('error')}</p>
+                    <p className="text-[11px] font-black uppercase tracking-[0.1em]">{t('modals.error')}</p>
                     <p className="text-xs font-bold leading-relaxed whitespace-pre-line opacity-80">{error.startsWith('modals.') ? t(error) : error}</p>
                   </div>
                 </motion.div>
@@ -516,23 +528,23 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
             <div className="flex items-center justify-between md:justify-start gap-6">
               {type === 'transaction' ? (
                 <div className="flex flex-col gap-0.5">
-                  <span className="text-[8px] font-black uppercase text-olive/30 tracking-[0.2em]">{t('total')}</span>
+                  <span className="text-[8px] font-black uppercase text-olive/30 tracking-[0.2em]">{t('modals.total')}</span>
                   <span className="text-xl md:text-3xl font-black text-olive">{(formData.totalTTC || 0).toLocaleString()} <span className="text-[10px] md:text-sm text-olive/40 font-serif italic select-none">MAD</span></span>
                 </div>
               ) : (
                 <div className="flex items-center gap-4">
                   {!isNew && !isAddingHorse && (
-                    <><button type="button" onClick={confirmDelete} className="flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest text-rose-500 hover:bg-rose-50 transition-all"><AlertTriangle className="w-3 h-3" /> {t('delete')}</button>
-                    <button type="button" onClick={handleArchive} className="flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest text-olive/40 hover:text-olive hover:bg-olive/5 transition-all"><Share2 className="w-3 h-3" /> {t('archive')}</button></>
+                    <><button type="button" onClick={confirmDelete} className="flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest text-rose-500 hover:bg-rose-50 transition-all"><AlertTriangle className="w-3 h-3" /> {t('modals.delete')}</button>
+                    <button type="button" onClick={handleArchive} className="flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest text-olive/40 hover:text-olive hover:bg-olive/5 transition-all"><Share2 className="w-3 h-3" /> {t('modals.archive')}</button></>
                   )}
-                  {isAddingHorse && <button type="button" onClick={() => { setIsAddingHorse(false); setFormData(memberFormBackup); setMemberFormBackup(null); setError(null); }} className="text-[10px] font-black uppercase tracking-widest text-olive/40 hover:text-olive transition-all">{t('cancel')} (Retour au Cavalier)</button>}
+                  {isAddingHorse && <button type="button" onClick={() => { setIsAddingHorse(false); setFormData(memberFormBackup); setMemberFormBackup(null); setError(null); }} className="text-[10px] font-black uppercase tracking-widest text-olive/40 hover:text-olive transition-all">{t('modals.cancel')} ({t('modals.backToMember')})</button>}
                 </div>
               )}
             </div>
             <div className="flex items-center gap-4">
-              <button type="button" onClick={handleClose} className="hidden md:block text-[10px] font-black uppercase tracking-widest text-olive/40 hover:text-gold transition-colors px-4 py-2">{t('cancel')}</button>
+              <button type="button" onClick={handleClose} className="hidden md:block text-[10px] font-black uppercase tracking-widest text-olive/40 hover:text-gold transition-colors px-4 py-2">{t('modals.cancel')}</button>
               <Button type="submit" form="management-form" disabled={loading || isSuccess || !isFormValid} className={cn("flex-1 md:flex-none md:px-12 py-5 md:py-6 rounded-full bg-olive hover:bg-gold text-white text-[10px] font-black uppercase tracking-widest shadow-2xl transition-all", (isSuccess) && "bg-green-600", (!isFormValid && !loading) && "opacity-20 grayscale pointer-events-none")}>
-                {loading ? t('saving') : isSuccess ? t('publishedSuccessfully') : t('save')}
+                {loading ? t('modals.saving') : isSuccess ? t('modals.success') : t('modals.save')}
               </Button>
             </div>
           </div>

@@ -34,13 +34,13 @@ export const MemberLayout: React.FC<MemberLayoutProps> = ({ children }) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const navItems = [
-    { id: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard, path: '/member/dashboard' },
-    { id: 'planning', label: 'Mon Planning', icon: Calendar, path: '/member/planning' },
-    { id: 'finances', label: 'Finances', icon: DollarSign, path: '/member/finances' },
-    { id: 'documents', label: 'Documents', icon: FileText, path: '/member/documents' },
-    { id: 'horses', label: 'Mes Chevaux', icon: HorseIcon, path: '/member/horses' },
-    { id: 'profile', label: 'Mon Profil', icon: User, path: '/member/profile' },
-    { id: 'security', label: 'Sécurité', icon: ShieldCheck, path: '/member/security' },
+    { id: 'dashboard', label: t('common.dashboard'), icon: LayoutDashboard, path: '/member/dashboard' },
+    { id: 'planning', label: t('common.planning'), icon: Calendar, path: '/member/planning' },
+    { id: 'finances', label: t('common.finances'), icon: DollarSign, path: '/member/finances' },
+    { id: 'documents', label: t('common.documents'), icon: FileText, path: '/member/documents' },
+    { id: 'horses', label: t('common.horses'), icon: HorseIcon, path: '/member/horses' },
+    { id: 'profile', label: t('common.profile'), icon: User, path: '/member/profile' },
+    { id: 'security', label: t('common.security'), icon: ShieldCheck, path: '/member/security' },
   ];
 
   const handleLogout = async () => {
@@ -67,7 +67,7 @@ export const MemberLayout: React.FC<MemberLayoutProps> = ({ children }) => {
                 exit={{ opacity: 0, x: -20 }}
                 className="font-serif italic text-xl tracking-wider overflow-hidden whitespace-nowrap"
               >
-                Espace <span className="text-gold">Membre</span>
+                {t('common.memberArea')}
               </motion.div>
             )}
           </AnimatePresence>
@@ -115,7 +115,7 @@ export const MemberLayout: React.FC<MemberLayoutProps> = ({ children }) => {
           >
             <LogOut className="w-5 h-5 shrink-0" />
             {isSidebarOpen && (
-              <span className="font-bold text-xs uppercase tracking-widest">Déconnexion</span>
+              <span className="font-bold text-xs uppercase tracking-widest">{t('common.logout')}</span>
             )}
           </button>
         </div>
@@ -136,7 +136,7 @@ export const MemberLayout: React.FC<MemberLayoutProps> = ({ children }) => {
               <Search className="w-4 h-4 text-olive/20" />
               <input 
                 type="text" 
-                placeholder="Rechercher..."
+                placeholder={t('common.searchPlaceholder')}
                 className="bg-transparent border-none focus:ring-0 text-sm font-bold text-olive placeholder:text-olive/20 w-48"
               />
             </div>
@@ -152,7 +152,7 @@ export const MemberLayout: React.FC<MemberLayoutProps> = ({ children }) => {
               <div className="text-right hidden sm:block">
                 <p className="text-xs font-black text-olive uppercase tracking-widest leading-none">{member?.displayName}</p>
                 <p className="text-[10px] font-bold text-gold uppercase tracking-[0.2em] mt-1 opacity-60">
-                  {member?.roles?.[0] || 'Cavalier'}
+                  {member?.roles?.[0] ? t(`members:role_${member.roles[0]}`) : t('members:role_rider')}
                 </p>
               </div>
               <div className="w-10 h-10 lg:w-12 lg:h-12 bg-olive rounded-2xl overflow-hidden border-2 border-white shadow-lg">
@@ -184,7 +184,7 @@ export const MemberLayout: React.FC<MemberLayoutProps> = ({ children }) => {
             className="fixed inset-0 z-[100] bg-olive/95 flex flex-col p-8"
           >
             <div className="flex justify-between items-center mb-12">
-              <div className="font-serif italic text-2xl text-white">Espace <span className="text-gold">Membre</span></div>
+              <div className="font-serif italic text-2xl text-white">{t('common.memberArea')}</div>
               <button 
                 onClick={() => setIsMobileMenuOpen(false)}
                 className="p-3 bg-white/10 rounded-2xl text-white"
@@ -215,7 +215,7 @@ export const MemberLayout: React.FC<MemberLayoutProps> = ({ children }) => {
               className="mt-auto flex items-center gap-6 p-6 rounded-[32px] text-white/40 hover:text-rose-400"
             >
               <LogOut className="w-6 h-6" />
-              <span className="font-bold text-sm uppercase tracking-widest">Déconnexion</span>
+              <span className="font-bold text-sm uppercase tracking-widest">{t('common.logout')}</span>
             </button>
           </motion.div>
         )}

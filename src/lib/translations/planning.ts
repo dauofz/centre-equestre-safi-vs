@@ -60,6 +60,23 @@ export const planningTranslations = {
     noMoreSessions: "Pas d'autres séances prévues cette semaine.",
     mesSeances: "Mes Séances",
     
+    // Planning Namespace (For UI components like ScheduleGrid)
+    planning: {
+      booked: "Réservé",
+      full: "Complet",
+      available: "Disponible",
+      placesLeft: "places restantes",
+      nextSessionTitle: "Prochaine séance",
+      viewOnSchedule: "Voir sur le planning",
+      viewSchedule: "Voir le planning",
+      viewFullSchedule: "Voir le planning complet",
+      defaultLessonDesc: "Séance collective de perfectionnement.",
+      discipline: "Discipline",
+      instructor: "Moniteur",
+      noUpcomingSessions: "Aucune séance prévue prochainement.",
+      bookFirstSession: "Réserver ma première séance",
+    },
+    
     // Lesson Modal
     modals: {
       title: "Intitulé / Désignation",
@@ -69,6 +86,21 @@ export const planningTranslations = {
       timeHelp: "L'heure de début de la séance.",
       capacityHelp: "Le nombre maximum de cavaliers autorisés pour cette séance.",
       levelHelp: "Sélectionnez le niveau actuel du cavalier. Les niveaux gérés ici vont de Galop 1 à Galop 4 (équivalent Faris 1 à 4).",
+      addLesson: "Nouvelle Séance",
+      editLesson: "Édition Séance",
+      lessonTitlePlaceholder: "Ex: Perfectionnement Obstacle",
+      lessonType: "Nature de la séance",
+      lessonTypeClub: "Séance Club",
+      lessonTypePrivate: "Cours Particulier",
+      lessonTypeEvent: "Événement",
+      lessonTypeStage: "Stage",
+      date: "Date prévue",
+      startTime: "Heure de début",
+      duration: "Durée (min)",
+      instructor: "Moniteur en charge",
+      selectInstructor: "Choisir un moniteur...",
+      maxRiders: "Capacité maximale",
+      minLevel: "Niveau minimum (Galop)",
     },
     
     // Planning times

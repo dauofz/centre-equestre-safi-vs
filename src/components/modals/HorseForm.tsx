@@ -33,16 +33,16 @@ export const HorseForm: React.FC<HorseFormProps> = ({
   return (
     <div className="bg-[#F9F9F5] -mx-8 py-10 px-8 space-y-8">
       {/* IDENTITÉ & ADMINISTRATION */}
-      <FormSection title={t('card_identity_title')} icon={UserIcon}>
+      <FormSection title={t('modals.identityTitle') || "Identité & Informations"} icon={UserIcon}>
         <div className="flex flex-col lg:flex-row gap-10">
           {/* Photo Upload (Drag & Drop) */}
           <div className="flex flex-col items-center gap-4 shrink-0">
             <AssetUpload 
-              label="Portrait de l'Équidé"
+              label={t('modals.portrait')}
               type="image"
               value={formData.portraitUrl}
               onUpload={(url) => setFormData({...formData, portraitUrl: url})}
-              helperText="Format carré recommandé. Utilisé pour les fiches de soins."
+              helperText={t('modals.portraitHelp')}
               className="w-48"
             />
           </div>
@@ -51,12 +51,12 @@ export const HorseForm: React.FC<HorseFormProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <div className="flex items-center justify-between px-1">
-                  <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('horseName')}</label>
-                  <HelpIcon text="Le nom officiel de l'équidé tel qu'enregistré sur son passeport IFCE." />
+                  <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('modals.name')}</label>
+                  <HelpIcon text={t('modals.nameHelp')} />
                 </div>
                 <input 
                   required
-                  placeholder="Ex: Jumper de l'Olympe"
+                  placeholder={t('modals.namePlaceholder')}
                   className="w-full px-6 py-4 rounded-3xl bg-[#FAFAF8] border-none text-sm font-bold text-olive focus:outline-none focus:ring-2 focus:ring-gold/20 transition-all shadow-sm"
                   value={formData.name || ''}
                   onChange={(e) => setFormData({...formData, name: e.target.value})}
@@ -64,8 +64,8 @@ export const HorseForm: React.FC<HorseFormProps> = ({
               </div>
               <div className="space-y-2">
                 <div className="flex items-center justify-between px-1">
-                  <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('race') || 'Race'}</label>
-                  <HelpIcon text="Sélectionnez la race prédominante pour identifier ses besoins morphologiques." />
+                  <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('modals.breed') || "Race"}</label>
+                  <HelpIcon text={t('modals.breedHelp') || "La race ou l'origine de l'équidé."} />
                 </div>
                 <div className="relative group">
                   <select 
@@ -73,7 +73,7 @@ export const HorseForm: React.FC<HorseFormProps> = ({
                     value={formData.breed || ''}
                     onChange={(e) => setFormData({...formData, breed: e.target.value})}
                   >
-                    <option value="">{t('select')}</option>
+                    <option value="">{t('modals.selectBreed') || "Sélectionner une race..."}</option>
                     {HORSE_BREEDS.map(breed => (
                       <option key={breed} value={breed}>{breed}</option>
                     ))}
@@ -87,8 +87,8 @@ export const HorseForm: React.FC<HorseFormProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="space-y-2">
                 <div className="flex items-center justify-between px-1">
-                  <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('sex')}</label>
-                  <HelpIcon text="Permet de gérer les affinités de paddock et les comportements spécifiques." />
+                  <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('modals.sexLabel')}</label>
+                  <HelpIcon text={t('modals.sexHelp')} />
                 </div>
                 <div className="relative group">
                   <select 
@@ -96,18 +96,18 @@ export const HorseForm: React.FC<HorseFormProps> = ({
                     value={formData.sex || ''}
                     onChange={(e) => setFormData({...formData, sex: e.target.value})}
                   >
-                    <option value="">{t('select')}</option>
-                    <option value="M">{t('male')}</option>
-                    <option value="F">{t('female')}</option>
-                    <option value="G">{t('gelding')}</option>
+                    <option value="">{t('modals.select') || "Sélectionner..."}</option>
+                    <option value="M">{t('modals.male') || "Mâle"}</option>
+                    <option value="F">{t('modals.female') || "Femelle"}</option>
+                    <option value="G">{t('modals.gelding') || "Hongre"}</option>
                   </select>
                   <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-olive/20 pointer-events-none group-hover:text-gold/40 transition-colors" />
                 </div>
               </div>
               <div className="space-y-2">
                 <div className="flex items-center justify-between px-1">
-                  <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('birthDate')}</label>
-                  <HelpIcon text="Utilisé pour le calcul de l'âge et la planification des protocoles de vieux chevaux." />
+                  <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('modals.birthDate')}</label>
+                  <HelpIcon text={t('modals.birthDateHelp')} />
                 </div>
                 <input 
                   type="date"
@@ -118,11 +118,11 @@ export const HorseForm: React.FC<HorseFormProps> = ({
               </div>
               <div className="space-y-2">
                 <div className="flex items-center justify-between px-1">
-                  <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('coatColor')}</label>
-                  <HelpIcon text="La couleur de robe dominante pour faciliter l'identification visuelle." />
+                  <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('modals.coatColorLabel')}</label>
+                  <HelpIcon text={t('modals.coatColorHelp')} />
                 </div>
                 <input 
-                  placeholder="Ex: Bai brun"
+                  placeholder={t('modals.coatColorPlaceholder')}
                   className="w-full px-6 py-4 rounded-3xl bg-[#FAFAF8] border-none text-sm font-bold text-olive focus:outline-none focus:ring-2 focus:ring-gold/20 transition-all shadow-sm"
                   value={formData.coatColor || ''}
                   onChange={(e) => setFormData({...formData, coatColor: e.target.value})}
@@ -135,8 +135,8 @@ export const HorseForm: React.FC<HorseFormProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mt-8">
           <div className="space-y-2">
             <div className="flex items-center justify-between px-1">
-              <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('sire')}</label>
-              <HelpIcon text="Nom du père pour le suivi généalogique." />
+              <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('modals.sireLabel')}</label>
+              <HelpIcon text={t('modals.sireHelp')} />
             </div>
             <input 
               className="w-full px-6 py-4 rounded-3xl bg-[#FAFAF8] border-none text-sm font-bold text-olive focus:outline-none focus:ring-2 focus:ring-gold/20 transition-all shadow-sm"
@@ -146,8 +146,8 @@ export const HorseForm: React.FC<HorseFormProps> = ({
           </div>
           <div className="space-y-2">
             <div className="flex items-center justify-between px-1">
-              <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('dam')}</label>
-              <HelpIcon text="Nom de la mère pour le suivi généalogique." />
+              <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('modals.damLabel')}</label>
+              <HelpIcon text={t('modals.damHelp')} />
             </div>
             <input 
               className="w-full px-6 py-4 rounded-3xl bg-[#FAFAF8] border-none text-sm font-bold text-olive focus:outline-none focus:ring-2 focus:ring-gold/20 transition-all shadow-sm"
@@ -157,11 +157,11 @@ export const HorseForm: React.FC<HorseFormProps> = ({
           </div>
           <div className="space-y-2">
             <div className="flex items-center justify-between px-1">
-              <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('microchip')}</label>
-              <HelpIcon text="Identification électronique unique à 15 chiffres." />
+              <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('modals.microchipLabel')}</label>
+              <HelpIcon text={t('modals.microchipHelp')} />
             </div>
             <input 
-              placeholder="000000000000000"
+              placeholder={t('modals.microchipPlaceholder') || "000000000000000"}
               className="w-full px-6 py-4 rounded-3xl bg-[#FAFAF8] border-none text-sm font-bold text-olive focus:outline-none focus:ring-2 focus:ring-gold/20 transition-all shadow-sm"
               value={formData.microchip || ''}
               onChange={(e) => setFormData({...formData, microchip: e.target.value})}
@@ -169,11 +169,11 @@ export const HorseForm: React.FC<HorseFormProps> = ({
           </div>
           <div className="space-y-2">
             <div className="flex items-center justify-between px-1">
-              <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('passportNumber')}</label>
-              <HelpIcon text="Référence du fascicule IFCE ou livret d'identification." />
+              <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('modals.passportIDLabel')}</label>
+              <HelpIcon text={t('modals.passportHelp')} />
             </div>
             <input 
-              placeholder="Ex: 50A12345"
+              placeholder={t('modals.passportPlaceholder') || "Ex: 50A12345"}
               className="w-full px-6 py-4 rounded-3xl bg-[#FAFAF8] border-none text-sm font-bold text-olive focus:outline-none focus:ring-2 focus:ring-gold/20 transition-all shadow-sm"
               value={formData.passportNumber || ''}
               onChange={(e) => setFormData({...formData, passportNumber: e.target.value})}
@@ -184,12 +184,12 @@ export const HorseForm: React.FC<HorseFormProps> = ({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         {/* GESTION & ÉTAT */}
-        <FormSection title={t('management')} icon={Settings}>
+        <FormSection title={t('modals.management')} icon={Settings}>
           <div className="space-y-6">
              <div className="space-y-2">
                 <div className="flex items-center justify-between px-1">
-                  <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('modals.status')}</label>
-                  <HelpIcon text="Affecte la visibilité dans les cours et les plannings de travail." />
+                  <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('modals.statusLabel')}</label>
+                  <HelpIcon text={t('modals.statusHelp')} />
                 </div>
                 <div className="relative group">
                   <select 
@@ -197,17 +197,17 @@ export const HorseForm: React.FC<HorseFormProps> = ({
                     value={formData.status || 'Active'} 
                     onChange={e => setFormData({...formData, status: e.target.value})}
                   >
-                    <option value="Active">{t('Active')}</option>
-                    <option value="Resting">{t('Resting')}</option>
-                    <option value="Injured">{t('Injured')}</option>
+                    <option value="Active">{t('modals.healthy')}</option>
+                    <option value="Resting">{t('modals.resting')}</option>
+                    <option value="Injured">{t('modals.injured')}</option>
                   </select>
                   <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-olive/20 pointer-events-none group-hover:text-gold/40 transition-colors" />
                 </div>
              </div>
              <div className="space-y-2">
                 <div className="flex items-center justify-between px-1">
-                  <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('modals.ownerType')}</label>
-                  <HelpIcon text="Définit qui est responsable de la facturation des soins et de la pension." />
+                  <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('modals.ownerTypeLabel')}</label>
+                  <HelpIcon text={t('modals.ownerTypeHelp')} />
                 </div>
                 <div className="relative group">
                   <select 
@@ -215,8 +215,8 @@ export const HorseForm: React.FC<HorseFormProps> = ({
                     value={formData.ownerType || 'CES'} 
                     onChange={e => setFormData({...formData, ownerType: e.target.value})}
                   >
-                    <option value="CES">Centre Équestre</option>
-                    <option value="Private">Propriétaire Privé</option>
+                    <option value="CES">{t('modals.ownerCES')}</option>
+                    <option value="Private">{t('modals.ownerPrivate')}</option>
                   </select>
                   <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-olive/20 pointer-events-none group-hover:text-gold/40 transition-colors" />
                 </div>
@@ -225,12 +225,12 @@ export const HorseForm: React.FC<HorseFormProps> = ({
         </FormSection>
 
         {/* SANTÉ */}
-        <FormSection title={t('healthStatus')} icon={Activity}>
+        <FormSection title={t('modals.healthTitle') || "Santé & Suivi"} icon={Activity}>
           <div className="space-y-6">
              <div className="space-y-2">
                 <div className="flex items-center justify-between px-1">
-                  <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('currentHealth')}</label>
-                  <HelpIcon text="Un indicateur visuel pour l'équipe sur le terrain." />
+                  <label className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('modals.healthStatusLabel')}</label>
+                  <HelpIcon text={t('modals.healthStatusHelp')} />
                 </div>
                 <div className="relative group">
                   <select 
@@ -238,9 +238,9 @@ export const HorseForm: React.FC<HorseFormProps> = ({
                     value={formData.healthStatus || 'healthy'} 
                     onChange={e => setFormData({...formData, healthStatus: e.target.value})}
                   >
-                    <option value="healthy">En pleine forme</option>
-                    <option value="treatment">En traitement</option>
-                    <option value="critical">Urgent / Alerte</option>
+                    <option value="healthy">{t('modals.healthy')}</option>
+                    <option value="treatment">{t('modals.treatment')}</option>
+                    <option value="critical">{t('modals.critical')}</option>
                   </select>
                   <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-olive/20 pointer-events-none group-hover:text-gold/40 transition-colors" />
                 </div>

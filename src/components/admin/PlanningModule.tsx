@@ -77,7 +77,7 @@ export const PlanningModule: React.FC<PlanningModuleProps> = ({
         accept=".csv,.json"
       />
       <ModuleControls 
-        title={t('planningModule')}
+        title={t('planning.planningModule')}
         viewMode={viewMode}
         setViewMode={setViewMode}
         search={search}
@@ -85,9 +85,9 @@ export const PlanningModule: React.FC<PlanningModuleProps> = ({
         sortBy={sortBy}
         setSortBy={setSortBy}
         sortOptions={sortOptions}
-        placeholder={t('searchLesson')}
+        placeholder={t('planning.searchLesson')}
         count={filteredLessons.length}
-        countLabel={t('sessionsCount')}
+        countLabel={t('planning.sessionsCount')}
         actions={
           <div className="flex gap-2 w-full sm:w-auto">
             <Button 
@@ -105,7 +105,7 @@ export const PlanningModule: React.FC<PlanningModuleProps> = ({
               <Download className="w-3 h-3 mr-2" /> {t('exportData')}
             </Button>
             <Button onClick={onAddLesson} className="px-6 py-2 bg-olive text-white rounded-xl text-[10px] grow sm:grow-0">
-              <Plus className="w-3 h-3 mr-2 shadow-xl" /> {t('addLesson')}
+              <Plus className="w-3 h-3 mr-2 shadow-xl" /> {t('planning.addLesson')}
             </Button>
           </div>
         }
@@ -122,7 +122,7 @@ export const PlanningModule: React.FC<PlanningModuleProps> = ({
               <Clock className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-gold">Prochaine séance</p>
+              <p className="text-[10px] font-black uppercase tracking-widest text-gold">{t('planning.nextSessionTitle')}</p>
               <h4 className="text-lg font-serif italic text-olive">{nextSession.title}</h4>
             </div>
           </div>
@@ -177,9 +177,9 @@ export const PlanningModule: React.FC<PlanningModuleProps> = ({
             </div>
             {lessons.length === 0 && (
               <div className="mt-8 py-10 text-center bg-olive/5 rounded-3xl border-2 border-dashed border-olive/10">
-                <p className="text-olive/40 italic font-serif">{t('noLessonsFound') || "Aucune séance planifiée sur cette période"}</p>
+                <p className="text-olive/40 italic font-serif">{t('planning.noLessonsFound')}</p>
                 <Button onClick={onAddLesson} variant="ghost" className="mt-4 text-gold hover:bg-gold/5 text-[10px] font-black uppercase tracking-widest">
-                  {t('addLesson')}
+                  {t('planning.addLesson')}
                 </Button>
               </div>
             )}
@@ -191,10 +191,10 @@ export const PlanningModule: React.FC<PlanningModuleProps> = ({
                 <div className="w-20 h-20 bg-olive/5 rounded-full flex items-center justify-center text-olive/20 mb-6">
                   <CalendarIcon className="w-10 h-10" />
                 </div>
-                <h4 className="text-xl font-serif italic text-olive mb-2">{t('noLessonsFound') || "Aucune séance trouvée"}</h4>
+                <h4 className="text-xl font-serif italic text-olive mb-2">{t('planning.noLessonsFound')}</h4>
                 <p className="text-sm text-olive/40 mb-8 max-w-xs mx-auto">Essayez d'ajuster votre recherche ou planifiez une nouvelle séance.</p>
                 <Button onClick={onAddLesson} className="bg-olive text-white px-8 py-3 rounded-full text-[10px] font-black uppercase tracking-widest shadow-lg shadow-olive/20">
-                  <Plus className="w-4 h-4 mr-2" /> {t('addLesson')}
+                  <Plus className="w-4 h-4 mr-2" /> {t('planning.addLesson')}
                 </Button>
               </div>
             ) : (
@@ -219,7 +219,7 @@ export const PlanningModule: React.FC<PlanningModuleProps> = ({
                     <h5 className="font-bold text-olive mb-1">{lesson.title}</h5>
                     <div className="flex items-center gap-4 text-[10px] font-black uppercase tracking-widest text-olive/40">
                       <span className="flex items-center gap-1"><CalendarIcon className="w-3 h-3" /> {format(lesson.start, 'HH:mm')}</span>
-                      <span className="flex items-center gap-1"><Users className="w-3 h-3" /> {isNaN(parseInt(lesson.capacity)) ? '0' : lesson.capacity} {t('places')}</span>
+                      <span className="flex items-center gap-1"><Users className="w-3 h-3" /> {isNaN(parseInt(lesson.capacity)) ? '0' : lesson.capacity} {t('planning.places')}</span>
                       <span className="px-2 py-0.5 rounded-full bg-olive/5 text-olive/60">{lesson.level}</span>
                     </div>
                   </div>
