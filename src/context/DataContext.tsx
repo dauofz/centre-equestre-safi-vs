@@ -1,11 +1,10 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState, useRef } from 'react';
 import { collection, onSnapshot, query, orderBy, doc, where } from 'firebase/firestore';
 import { db, handleFirestoreError } from '../lib/firebase';
-import { Horse, Lesson, ClubSettings, OperationType } from '../types';
+import { Lesson, ClubSettings, OperationType } from '../types';
 import { useAuth } from './AuthContext';
 
 interface DataContextType {
-  horses: Horse[];
   lessons: Lesson[];
   news: any[];
   vitrineConfig: any;
@@ -21,7 +20,6 @@ interface DataContextType {
 }
 
 const DataContext = createContext<DataContextType>({
-  horses: [],
   lessons: [],
   news: [],
   vitrineConfig: null,
@@ -40,7 +38,6 @@ export const useData = () => useContext(DataContext);
 
 export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, isAdmin, isStaff } = useAuth();
-  const [horses, setHorses] = useState<Horse[]>([]);
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [news, setNews] = useState<any[]>([]);
   const [vitrineConfig, setVitrineConfig] = useState<any>(null);
@@ -53,45 +50,164 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [roles, setRoles] = useState<any[]>([]);
   const [galopLevels, setGalopLevels] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const loadedSubsystems = useRef<Set<string>>(new Set());
+
+  const markLoaded = (name: string) => {
+    loadedSubsystems.current.add(name);
+    
+    // Determine what we need to wait for
+    const required = new Set(['club', 'galops', 'vitrine', 'languages', 'news']);
+    
+    if (user) {
+      required.add('lessons');
+      required.add('bookings');
+      required.add('transactions');
+      
+      if (isStaff) {
+        required.add('members');
+        required.add('stocks');
+        required.add('roles');
+      }
+    }
+    
+    // Check if all required subsystems are loaded
+    const allReady = Array.from(required).every(req => loadedSubsystems.current.has(req));
+    if (allReady) {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
     // Config and Vitrine are public
     const unsubClub = onSnapshot(doc(db, 'configuration', 'settings'), (snap) => {
       if (snap.exists()) setClubSettings(snap.data() as ClubSettings);
-    }, (e) => handleFirestoreError(e, OperationType.GET, 'configuration/settings'));
+      markLoaded('club');
+    }, (e) => {
+      markLoaded('club');
+      handleFirestoreError(e, OperationType.GET, 'configuration/settings');
+    });
 
     const unsubGalops = onSnapshot(query(collection(db, 'galop_levels'), orderBy('order')), (snap) => {
       setGalopLevels(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    }, (e) => handleFirestoreError(e, OperationType.GET, 'galop_levels'));
+      markLoaded('galops');
+    }, (e) => {
+      markLoaded('galops');
+      handleFirestoreError(e, OperationType.GET, 'galop_levels');
+    });
+
+    // Bridge: read from both showcase_settings (legacy) AND site_sections (new)
+    // Legacy components (Navbar, Footer, Hero, etc.) use vitrineConfig
+    // ShowcaseManager writes to site_sections — we extract vitrineConfig-compatible fields
+    let showcaseSettingsData: Record<string, any> = {};
+    let siteSectionsData: Record<string, any> = {};
+
+    const buildVitrineConfig = () => {
+      const merged = { ...showcaseSettingsData, ...siteSectionsData };
+      if (Object.keys(merged).length > 0) {
+        setVitrineConfig(merged);
+      } else {
+        setVitrineConfig({});
+      }
+    };
 
     const unsubVitrine = onSnapshot(collection(db, 'showcase_settings'), (snap) => {
-      let combined = {};
+      let combined: Record<string, any> = {};
       snap.docs.forEach(d => {
         if (d.id.startsWith('section_')) {
           combined = { ...combined, ...d.data() };
         } else if (d.id === 'public_content') {
-          // Keep as base for backward compatibility until all sections are migrated
           combined = { ...d.data(), ...combined };
+        } else {
+          combined = { ...combined, ...d.data() };
         }
       });
-      if (Object.keys(combined).length > 0) {
-        console.log("DataContext: Vitrine Config merged from sections", combined);
-        setVitrineConfig(combined);
+      showcaseSettingsData = combined;
+      buildVitrineConfig();
+      markLoaded('vitrine');
+    }, (e) => {
+      markLoaded('vitrine');
+      handleFirestoreError(e, OperationType.GET, 'showcase_settings');
+    });
+
+    // Also subscribe to site_sections to bridge new section data into vitrineConfig
+    const unsubSiteSections = onSnapshot(
+      query(collection(db, 'site_sections'), orderBy('order', 'asc')),
+      (snap) => {
+        const sectionData: Record<string, any> = {};
+        snap.docs.forEach(d => {
+          const data = d.data();
+          // Extract vitrineConfig-compatible fields from sections
+          const type = data.type;
+          if (type === 'hero_fullscreen' || type === 'hero_slider') {
+            const content = data.content || {};
+            if (content.title) sectionData.heroTitle = typeof content.title === 'object' ? content.title.fr || '' : content.title;
+            if (content.subtitle) sectionData.heroSlogan = typeof content.subtitle === 'object' ? content.subtitle.fr || '' : content.subtitle;
+            if (data.media?.url) sectionData.heroImage = data.media.url;
+            if (data.media?.urls) sectionData.heroSlides = data.media.urls;
+          }
+          if (type === 'footer_modular') {
+            const content = data.content || {};
+            if (content.title) sectionData.heroTitle = typeof content.title === 'object' ? content.title.fr || '' : content.title;
+            if (content.contact) {
+              sectionData.footerAddress = content.contact.address;
+              sectionData.phone = content.contact.phone;
+              sectionData.email = content.contact.email;
+            }
+            if (content.socials) {
+              sectionData.instagramLink = content.socials.instagram;
+              sectionData.facebookLink = content.socials.facebook;
+              sectionData.youtubeLink = content.socials.youtube;
+            }
+            if (content.brandSlogan) sectionData.footerDesc = typeof content.brandSlogan === 'object' ? content.brandSlogan.fr || '' : content.brandSlogan;
+            if (content.copyright) sectionData.footerCopyright = typeof content.copyright === 'object' ? content.copyright.fr || '' : content.copyright;
+          }
+          if (type === 'pricing_tiers') {
+            const items = (data.content?.items || []).map((item: any) => ({
+              title: typeof item.title === 'object' ? item.title.fr || '' : item.title,
+              price: item.price,
+              period: typeof item.period === 'object' ? item.period.fr || '' : item.period,
+              features: (item.features || []).map((f: any) => typeof f === 'object' ? f.fr || '' : f),
+            }));
+            if (items.length > 0) sectionData.pricing = items;
+          }
+          if (type === 'bento_services') {
+            const content = data.content || {};
+            if (content.title) sectionData.servicesTitle = typeof content.title === 'object' ? content.title.fr || '' : content.title;
+          }
+          // Extract media URLs for legacy components
+          if (data.media?.url) {
+            sectionData[`${type}_image`] = data.media.url;
+          }
+        });
+        siteSectionsData = sectionData;
+        buildVitrineConfig();
+      },
+      (e) => {
+        handleFirestoreError(e, OperationType.GET, 'site_sections');
       }
-    }, (e) => handleFirestoreError(e, OperationType.GET, 'showcase_settings'));
+    );
 
     const unsubLanguages = onSnapshot(doc(db, 'settings', 'languages'), (snap) => {
       if (snap.exists()) setLanguageConfig(snap.data());
-    }, (e) => handleFirestoreError(e, OperationType.GET, 'settings/languages'));
+      markLoaded('languages');
+    }, (e) => {
+      markLoaded('languages');
+      handleFirestoreError(e, OperationType.GET, 'settings/languages');
+    });
 
     const unsubNews = onSnapshot(query(collection(db, 'news'), orderBy('createdAt', 'desc')), (snap) => {
       setNews(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    }, (e) => handleFirestoreError(e, OperationType.GET, 'news'));
+      markLoaded('news');
+    }, (e) => {
+      markLoaded('news');
+      handleFirestoreError(e, OperationType.GET, 'news');
+    });
 
     return () => {
       unsubClub();
       unsubGalops();
       unsubVitrine();
+      unsubSiteSections();
       unsubLanguages();
       unsubNews();
     };
@@ -99,18 +215,23 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     if (!user) {
-      setHorses([]);
       setLessons([]);
       setBookings([]);
       setMembersList([]);
       setStocks([]);
       setTransactions([]);
+      
+      // If there is no user, we are fully loaded if public is loaded
+      const authKeys = ['lessons', 'bookings', 'transactions', 'members', 'stocks', 'roles'];
+      authKeys.forEach(k => loadedSubsystems.current.delete(k));
+      
+      const required = ['club', 'galops', 'vitrine', 'languages', 'news'];
+      const allPublicLoaded = required.every(k => loadedSubsystems.current.has(k));
+      if (allPublicLoaded) {
+        setLoading(false);
+      }
       return;
     }
-
-    const unsubHorses = onSnapshot(query(collection(db, 'horses'), orderBy('name')), (snap) => {
-      setHorses(snap.docs.map(d => ({ id: d.id, ...d.data() } as Horse)));
-    }, (e) => handleFirestoreError(e, OperationType.GET, 'horses'));
 
     const unsubLessons = onSnapshot(query(collection(db, 'lessons'), orderBy('start')), (snap) => {
       setLessons(snap.docs.map(d => {
@@ -122,7 +243,11 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
           end: data.end?.toDate?.() || data.end
         } as Lesson;
       }));
-    }, (e) => handleFirestoreError(e, OperationType.GET, 'lessons'));
+      markLoaded('lessons');
+    }, (e) => {
+      markLoaded('lessons');
+      handleFirestoreError(e, OperationType.GET, 'lessons');
+    });
 
     const bookingsQuery = isStaff 
       ? collection(db, 'bookings') 
@@ -130,20 +255,30 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     
     const unsubBookings = onSnapshot(bookingsQuery, (snap) => {
       setBookings(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    }, (error) => {
-      handleFirestoreError(error, OperationType.GET, 'bookings');
+      markLoaded('bookings');
+    }, (e) => {
+      markLoaded('bookings');
+      handleFirestoreError(e, OperationType.GET, 'bookings');
     });
 
     const unsubMembers = isStaff 
       ? onSnapshot(collection(db, 'members'), (snap) => {
           setMembersList(snap.docs.map(d => ({ uid: d.id, ...d.data() })));
-        }, (e) => handleFirestoreError(e, OperationType.GET, 'members'))
+          markLoaded('members');
+        }, (e) => {
+          markLoaded('members');
+          handleFirestoreError(e, OperationType.GET, 'members');
+        })
       : () => {};
 
     const unsubStocks = isStaff 
       ? onSnapshot(collection(db, 'stocks'), (snap) => {
           setStocks(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-        }, (e) => handleFirestoreError(e, OperationType.GET, 'stocks'))
+          markLoaded('stocks');
+        }, (e) => {
+          markLoaded('stocks');
+          handleFirestoreError(e, OperationType.GET, 'stocks');
+        })
       : () => {};
 
     const unsubTrans = onSnapshot(
@@ -152,22 +287,26 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         : query(collection(db, 'transactions'), where('memberUid', '==', user.uid), orderBy('date', 'desc')),
       (snap) => {
         setTransactions(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+        markLoaded('transactions');
       }, 
-      (e) => handleFirestoreError(e, OperationType.GET, 'transactions')
+      (e) => {
+        markLoaded('transactions');
+        handleFirestoreError(e, OperationType.GET, 'transactions');
+      }
     );
 
     const unsubRoles = isStaff 
       ? onSnapshot(collection(db, 'roles'), (snap) => {
           setRoles(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+          markLoaded('roles');
         }, (e) => {
           console.warn('DataContext: Roles load failed:', e);
-          // Don't throw for roles as they might not exist yet
           setRoles([]);
+          markLoaded('roles');
         })
       : () => {};
 
     return () => {
-      unsubHorses();
       unsubLessons();
       unsubBookings();
       unsubMembers();
@@ -179,9 +318,9 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   return (
     <DataContext.Provider value={{ 
-      horses, lessons, news, vitrineConfig, languageConfig, clubSettings, 
+      lessons, news, vitrineConfig, languageConfig, clubSettings, 
       bookings, membersList, stocks, transactions, roles, galopLevels,
-      loading: false 
+      loading 
     }}>
       {children}
     </DataContext.Provider>
