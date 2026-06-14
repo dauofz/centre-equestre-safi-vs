@@ -8,6 +8,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { doc, setDoc, addDoc, collection, getDocs, query, orderBy, limit, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { db, handleFirestoreError } from '../lib/firebase';
 import { OperationType, Horse } from '../types';
+import { ModalHeader } from './admin/shared/ModalHeader';
+import { ModalFooter } from './admin/shared/ModalFooter';
 
 const MemberForm = lazy(() => import('./modals/MemberForm').then(m => ({ default: m.MemberForm })));
 const StockForm = lazy(() => import('./modals/StockForm').then(m => ({ default: m.StockForm })));
@@ -502,31 +504,13 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
     <AnimatePresence>
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[10000] flex items-center justify-center p-4 md:p-6 bg-olive/40 backdrop-blur-md" onClick={handleClose}>
         <motion.div initial={{ scale: 0.9, y: 20 }} animate={{ scale: 1, y: 0 }} onClick={(e) => e.stopPropagation()} className={cn("bg-cream w-full rounded-[40px] shadow-2xl border border-white/50 overflow-hidden flex flex-col max-h-[90vh]", (type !== 'lesson') ? "max-w-6xl md:max-w-[1200px]" : "max-w-2xl")}>
-          <div className="bg-olive p-6 md:p-8 text-cream flex justify-between items-center shrink-0">
-            <div className="flex items-center gap-4">
-              <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center">
-                {isAddingHorse || type === 'horse' ? <HorseIcon className="w-6 h-6" /> : type === 'member' ? <UserIcon className="w-6 h-6" /> : type === 'stock' ? <Package className="w-6 h-6" /> : type === 'lesson' ? <Calendar className="w-6 h-6" /> : <DollarSign className="w-6 h-6" />}
-              </div>
-              <div>
-                <h3 className="text-lg md:text-xl font-serif italic text-white uppercase tracking-widest">
-                  {isAddingHorse 
-                    ? (t('modals.addHorseAction') || "Nouveau Cheval")
-                    : type === 'member' 
-                      ? ((formData.roles || []).some((r: any) => r !== 'rider' && r !== 'tuteur') 
-                        ? (isNew ? (t('modals.newStaffMember') || "Nouveau Membre Staff") : (t('modals.editStaffMember') || "Édition Membre Staff")) 
-                        : (isNew ? (t('modals.newRider') || "Nouvel Adhérent") : (t('modals.editRider') || "Édition Adhérent"))) 
-                      : type === 'horse' 
-                        ? (isNew ? (t('modals.newHorse') || "Nouveau Cheval") : (t('modals.editHorse') || "Édition Cheval")) 
-                        : type === 'stock' 
-                          ? (isNew ? (t('modals.newitem') || "Nouvel Article") : (t('modals.editItem') || "Modifier l'Article")) 
-                          : type === 'lesson' 
-                            ? (isNew ? (t('modals.addLesson') || "Nouvelle Séance") : (t('modals.editLesson') || "Modifier la Séance")) 
-                            : (isNew ? (t('modals.addTransaction') || "Nouvelle Transaction") : (t('modals.editTransaction') || "Modifier la Transaction"))}
-                </h3>
-              </div>
-            </div>
-            <button onClick={handleClose} className="p-2 hover:bg-white/10 rounded-full transition-colors"><X className="w-6 h-6" /></button>
-          </div>
+          <ModalHeader
+            type={type}
+            isNew={isNew}
+            isAddingHorse={isAddingHorse}
+            formData={formData}
+            onClose={handleClose}
+          />
 
           {type === 'member' && !isAddingHorse && (
             <div className="flex border-b border-olive/10 px-6 gap-6 overflow-x-auto no-scrollbar bg-white/50 shrink-0">
@@ -553,30 +537,24 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
             </div>
           </div>
 
-          <div className="sticky bottom-0 z-[100] px-4 py-4 md:p-8 bg-white/95 backdrop-blur-sm border-t border-olive/5 flex flex-col md:flex-row justify-between items-stretch md:items-center gap-4 md:gap-6 shrink-0 shadow-[0_-10px_30px_rgba(0,0,0,0.05)]">
-            <div className="flex items-center justify-between md:justify-start gap-6">
-              {type === 'transaction' ? (
-                <div className="flex flex-col gap-0.5">
-                  <span className="text-[8px] font-black uppercase text-olive/30 tracking-[0.2em]">{t('modals.total')}</span>
-                  <span className="text-xl md:text-3xl font-black text-olive">{(formData.totalTTC || 0).toLocaleString()} <span className="text-[10px] md:text-sm text-olive/40 font-serif italic select-none">MAD</span></span>
-                </div>
-              ) : (
-                <div className="flex items-center gap-4">
-                  {!isNew && !isAddingHorse && (
-                    <><button type="button" onClick={confirmDelete} className="flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest text-rose-500 hover:bg-rose-50 transition-all"><AlertTriangle className="w-3 h-3" /> {t('modals.delete')}</button>
-                    <button type="button" onClick={handleArchive} className="flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest text-olive/40 hover:text-olive hover:bg-olive/5 transition-all"><Share2 className="w-3 h-3" /> {t('modals.archive')}</button></>
-                  )}
-                  {isAddingHorse && <button type="button" onClick={() => { setIsAddingHorse(false); setFormData(memberFormBackup); setMemberFormBackup(null); setError(null); }} className="text-[10px] font-black uppercase tracking-widest text-olive/40 hover:text-olive transition-all">{t('modals.cancel')} ({t('modals.backToMember')})</button>}
-                </div>
-              )}
-            </div>
-            <div className="flex items-center gap-4">
-              <button type="button" onClick={handleClose} className="hidden md:block text-[10px] font-black uppercase tracking-widest text-olive/40 hover:text-gold transition-colors px-4 py-2">{t('modals.cancel')}</button>
-              <Button type="submit" form="management-form" disabled={loading || isSuccess || !isFormValid} className={cn("flex-1 md:flex-none md:px-12 py-5 md:py-6 rounded-full bg-olive hover:bg-gold text-white text-[10px] font-black uppercase tracking-widest shadow-2xl transition-all", (isSuccess) && "bg-green-600", (!isFormValid && !loading) && "opacity-20 grayscale pointer-events-none")}>
-                {loading ? t('modals.saving') : isSuccess ? t('modals.success') : t('modals.save')}
-              </Button>
-            </div>
-          </div>
+          <ModalFooter
+            type={type}
+            isNew={isNew}
+            isAddingHorse={isAddingHorse}
+            loading={loading}
+            isSuccess={isSuccess}
+            isFormValid={isFormValid}
+            formData={formData}
+            onClose={handleClose}
+            onConfirmDelete={confirmDelete}
+            onArchive={handleArchive}
+            onBackToMember={isAddingHorse ? () => {
+              setIsAddingHorse(false);
+              setFormData(memberFormBackup);
+              setMemberFormBackup(null);
+              setError(null);
+            } : undefined}
+          />
         </motion.div>
       </motion.div>
     </AnimatePresence>
