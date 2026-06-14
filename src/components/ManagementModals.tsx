@@ -1,18 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, Suspense, lazy } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, Save, User as UserIcon, Trophy as HorseIcon, Package, Calendar, DollarSign, ShieldAlert, Lock, Check, AlertTriangle, Share2 } from 'lucide-react';
+import { X, Save, User as UserIcon, Trophy as HorseIcon, Package, Calendar, DollarSign, ShieldAlert, Lock, Check, AlertTriangle, Share2, Loader2 } from 'lucide-react';
 import { Button } from './ui/Button';
 import { cn } from '../lib/utils';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { doc, setDoc, addDoc, collection, getDocs, query, orderBy, limit, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { db, handleFirestoreError } from '../lib/firebase';
 import { OperationType, Horse } from '../types';
-import { useAllLanguages } from '../hooks/useAllLanguages';
-import { MemberForm } from './modals/MemberForm';
-import { StockForm } from './modals/StockForm';
-import { TransactionForm } from './modals/TransactionForm';
-import { LessonForm } from './modals/LessonForm';
-import { HorseForm } from './modals/HorseForm';
+
+const MemberForm = lazy(() => import('./modals/MemberForm').then(m => ({ default: m.MemberForm })));
+const StockForm = lazy(() => import('./modals/StockForm').then(m => ({ default: m.StockForm })));
+const TransactionForm = lazy(() => import('./modals/TransactionForm').then(m => ({ default: m.TransactionForm })));
+const LessonForm = lazy(() => import('./modals/LessonForm').then(m => ({ default: m.LessonForm })));
+const HorseForm = lazy(() => import('./modals/HorseForm').then(m => ({ default: m.HorseForm })));
 
 import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationContext';
@@ -35,11 +36,41 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
   const [loading, setLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { allLangs } = useAllLanguages();
+  const queryClient = useQueryClient();
+  const isMemberOrLesson = type === 'member' || type === 'lesson';
+  const needsHorses = type === 'member' || type === 'lesson' || type === 'transaction';
 
-  const [availableHorses, setAvailableHorses] = useState<Horse[]>([]);
-  const [members, setMembers] = useState<any[]>([]);
-  const [instructors, setInstructors] = useState<any[]>([]);
+  const { data: horsesData = [] } = useQuery<Horse[]>({
+    queryKey: ['horses'],
+    enabled: isOpen && (isMemberOrLesson || needsHorses),
+  });
+  const { data: membersData = [] } = useQuery<any[]>({
+    queryKey: ['members'],
+    enabled: isOpen && (type === 'transaction' || type === 'lesson'),
+  });
+
+  const { data: nextOrderNumber } = useQuery({
+    queryKey: ['transactions', 'nextOrderNumber'],
+    queryFn: async () => {
+      const q = query(collection(db, 'transactions'), orderBy('orderNumber', 'desc'), limit(1));
+      const snap = await getDocs(q);
+      if (snap.empty) return 1;
+      return (Number(snap.docs[0].data().orderNumber) || 0) + 1;
+    },
+    enabled: isOpen && !data && type === 'transaction',
+    staleTime: 0, // toujours refetch à chaque ouverture de modale
+  });
+
+  const availableHorses = useMemo(
+    () => [...horsesData].sort((a, b) => a.name.localeCompare(b.name)),
+    [horsesData]
+  );
+  const members = useMemo(() => membersData, [membersData]);
+  const instructors = useMemo(
+    () => membersData.filter((m: any) => m.roles?.includes('instructor') || m.roles?.includes('admin')),
+    [membersData]
+  );
+
   const [modalTab, setModalTab] = useState<'identity' | 'modules' | 'alerts'>('identity');
   const [isDirty, setIsDirty] = useState(false);
   const [isAddingHorse, setIsAddingHorse] = useState(false);
@@ -74,17 +105,6 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
         setFormData(flattened);
       } else {
         if (type === 'transaction') {
-          // Fetch max orderNumber for sequential ID
-          const q = query(collection(db, 'transactions'), orderBy('orderNumber', 'desc'), limit(1));
-          getDocs(q).then(snap => {
-            let nextNum = 1;
-            if (!snap.empty) {
-              const lastTrans = snap.docs[0].data();
-              nextNum = (Number(lastTrans.orderNumber) || 0) + 1;
-            }
-            setFormData((prev: any) => ({ ...prev, orderNumber: nextNum }));
-          });
-
           setFormData({ 
             type: '', 
             category: '', 
@@ -103,17 +123,20 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
       }
       setModalTab('identity');
       setIsDirty(false);
-      if (type === 'member' || type === 'lesson') fetchHorses();
-      if (type === 'transaction' || type === 'lesson') {
-        fetchMembers();
-        fetchHorses(); // Need horses for transaction too
-      }
+
     }
     return () => {
       document.body.style.overflow = '';
       document.body.classList.remove('modal-open');
     };
   }, [data, isOpen, type]);
+
+  // Appliquer le prochain orderNumber quand le résultat arrive
+  useEffect(() => {
+    if (nextOrderNumber && !data && type === 'transaction') {
+      setFormData((prev: any) => ({ ...prev, orderNumber: nextOrderNumber }));
+    }
+  }, [nextOrderNumber, data, type]);
 
   // Track dirty state
   useEffect(() => {
@@ -134,29 +157,6 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
   const handleClose = () => {
     onClose();
     setIsDirty(false);
-  };
-
-  const fetchMembers = async () => {
-    try {
-      const q = query(collection(db, 'members'), orderBy('displayName'));
-      const snapshot = await getDocs(q);
-      const membersList = snapshot.docs.map(doc => ({ uid: doc.id, ...doc.data() }));
-      setMembers(membersList);
-      setInstructors(membersList.filter((m: any) => m.roles?.includes('instructor') || m.roles?.includes('admin')));
-    } catch (error) {
-      console.error("Error fetching members:", error);
-    }
-  };
-
-  const fetchHorses = async () => {
-    try {
-      const q = query(collection(db, 'horses'), orderBy('name'));
-      const snapshot = await getDocs(q);
-      const horsesList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Horse[];
-      setAvailableHorses(horsesList);
-    } catch (error) {
-      console.error("Error fetching horses:", error);
-    }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, field: string) => {
@@ -186,8 +186,7 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
         const docRef = await addDoc(collection(db, 'horses'), { ...horseData, createdAt: serverTimestamp() });
         const newHorseId = docRef.id;
         
-        // Refresh horse list
-        await fetchHorses();
+        queryClient.invalidateQueries({ queryKey: ['horses'] });
         
         // Go back to member form
         setFormData({
@@ -227,11 +226,21 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
         if (isStaff && !formData.email) throw new Error('emailRequiredForStaff');
         if (!isMinor && !isStaff && !formData.phone?.trim()) throw new Error('emailOrPhoneRequired');
         
+        // Adulte : adresse postale, code postal, ville, pays obligatoires
+        if (!isMinor && !isStaff) {
+          if (!formData.address?.trim()) throw new Error('addressRequired');
+          if (!formData.zipCode?.trim()) throw new Error('zipCodeRequired');
+          if (!formData.city?.trim()) throw new Error('cityRequired');
+          if (!formData.country?.trim()) throw new Error('countryRequired');
+        }
+        // Discipline obligatoire pour tous
+        if (!formData.discipline?.trim()) throw new Error('disciplineRequired');
+        
         if (isMinor) {
           const t1 = formData.tutor1 || {};
           const t2 = formData.tutor2 || {};
-          const hasValidT1 = t1.name?.trim() && t1.phone?.trim() && t1.address?.trim();
-          const hasValidT2 = t2.name?.trim() && t2.phone?.trim() && t2.address?.trim();
+          const hasValidT1 = t1.name?.trim() && t1.phone?.trim() && t1.address?.trim() && t1.zipCode?.trim() && t1.city?.trim() && t1.country?.trim();
+          const hasValidT2 = t2.name?.trim() && t2.phone?.trim() && t2.address?.trim() && t2.zipCode?.trim() && t2.city?.trim() && t2.country?.trim();
           if (!hasValidT1 && !hasValidT2) throw new Error('tuteurRequired');
         }
 
@@ -365,7 +374,7 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
       setTimeout(() => { onClose(); setIsSuccess(false); }, 1000);
     } catch (err: any) {
       if (typeof err === 'string') setError(err);
-      else if (['nameRequired', 'birthDateRequired', 'galopRequired', 'emailOrPhoneRequired', 'tuteurRequired', 'emailRequiredForStaff', 'horseSelectionInvalid'].includes(err.message)) {
+      else if (['nameRequired', 'birthDateRequired', 'galopRequired', 'emailOrPhoneRequired', 'tuteurRequired', 'emailRequiredForStaff', 'horseSelectionInvalid', 'addressRequired', 'zipCodeRequired', 'cityRequired', 'countryRequired', 'disciplineRequired'].includes(err.message)) {
         setError(`modals.${err.message}`);
       } else setError(err.message || "Une erreur est survenue.");
     } finally {
@@ -406,15 +415,25 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
 
   const renderForm = () => {
     const commonProps = { formData, setFormData };
-    if (isAddingHorse) return <HorseForm {...commonProps} fileInputRef={fileInputRef as React.RefObject<HTMLInputElement>} handleFileChange={handleFileChange} />;
-    switch (type) {
-      case 'member': return <MemberForm {...commonProps} modalTab={modalTab} error={error} handleFileChange={handleFileChange} fileInputRef={fileInputRef as React.RefObject<HTMLInputElement>} idDocInputRef={idDocInputRef as React.RefObject<HTMLInputElement>} allLangs={allLangs} customRoles={customRoles} onOpenHorseForm={() => { setMemberFormBackup(formData); setFormData({ status: 'Active' }); setIsAddingHorse(true); setError(null); }} />;
-      case 'horse': return <HorseForm {...commonProps} fileInputRef={fileInputRef as React.RefObject<HTMLInputElement>} handleFileChange={handleFileChange} />;
-      case 'stock': return <StockForm {...commonProps} />;
-      case 'transaction': return <TransactionForm {...commonProps} members={members} horses={availableHorses} />;
-      case 'lesson': return <LessonForm {...commonProps} instructors={instructors} />;
-      default: return null;
-    }
+    const formFallback = (
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="w-8 h-8 text-olive animate-spin" />
+      </div>
+    );
+    
+    const formContent = (() => {
+      if (isAddingHorse) return <HorseForm {...commonProps} fileInputRef={fileInputRef as React.RefObject<HTMLInputElement>} handleFileChange={handleFileChange} />;
+      switch (type) {
+        case 'member': return <MemberForm {...commonProps} modalTab={modalTab} error={error} handleFileChange={handleFileChange} fileInputRef={fileInputRef as React.RefObject<HTMLInputElement>} idDocInputRef={idDocInputRef as React.RefObject<HTMLInputElement>} customRoles={customRoles} onOpenHorseForm={() => { setMemberFormBackup(formData); setFormData({ status: 'Active' }); setIsAddingHorse(true); setError(null); }} />;
+        case 'horse': return <HorseForm {...commonProps} fileInputRef={fileInputRef as React.RefObject<HTMLInputElement>} handleFileChange={handleFileChange} />;
+        case 'stock': return <StockForm {...commonProps} />;
+        case 'transaction': return <TransactionForm {...commonProps} members={members} horses={availableHorses} />;
+        case 'lesson': return <LessonForm {...commonProps} instructors={instructors} />;
+        default: return null;
+      }
+    })();
+    
+    return <Suspense fallback={formFallback}>{formContent}</Suspense>;
   };
 
   if (!isOpen) return null;
@@ -441,11 +460,21 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
       if (isStaff && !formData.email) return false;
       if (!isMinor && !isStaff && !formData.phone?.trim()) return false;
       
+      // Adulte : adresse, code postal, ville, pays obligatoires
+      if (!isMinor && !isStaff) {
+        if (!formData.address?.trim()) return false;
+        if (!formData.zipCode?.trim()) return false;
+        if (!formData.city?.trim()) return false;
+        if (!formData.country?.trim()) return false;
+      }
+      // Discipline obligatoire pour tous
+      if (!formData.discipline?.trim()) return false;
+      
       if (isMinor) {
         const t1 = formData.tutor1 || {};
         const t2 = formData.tutor2 || {};
-        const hasValidT1 = t1.name?.trim() && t1.phone?.trim() && t1.address?.trim();
-        const hasValidT2 = t2.name?.trim() && t2.phone?.trim() && t2.address?.trim();
+        const hasValidT1 = t1.name?.trim() && t1.phone?.trim() && t1.address?.trim() && t1.zipCode?.trim() && t1.city?.trim() && t1.country?.trim();
+        const hasValidT2 = t2.name?.trim() && t2.phone?.trim() && t2.address?.trim() && t2.zipCode?.trim() && t2.city?.trim() && t2.country?.trim();
         if (!hasValidT1 && !hasValidT2) return false;
       }
 

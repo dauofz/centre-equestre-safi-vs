@@ -1,16 +1,19 @@
-import { GoogleGenAI } from "@google/genai";
+import i18n from '../lib/i18n';
 
-let aiClient: GoogleGenAI | null = null;
+async function callGeminiProxy(contents: string, systemInstruction?: string, model?: string): Promise<string> {
+  const response = await fetch('/api/gemini', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ contents, systemInstruction, model: model || 'gemini-2.0-flash' }),
+  });
 
-function getAI() {
-  if (!aiClient) {
-    // Note: in vite config we define process.env.GEMINI_API_KEY
-    const key = (import.meta as any).env?.VITE_GEMINI_API_KEY || (process as any).env?.GEMINI_API_KEY || "";
-    if (key) {
-      aiClient = new GoogleGenAI(key);
-    }
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ error: 'Unknown error' }));
+    throw new Error(error.error || `Gemini API error: ${response.status}`);
   }
-  return aiClient;
+
+  const data = await response.json();
+  return data.text || '';
 }
 
 export async function translateConfig(config: any): Promise<any> {
@@ -57,13 +60,7 @@ export async function translateConfig(config: any): Promise<any> {
       Texts to translate: ${JSON.stringify(textsToTranslate)}
     `;
 
-    const ai = getAI();
-    if (!ai) return updatedConfig;
-    const result = await ai.models.generateContent({
-      model: "gemini-3-flash-preview",
-      contents: prompt
-    });
-    const responseText = result.text;
+    const responseText = await callGeminiProxy(prompt);
     if (!responseText) return updatedConfig;
     const translations = JSON.parse(responseText.replace(/```json|```/g, ''));
 
@@ -87,7 +84,7 @@ export async function translateConfig(config: any): Promise<any> {
 }
 
 export async function summarizeHorseHealth(horseName: string, records: any[]): Promise<string> {
-  if (!records || records.length === 0) return "Aucun dossier médical récent.";
+  if (!records || records.length === 0) return i18n.t('gemini.noRecentRecords');
   
   try {
     const prompt = `
@@ -97,15 +94,10 @@ export async function summarizeHorseHealth(horseName: string, records: any[]): P
       Dossiers: ${JSON.stringify(records)}
     `;
 
-    const ai = getAI();
-    if (!ai) return "IA non configurée.";
-    const result = await ai.models.generateContent({
-      model: "gemini-3-flash-preview",
-      contents: prompt
-    });
-    return result.text || "Erreur de génération.";
+    const resultText = await callGeminiProxy(prompt);
+    return resultText || i18n.t('gemini.generationError');
   } catch (error) {
     console.error("AI Health Summary ERROR:", error);
-    return "Erreur lors de la génération du résumé santé.";
+    return i18n.t('gemini.summaryError');
   }
 }

@@ -1,20 +1,28 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { MessageSquare, X, Send, Sparkles, Bot, User, Loader2 } from 'lucide-react';
-import { GoogleGenAI } from "@google/genai";
 import { useTranslation } from 'react-i18next';
 import Markdown from 'react-markdown';
 import { cn } from '../lib/utils';
 import { useNotifications } from '../context/NotificationContext';
 import { useData } from '../context/DataContext';
+import { useHorsesList } from '../hooks/queries';
 import { useAuth } from '../context/AuthContext';
 
-let aiClient: GoogleGenAI | null = null;
-function getAI() {
-  if (!aiClient) {
-    aiClient = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
+async function callGeminiProxy(contents: any[], systemInstruction?: string): Promise<string> {
+  const response = await fetch('/api/gemini', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ contents, systemInstruction, model: 'gemini-2.0-flash' }),
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ error: 'Unknown error' }));
+    throw new Error(error.error || `Gemini API error: ${response.status}`);
   }
-  return aiClient;
+
+  const data = await response.json();
+  return data.text || '';
 }
 
 interface Message {
@@ -25,7 +33,8 @@ interface Message {
 export default function AIAssistant() {
   const { t, i18n } = useTranslation();
   const { user, member } = useAuth();
-  const { lessons, horses, vitrineConfig, transactions } = useData();
+  const { lessons, vitrineConfig, transactions } = useData();
+  const horses = useHorsesList();
   const isRTL = i18n.language === 'ar';
   
   const [isOpen, setIsOpen] = useState(false);
@@ -67,33 +76,28 @@ export default function AIAssistant() {
     setIsLoading(true);
 
     try {
-      const ai = getAI();
-      const response = await ai.models.generateContent({
-        model: "gemini-2.0-flash",
-        contents: [
-          ...messages.map(m => ({
-            role: m.role === 'user' ? 'user' : 'model',
-            parts: [{ text: m.content }]
-          })),
-          { role: 'user', parts: [{ text: userMessage }] }
-        ],
-        config: {
-          systemInstruction: `Vous êtes le "Guide Équestre Intelligent" du Centre Équestre de Safi (CES). 
-            Votre ton est professionnel, accueillant et passionné.
-            
-            ${userContext}
+      const contents = [
+        ...messages.map(m => ({
+          role: m.role === 'user' ? 'user' : 'model',
+          parts: [{ text: m.content }]
+        })),
+        { role: 'user', parts: [{ text: userMessage }] }
+      ];
 
-            MISSIONS :
-            - Aider l'utilisateur avec ses questions personnelles sur ses cours ou son compte en utilisant le CONTEXTE fourni.
-            - Donner des conseils techniques sur l'équitation.
-            - Orienter vers les tarifs ou le planning si nécessaire.
-            
-            RÉPONSE : Répondez toujours dans la langue de l'utilisateur (${i18n.language}). Soyez concis mais chaleureux.`,
-        }
-      });
+      const systemInstruction = `Vous êtes le "Guide Équestre Intelligent" du Centre Équestre de Safi (CES). 
+        Votre ton est professionnel, accueillant et passionné.
+        
+        ${userContext}
 
-      const aiText = response.text || t('aiNoResponse');
-      setMessages(prev => [...prev, { role: 'assistant', content: aiText }]);
+        MISSIONS :
+        - Aider l'utilisateur avec ses questions personnelles sur ses cours ou son compte en utilisant le CONTEXTE fourni.
+        - Donner des conseils techniques sur l'équitation.
+        - Orienter vers les tarifs ou le planning si nécessaire.
+        
+        RÉPONSE : Répondez toujours dans la langue de l'utilisateur (${i18n.language}). Soyez concis mais chaleureux.`;
+
+      const aiText = await callGeminiProxy(contents, systemInstruction);
+      setMessages(prev => [...prev, { role: 'assistant', content: aiText || t('aiNoResponse') }]);
     } catch (error) {
       console.error("AI Error:", error);
       setMessages(prev => [...prev, { role: 'assistant', content: t('aiError') }]);
