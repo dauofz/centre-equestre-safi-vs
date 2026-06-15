@@ -8,7 +8,7 @@ import { Button } from '../ui/Button';
 
 const FooterModular: React.FC<{ section: ActiveSection; isPreview?: boolean }> = ({ section, isPreview }) => {
   const { content, layout } = section;
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [showToTop, setShowToTop] = useState(false);
 
   const isRTL = i18n.language === 'ar';
