@@ -2,11 +2,13 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { 
   Instagram, Facebook, Youtube, MessageCircle, 
-  MapPin, Phone, Mail, ChevronRight, Trophy as HorseIcon 
+  MapPin, Phone, Mail, ChevronRight 
 } from 'lucide-react';
+import { HorseIcon } from '../ui/HorseIcon';
+import { ClubLogo } from '../ui/ClubLogo';
 import { Button } from '../ui/Button';
 import { useData } from '../../context/DataContext';
-import { scrollToId } from '../../lib/utils';
+import { scrollToId, cn } from '../../lib/utils';
 
 export const Footer: React.FC = () => {
   const { t } = useTranslation();
@@ -33,18 +35,16 @@ export const Footer: React.FC = () => {
            <div className="lg:col-span-4 space-y-10">
               <div className="space-y-6">
                 <div className="flex items-center gap-5">
-                   {/* Utilisation du logo personnalisé s'il est défini */}
-                   {vitrineConfig?.logoUrl ? (
-                     <img 
-                       src={vitrineConfig.logoUrl} 
-                       alt="Logo du Centre Équestre" 
-                       className="w-14 h-14 object-contain" 
-                     />
-                   ) : (
-                     <div className="w-14 h-14 bg-gold/10 border border-gold/30 rounded-2xl flex items-center justify-center text-gold shadow-2xl shadow-gold/10 group-hover:scale-105 transition-transform">
-                        <HorseIcon className="w-7 h-7" />
-                     </div>
-                   )}
+                   <div className={cn(
+                     "w-14 h-14 rounded-2xl flex items-center justify-center transition-transform hover:scale-105 overflow-hidden shadow-2xl p-0.5",
+                     (!vitrineConfig?.logoUrl || vitrineConfig.logoUrl.trim() === "") ? "bg-white border border-white/10" : "bg-white border border-white/10"
+                   )}>
+                      {vitrineConfig?.logoUrl && vitrineConfig.logoUrl.trim() !== "" ? (
+                        <img src={vitrineConfig.logoUrl || null} alt="Logo" className="w-full h-full object-contain p-2" />
+                      ) : (
+                        <ClubLogo className="w-full h-full" variant="color" />
+                      )}
+                   </div>
                    <div className="flex flex-col">
                       <span className="text-gold font-black tracking-[0.3em] text-[10px] sm:text-[11px] uppercase mb-1 drop-shadow-sm">{t('prestigeLabel')}</span>
                       <h2 className="text-2xl sm:text-3xl font-serif italic tracking-tighter leading-none text-cream">{vitrineConfig?.heroTitle || t('appName')}</h2>
@@ -161,7 +161,7 @@ export const Footer: React.FC = () => {
              <p className="text-[10px] font-black uppercase tracking-[0.3em] text-cream/20">
                © {new Date().getFullYear()} {vitrineConfig?.heroTitle || 'CES SAFI'}. {t('allRightsReserved')}
              </p>
-             <p className="text-[8px] font-black uppercase tracking-[0.4em] text-gold/20">Institution d'Excellence Équestre</p>
+             <p className="text-[8px] font-black uppercase tracking-[0.4em] text-gold/20">{t('institutionTagline')}</p>
            </div>
            
            <div className="flex gap-10">

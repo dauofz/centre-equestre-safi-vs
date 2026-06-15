@@ -3800,5 +3800,6 @@
   "admin:customFonts": "Polices Personnalisées",
   "admin:resetTheme": "Réinitialiser par défaut",
   "admin:themeSaved": "Thème enregistré",
-  "confirmDeleteMsg": "Êtes-vous sûr de vouloir supprimer cet élément ?"
+  "confirmDeleteMsg": "Êtes-vous sûr de vouloir supprimer cet élément ?",
+  "institutionTagline": "Institution d'Excellence Équestre"
 }

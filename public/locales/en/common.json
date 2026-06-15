@@ -3195,5 +3195,6 @@
     "helpHealthStatus":  "Global health status based on the last veterinary checkup.",
     "helpTraining":  "Progression level and recent work intensity.",
     "saved":  "Saved",
-    "confirmDeleteMsg":  "Are you sure you want to delete this item?"
+    "confirmDeleteMsg":  "Are you sure you want to delete this item?",
+    "institutionTagline":  "Institution of Equestrian Excellence"
 }
