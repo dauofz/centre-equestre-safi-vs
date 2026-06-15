@@ -751,7 +751,6 @@ describe('SectionEditor', () => {
                 fr: 'Nouveau FR',
                 en: 'Title',
                 es: '',
-                ar: '',
               }),
             }),
           }),

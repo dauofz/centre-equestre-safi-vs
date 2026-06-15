@@ -37,12 +37,20 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ section, onSave, o
   const [showLivePreview, setShowLivePreview] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  // Initialize only with active vitrine languages
+  // Initialize only with active vitrine languages, strip deactivated ones from existing data
   const activeLangCodes = vitrineLangs.map(l => l.code);
   const initMultilingual = (data: any) => {
-    const base: Record<string, string> = {};
-    activeLangCodes.forEach(code => { base[code] = ''; });
-    return { ...base, ...data };
+    if (!data || typeof data !== 'object') {
+      const base: Record<string, string> = {};
+      activeLangCodes.forEach(code => { base[code] = ''; });
+      return base;
+    }
+    // Only keep active language keys from existing data
+    const filtered: Record<string, string> = {};
+    activeLangCodes.forEach(code => {
+      filtered[code] = data[code] || '';
+    });
+    return filtered;
   };
 
   const [editedSection, setEditedSection] = useState<Partial<ShowcaseSection>>({
@@ -74,7 +82,31 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ section, onSave, o
         enabled: section.content?.newsletter?.enabled || false, 
         placeholder: initMultilingual(section.content?.newsletter?.placeholder)
       },
-      items: section.content?.items || []
+      items: (section.content?.items || []).map(item => {
+        const cleanedItem = { ...item };
+        for (const key of ['title', 'description', 'quote', 'currency', 'period', 'caption'] as const) {
+          if (cleanedItem[key] && typeof cleanedItem[key] === 'object') {
+            const filtered: Record<string, string> = {};
+            activeLangCodes.forEach(code => {
+              filtered[code] = (cleanedItem[key] as any)?.[code] || '';
+            });
+            (cleanedItem as any)[key] = filtered;
+          }
+        }
+        if (Array.isArray(cleanedItem.features)) {
+          cleanedItem.features = cleanedItem.features.map(f => {
+            if (typeof f === 'object' && f !== null) {
+              const filtered: Record<string, string> = {};
+              activeLangCodes.forEach(code => {
+                filtered[code] = (f as any)?.[code] || '';
+              });
+              return filtered;
+            }
+            return f;
+          });
+        }
+        return cleanedItem;
+      })
     },
     layout: { 
       bgType: 'light',
