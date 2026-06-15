@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { uploadAsset } from '@/services/storageService';
 import { Loader2 } from 'lucide-react';
@@ -16,17 +16,21 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
 }) => {
   const { t } = useTranslation();
   const [media, setMedia] = useState<{ type: 'image' | 'video' | null; url: string | null }>({
-    type: initialMedia ? initialMedia.type : null,
-    url: initialMedia ? initialMedia.url : null
+    type: initialMedia?.type || null,
+    url: initialMedia?.url || null
   });
   const [uploading, setUploading] = useState(false);
   const [uploadKey, setUploadKey] = useState(Date.now());
+  const prevInitialUrl = useRef(initialMedia?.url);
 
+  // Sync with initialMedia when it changes (e.g. section loaded from Firestore)
   useEffect(() => {
-    if (initialMedia && initialMedia.url && initialMedia.url !== media.url && !initialMedia.url.startsWith('blob:')) {
-      setMedia(initialMedia as any);
-    } else if (!initialMedia?.url && media.url) {
+    if (initialMedia?.url && initialMedia.url !== prevInitialUrl.current) {
+      setMedia({ type: initialMedia.type, url: initialMedia.url });
+      prevInitialUrl.current = initialMedia.url;
+    } else if (!initialMedia?.url && prevInitialUrl.current) {
       setMedia({ type: null, url: null });
+      prevInitialUrl.current = undefined;
     }
   }, [initialMedia?.url, initialMedia?.type]);
 
