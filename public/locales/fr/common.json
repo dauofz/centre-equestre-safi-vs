@@ -3807,5 +3807,13 @@
   "mediaVideoFormat": "Vidéo (MP4)",
   "mediaImageFormat": "Image (JPG, PNG)",
   "mediaBothFormat": "Image ou Vidéo",
-  "mediaPreview": "Aperçu"
+  "mediaPreview": "Aperçu",
+  "admin:vitrine.footerIdentity": "Identité du Centre",
+  "admin:vitrine.fieldLogo": "Logo",
+  "admin:vitrine.fieldCenterName": "Nom du Centre",
+  "admin:vitrine.placeholderCenterName": "ex: Centre Équestre de Safi",
+  "admin:vitrine.fieldCenterAddress": "Adresse complète",
+  "admin:vitrine.fieldCenterPhone": "Téléphone",
+  "admin:vitrine.fieldWhatsApp": "WhatsApp",
+  "admin:vitrine.fieldWebsite": "Site Web"
 }

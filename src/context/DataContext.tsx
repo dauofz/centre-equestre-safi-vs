@@ -148,10 +148,15 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (type === 'footer_modular') {
             const content = data.content || {};
             if (content.title) sectionData.heroTitle = typeof content.title === 'object' ? content.title.fr || '' : content.title;
+            if (data.media?.url) sectionData.logoUrl = data.media.url;
+            if (content.brandSlogan) sectionData.footerDesc = typeof content.brandSlogan === 'object' ? content.brandSlogan.fr || '' : content.brandSlogan;
+            if (content.copyright) sectionData.footerCopyright = typeof content.copyright === 'object' ? content.copyright.fr || '' : content.copyright;
             if (content.contact) {
               sectionData.footerAddress = content.contact.address;
               sectionData.phone = content.contact.phone;
               sectionData.email = content.contact.email;
+              sectionData.whatsappNumber = content.contact.whatsapp;
+              sectionData.website = content.contact.website;
             }
             if (content.socials) {
               sectionData.instagramLink = content.socials.instagram;

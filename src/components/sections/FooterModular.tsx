@@ -64,6 +64,9 @@ const FooterModular: React.FC<{ section: ActiveSection; isPreview?: boolean }> =
           
           {/* Brand Bloc */}
           <div className="space-y-6">
+            {section.media?.url && (
+              <img src={section.media.url} alt={content.title || ''} className="h-16 w-auto object-contain" />
+            )}
             <h3 className="text-2xl font-serif italic text-gold">
               {content.title || t('appName')}
             </h3>

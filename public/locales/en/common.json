@@ -3202,5 +3202,13 @@
     "mediaVideoFormat":  "Video (MP4)",
     "mediaImageFormat":  "Image (JPG, PNG)",
     "mediaBothFormat":  "Image or Video",
-    "mediaPreview":  "Preview"
+    "mediaPreview":  "Preview",
+    "admin:vitrine.footerIdentity":  "Center Identity",
+    "admin:vitrine.fieldLogo":  "Logo",
+    "admin:vitrine.fieldCenterName":  "Center Name",
+    "admin:vitrine.placeholderCenterName":  "e.g. Equestrian Center of Safi",
+    "admin:vitrine.fieldCenterAddress":  "Full Address",
+    "admin:vitrine.fieldCenterPhone":  "Phone",
+    "admin:vitrine.fieldWhatsApp":  "WhatsApp",
+    "admin:vitrine.fieldWebsite":  "Website"
 }

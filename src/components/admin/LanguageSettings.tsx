@@ -9,7 +9,6 @@ import { LANGUAGES } from '../../lib/constants';
 import { cn } from '../../lib/utils';
 import { Button } from '../ui/Button';
 import { LanguageToggleRow, MaintenanceCard } from './settings';
-import { CenterInfoCard } from './settings/CenterInfoCard';
 import { ThemeSettings } from './settings/ThemeSettings';
 import type { LanguageConfig } from './settings/types';
 import { seedHorses } from '../../seeders/horseSeeder';
@@ -159,9 +158,6 @@ export const LanguageSettings: React.FC<NotificationCallbacks> = ({ showNotifica
       animate={{ opacity: 1, y: 0 }}
       className="max-w-5xl mx-auto space-y-8"
     >
-      {/* Center Info Card */}
-      <CenterInfoCard />
-
       {/* Theme Settings */}
       <ThemeSettings />
 
