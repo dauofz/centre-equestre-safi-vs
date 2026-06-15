@@ -3803,6 +3803,7 @@
   "confirmDeleteMsg": "Êtes-vous sûr de vouloir supprimer cet élément ?",
   "institutionTagline": "Institution d'Excellence Équestre",
   "mediaUploadClick": "Cliquez pour téléverser",
+  "mediaUploading": "Téléversement en cours...",
   "mediaVideoFormat": "Vidéo (MP4)",
   "mediaImageFormat": "Image (JPG, PNG)",
   "mediaBothFormat": "Image ou Vidéo",
