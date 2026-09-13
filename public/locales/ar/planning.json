@@ -1,0 +1,14 @@
+{
+  "available": "Available",
+  "booked": "Booked",
+  "modals": {
+    "durationPlaceholder": "Duration Placeholder",
+    "levelRequired": "Level Required",
+    "maxRidersPlaceholder": "Max Riders Placeholder"
+  },
+  "nextSessionTitle": "Next Session Title",
+  "noUpcomingSessions": "No Upcoming Sessions",
+  "places": "Places",
+  "viewOnSchedule": "View On Schedule",
+  "viewSchedule": "View Schedule"
+}

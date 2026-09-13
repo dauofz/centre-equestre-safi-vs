@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { motion } from 'motion/react';
-import { Globe, Save, Loader2, Check, AlertTriangle, Info, Database, Zap, RefreshCcw } from 'lucide-react';
+import { MotionLazy } from '../ui/MotionLazy';
+import { Icon } from '../ui/Icon';
 import { doc, setDoc } from 'firebase/firestore';
 import { useQuery } from '@tanstack/react-query';
 import { db } from '../../lib/firebase';
@@ -146,14 +146,28 @@ export const LanguageSettings: React.FC<NotificationCallbacks> = ({ showNotifica
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-8 h-8 animate-spin text-gold" />
-      </div>
+      <MotionLazy component="motion.div"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: 20 }}
+        className="min-h-[calc(100vh-4rem)] pb-8"
+      >
+        <div className="space-y-6">
+          <div className="text-center py-12">
+            <div className="flex items-center justify-center mb-6">
+              <div className="w-12 h-12 rounded-full bg-gold/20 flex items-center justify-center">
+                <Icon name="Loader2" className="w-6 h-6 animate-spin" />
+              </div>
+            </div>
+            <p className="text-lg font-serif italic text-olive">{t('admin:loading')}</p>
+          </div>
+        </div>
+      </MotionLazy>
     );
   }
 
   return (
-    <motion.div 
+    <MotionLazy component="motion.div" 
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       className="max-w-5xl mx-auto space-y-8"
@@ -164,7 +178,7 @@ export const LanguageSettings: React.FC<NotificationCallbacks> = ({ showNotifica
       <div className="bg-white/40 backdrop-blur-xl border border-white/20 p-8 rounded-[40px] shadow-sm">
         <div className="flex items-center gap-4 mb-8">
           <div className="w-12 h-12 bg-gold/10 rounded-2xl flex items-center justify-center text-gold">
-            <Globe className="w-6 h-6" />
+            <Icon name="Globe" className="w-6 h-6" />
           </div>
           <div>
             <h3 className="text-2xl font-serif italic text-olive">{t('language_management')}</h3>
@@ -192,7 +206,7 @@ export const LanguageSettings: React.FC<NotificationCallbacks> = ({ showNotifica
 
         {error && (
           <div className="p-4 bg-rose-50 border border-rose-100 rounded-2xl text-rose-500 text-xs font-bold flex items-center gap-3 mb-6 animate-shake">
-            <AlertTriangle className="w-5 h-5 flex-shrink-0" />
+            <Icon name="AlertTriangle" className="w-5 h-5 flex-shrink-0" />
             <p>{error}</p>
           </div>
         )}
@@ -204,11 +218,11 @@ export const LanguageSettings: React.FC<NotificationCallbacks> = ({ showNotifica
             className="rounded-full px-12 py-6 text-xs uppercase tracking-widest min-w-[220px]"
           >
             {saving ? (
-              <Loader2 className="w-4 h-4 animate-spin mr-2" />
+              <Icon name="Loader2" className="w-4 h-4 animate-spin mr-2" />
             ) : success ? (
-              <Check className="w-4 h-4 mr-2" />
+              <Icon name="Check" className="w-4 h-4 mr-2" />
             ) : (
-              <Save className="w-4 h-4 mr-2" />
+              <Icon name="Save" className="w-4 h-4 mr-2" />
             )}
             {saving ? t('saving') : success ? t('publishedSuccessfully') : t('save')}
           </Button>
@@ -219,7 +233,7 @@ export const LanguageSettings: React.FC<NotificationCallbacks> = ({ showNotifica
       <div className="bg-white/40 backdrop-blur-xl border border-white/20 p-8 rounded-[40px] shadow-sm">
         <div className="flex items-center gap-4 mb-8">
           <div className="w-12 h-12 bg-rose-500/10 rounded-2xl flex items-center justify-center text-rose-500">
-            <Database className="w-6 h-6" />
+            <Icon name="Database" className="w-6 h-6" />
           </div>
           <div>
             <h3 className="text-2xl font-serif italic text-olive">{t('admin:maintenanceAndSimulation')}</h3>
@@ -231,24 +245,24 @@ export const LanguageSettings: React.FC<NotificationCallbacks> = ({ showNotifica
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <MaintenanceCard
-            icon={<RefreshCcw className={cn("w-5 h-5 text-gold", isSeeding && "animate-spin")} />}
+            icon={<Icon name="RefreshCcw" className={cn("w-5 h-5 text-gold", isSeeding && "animate-spin")} />}
             title={t('admin:syncCavalry')}
             description={t('admin:syncDescription')}
             buttonLabel={isSeeding ? (
               <span className="flex items-center gap-2">
-                <Loader2 className="w-3 h-3 animate-spin" /> {t('admin:operation')}
+                <Icon name="Loader2" className="w-3 h-3 animate-spin" /> {t('admin:operation')}
               </span>
             ) : t('admin:syncHorses')}
             onClick={handleSeedHorses}
             disabled={isSeeding}
           />
           <MaintenanceCard
-            icon={<Zap className="w-5 h-5" />}
+            icon={<Icon name="Zap" className="w-5 h-5" />}
             title={t('admin:dataSimulator')}
             description={t('admin:simulatorDescription')}
             buttonLabel={isSeeding ? (
               <span className="flex items-center gap-2">
-                <Loader2 className="w-3 h-3 animate-spin" /> {t('admin:simulating')}
+                <Icon name="Loader2" className="w-3 h-3 animate-spin" /> {t('admin:simulating')}
               </span>
             ) : t('admin:launchSimulation')}
             onClick={handleFullSeed}
@@ -260,12 +274,12 @@ export const LanguageSettings: React.FC<NotificationCallbacks> = ({ showNotifica
 
       <div className="flex flex-col md:flex-row items-center gap-6 text-olive/30 text-[8px] font-black uppercase tracking-widest leading-relaxed px-8 text-center md:text-left">
         <p className="flex items-center gap-2">
-          <Info className="w-2 h-2" />
+          <Icon name="Info" className="w-2 h-2" />
           {t('lang_note_fr')}
         </p>
         <div className="hidden md:block w-px h-3 bg-olive/10" />
         <p>{t('admin:changesSyncedRealTime')}</p>
       </div>
-    </motion.div>
+    </MotionLazy>
   );
 };

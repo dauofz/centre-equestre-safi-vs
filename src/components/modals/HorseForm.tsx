@@ -1,34 +1,67 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { useFormContext } from 'react-hook-form';
 import { 
   User as UserIcon, 
-  Camera, 
   Settings, 
   Activity,
   ChevronDown,
-  Info,
-  Fingerprint,
-  Users
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { HORSE_BREEDS } from '../../constants/horseBreeds';
 import { HelpIcon, FormSection } from './shared';
 import { AssetUpload } from '../ui/AssetUpload';
+import type { HorseFormValues } from '../../lib/validation';
 
 interface HorseFormProps {
-  formData: any;
-  setFormData: (data: any) => void;
   fileInputRef: React.RefObject<HTMLInputElement>;
   handleFileChange: (e: React.ChangeEvent<HTMLInputElement>, field: string) => void;
+  /** Legacy props — utilisés quand le composant est utilisé sans FormProvider (ex: MemberModal) */
+  formData?: any;
+  setFormData?: (data: any) => void;
 }
 
+// Helper: en mode « legacy », se comporte comme setFormData
+const getLegacyField = (
+  field: string,
+  formData?: any,
+  setFormData?: (data: any) => void
+) => ({
+  value: formData?.[field] ?? '',
+  onChange: (e: any) => {
+    if (setFormData) {
+      setFormData({ ...formData, [field]: e.target?.value ?? e });
+    }
+  },
+});
+
 export const HorseForm: React.FC<HorseFormProps> = ({
+  fileInputRef,
+  handleFileChange,
   formData,
   setFormData,
-  fileInputRef,
-  handleFileChange
 }) => {
   const { t } = useTranslation();
+
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  const rhfContext = formData ? null : useFormContext<HorseFormValues>();
+
+  const isRHF = !!rhfContext;
+  const register = (name: any) => isRHF ? rhfContext!.register(name) : getLegacyField(name, formData, setFormData);
+  const errors = isRHF ? rhfContext!.formState.errors : {};
+  const errMsg = (field: string) => (errors as any)[field]?.message as string | undefined;
+
+  const portraitUrl = isRHF
+    ? rhfContext!.watch('portraitUrl')
+    : formData?.portraitUrl;
+
+  const handleAssetUpload = (url: string) => {
+    if (isRHF) {
+      rhfContext!.setValue('portraitUrl', url, { shouldDirty: true });
+    } else if (setFormData) {
+      setFormData({ ...formData, portraitUrl: url });
+    }
+  };
 
   return (
     <div className="bg-[#F9F9F5] -mx-8 py-10 px-8 space-y-8">
@@ -40,8 +73,8 @@ export const HorseForm: React.FC<HorseFormProps> = ({
             <AssetUpload 
               label={t('modals.portrait')}
               type="image"
-              value={formData.portraitUrl}
-              onUpload={(url) => setFormData({...formData, portraitUrl: url})}
+              value={portraitUrl}
+              onUpload={handleAssetUpload}
               helperText={t('modals.portraitHelp')}
               className="w-48"
             />
@@ -55,12 +88,17 @@ export const HorseForm: React.FC<HorseFormProps> = ({
                   <HelpIcon text={t('modals.nameHelp')} />
                 </div>
                 <input 
+                  {...register('name')}
                   required
                   placeholder={t('modals.namePlaceholder')}
-                  className="w-full px-6 py-4 rounded-3xl bg-[#FAFAF8] border-none text-sm font-bold text-olive focus:outline-none focus:ring-2 focus:ring-gold/20 transition-all shadow-sm"
-                  value={formData.name || ''}
-                  onChange={(e) => setFormData({...formData, name: e.target.value})}
+                  className={cn(
+                    "w-full px-6 py-4 rounded-3xl bg-[#FAFAF8] border-none text-sm font-bold text-olive focus:outline-none focus:ring-2 focus:ring-gold/20 transition-all shadow-sm",
+                    errMsg('name') && "ring-2 ring-rose-300 bg-rose-50/50"
+                  )}
                 />
+                {errMsg('name') && (
+                  <p className="text-[10px] font-bold text-rose-500 px-1 pt-0.5">{errMsg('name')}</p>
+                )}
               </div>
               <div className="space-y-2">
                 <div className="flex items-center justify-between px-1">
@@ -69,11 +107,13 @@ export const HorseForm: React.FC<HorseFormProps> = ({
                 </div>
                 <div className="relative group">
                   <select 
-                    className="w-full px-6 py-4 rounded-3xl bg-[#FAFAF8] border-none text-sm font-bold text-olive focus:outline-none focus:ring-2 focus:ring-gold/20 transition-all shadow-sm appearance-none flex-1"
-                    value={formData.breed || ''}
-                    onChange={(e) => setFormData({...formData, breed: e.target.value})}
+                    {...register('breed')}
+                    className={cn(
+                      "w-full px-6 py-4 rounded-3xl bg-[#FAFAF8] border-none text-sm font-bold text-olive focus:outline-none focus:ring-2 focus:ring-gold/20 transition-all shadow-sm appearance-none flex-1",
+                      errMsg('breed') && "ring-2 ring-rose-300 bg-rose-50/50"
+                    )}
                   >
-                    <option value="">{t('modals.selectBreed') || "Sélectionner une race..."}</option>
+                    <option value="">{t('modals.selectRace') || "Sélectionner une race..."}</option>
                     {HORSE_BREEDS.map(breed => (
                       <option key={breed} value={breed}>{breed}</option>
                     ))}
@@ -81,6 +121,9 @@ export const HorseForm: React.FC<HorseFormProps> = ({
                   </select>
                   <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-olive/20 pointer-events-none group-hover:text-gold/40 transition-colors" />
                 </div>
+                {errMsg('breed') && (
+                  <p className="text-[10px] font-bold text-rose-500 px-1 pt-0.5">{errMsg('breed')}</p>
+                )}
               </div>
             </div>
 
@@ -92,9 +135,8 @@ export const HorseForm: React.FC<HorseFormProps> = ({
                 </div>
                 <div className="relative group">
                   <select 
+                    {...register('sex')}
                     className="w-full px-6 py-4 rounded-3xl bg-[#FAFAF8] border-none text-sm font-bold text-olive focus:outline-none focus:ring-2 focus:ring-gold/20 transition-all shadow-sm appearance-none"
-                    value={formData.sex || ''}
-                    onChange={(e) => setFormData({...formData, sex: e.target.value})}
                   >
                     <option value="">{t('modals.select') || "Sélectionner..."}</option>
                     <option value="M">{t('modals.male') || "Mâle"}</option>
@@ -110,11 +152,16 @@ export const HorseForm: React.FC<HorseFormProps> = ({
                   <HelpIcon text={t('modals.birthDateHelp')} />
                 </div>
                 <input 
+                  {...register('birthDate')}
                   type="date"
-                  className="w-full px-6 py-4 rounded-3xl bg-[#FAFAF8] border-none text-sm font-bold text-olive focus:outline-none focus:ring-2 focus:ring-gold/20 transition-all shadow-sm"
-                  value={formData.birthDate || ''}
-                  onChange={(e) => setFormData({...formData, birthDate: e.target.value})}
+                  className={cn(
+                    "w-full px-6 py-4 rounded-3xl bg-[#FAFAF8] border-none text-sm font-bold text-olive focus:outline-none focus:ring-2 focus:ring-gold/20 transition-all shadow-sm",
+                    errMsg('birthDate') && "ring-2 ring-rose-300 bg-rose-50/50"
+                  )}
                 />
+                {errMsg('birthDate') && (
+                  <p className="text-[10px] font-bold text-rose-500 px-1 pt-0.5">{errMsg('birthDate')}</p>
+                )}
               </div>
               <div className="space-y-2">
                 <div className="flex items-center justify-between px-1">
@@ -122,10 +169,9 @@ export const HorseForm: React.FC<HorseFormProps> = ({
                   <HelpIcon text={t('modals.coatColorHelp')} />
                 </div>
                 <input 
+                  {...register('coatColor')}
                   placeholder={t('modals.coatColorPlaceholder')}
                   className="w-full px-6 py-4 rounded-3xl bg-[#FAFAF8] border-none text-sm font-bold text-olive focus:outline-none focus:ring-2 focus:ring-gold/20 transition-all shadow-sm"
-                  value={formData.coatColor || ''}
-                  onChange={(e) => setFormData({...formData, coatColor: e.target.value})}
                 />
               </div>
             </div>
@@ -139,9 +185,8 @@ export const HorseForm: React.FC<HorseFormProps> = ({
               <HelpIcon text={t('modals.sireHelp')} />
             </div>
             <input 
+              {...register('sire')}
               className="w-full px-6 py-4 rounded-3xl bg-[#FAFAF8] border-none text-sm font-bold text-olive focus:outline-none focus:ring-2 focus:ring-gold/20 transition-all shadow-sm"
-              value={formData.sire || ''}
-              onChange={(e) => setFormData({...formData, sire: e.target.value})}
             />
           </div>
           <div className="space-y-2">
@@ -150,9 +195,8 @@ export const HorseForm: React.FC<HorseFormProps> = ({
               <HelpIcon text={t('modals.damHelp')} />
             </div>
             <input 
+              {...register('dam')}
               className="w-full px-6 py-4 rounded-3xl bg-[#FAFAF8] border-none text-sm font-bold text-olive focus:outline-none focus:ring-2 focus:ring-gold/20 transition-all shadow-sm"
-              value={formData.dam || ''}
-              onChange={(e) => setFormData({...formData, dam: e.target.value})}
             />
           </div>
           <div className="space-y-2">
@@ -161,11 +205,16 @@ export const HorseForm: React.FC<HorseFormProps> = ({
               <HelpIcon text={t('modals.microchipHelp')} />
             </div>
             <input 
+              {...register('microchip')}
               placeholder={t('modals.microchipPlaceholder') || "000000000000000"}
-              className="w-full px-6 py-4 rounded-3xl bg-[#FAFAF8] border-none text-sm font-bold text-olive focus:outline-none focus:ring-2 focus:ring-gold/20 transition-all shadow-sm"
-              value={formData.microchip || ''}
-              onChange={(e) => setFormData({...formData, microchip: e.target.value})}
+              className={cn(
+                "w-full px-6 py-4 rounded-3xl bg-[#FAFAF8] border-none text-sm font-bold text-olive focus:outline-none focus:ring-2 focus:ring-gold/20 transition-all shadow-sm",
+                errMsg('microchip') && "ring-2 ring-rose-300 bg-rose-50/50"
+              )}
             />
+            {errMsg('microchip') && (
+              <p className="text-[10px] font-bold text-rose-500 px-1 pt-0.5">{errMsg('microchip')}</p>
+            )}
           </div>
           <div className="space-y-2">
             <div className="flex items-center justify-between px-1">
@@ -173,10 +222,9 @@ export const HorseForm: React.FC<HorseFormProps> = ({
               <HelpIcon text={t('modals.passportHelp')} />
             </div>
             <input 
+              {...register('passportNumber')}
               placeholder={t('modals.passportPlaceholder') || "Ex: 50A12345"}
               className="w-full px-6 py-4 rounded-3xl bg-[#FAFAF8] border-none text-sm font-bold text-olive focus:outline-none focus:ring-2 focus:ring-gold/20 transition-all shadow-sm"
-              value={formData.passportNumber || ''}
-              onChange={(e) => setFormData({...formData, passportNumber: e.target.value})}
             />
           </div>
         </div>
@@ -193,9 +241,11 @@ export const HorseForm: React.FC<HorseFormProps> = ({
                 </div>
                 <div className="relative group">
                   <select 
-                    className="w-full px-6 py-4 rounded-3xl bg-[#FAFAF8] border-none text-sm font-bold text-olive focus:outline-none focus:ring-2 focus:ring-gold/20 transition-all shadow-sm appearance-none" 
-                    value={formData.status || 'Active'} 
-                    onChange={e => setFormData({...formData, status: e.target.value})}
+                    {...register('status')}
+                    className={cn(
+                      "w-full px-6 py-4 rounded-3xl bg-[#FAFAF8] border-none text-sm font-bold text-olive focus:outline-none focus:ring-2 focus:ring-gold/20 transition-all shadow-sm appearance-none",
+                      errMsg('status') && "ring-2 ring-rose-300 bg-rose-50/50"
+                    )}
                   >
                     <option value="Active">{t('modals.healthy')}</option>
                     <option value="Resting">{t('modals.resting')}</option>
@@ -203,6 +253,9 @@ export const HorseForm: React.FC<HorseFormProps> = ({
                   </select>
                   <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-olive/20 pointer-events-none group-hover:text-gold/40 transition-colors" />
                 </div>
+                {errMsg('status') && (
+                  <p className="text-[10px] font-bold text-rose-500 px-1 pt-0.5">{errMsg('status')}</p>
+                )}
              </div>
              <div className="space-y-2">
                 <div className="flex items-center justify-between px-1">
@@ -211,15 +264,20 @@ export const HorseForm: React.FC<HorseFormProps> = ({
                 </div>
                 <div className="relative group">
                   <select 
-                    className="w-full px-6 py-4 rounded-3xl bg-[#FAFAF8] border-none text-sm font-bold text-olive focus:outline-none focus:ring-2 focus:ring-gold/20 transition-all shadow-sm appearance-none" 
-                    value={formData.ownerType || 'CES'} 
-                    onChange={e => setFormData({...formData, ownerType: e.target.value})}
+                    {...register('ownerType')}
+                    className={cn(
+                      "w-full px-6 py-4 rounded-3xl bg-[#FAFAF8] border-none text-sm font-bold text-olive focus:outline-none focus:ring-2 focus:ring-gold/20 transition-all shadow-sm appearance-none",
+                      errMsg('ownerType') && "ring-2 ring-rose-300 bg-rose-50/50"
+                    )}
                   >
                     <option value="CES">{t('modals.ownerCES')}</option>
                     <option value="Private">{t('modals.ownerPrivate')}</option>
                   </select>
                   <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-olive/20 pointer-events-none group-hover:text-gold/40 transition-colors" />
                 </div>
+                {errMsg('ownerType') && (
+                  <p className="text-[10px] font-bold text-rose-500 px-1 pt-0.5">{errMsg('ownerType')}</p>
+                )}
              </div>
           </div>
         </FormSection>
@@ -234,9 +292,11 @@ export const HorseForm: React.FC<HorseFormProps> = ({
                 </div>
                 <div className="relative group">
                   <select 
-                    className="w-full px-6 py-4 rounded-3xl bg-[#FAFAF8] border-none text-sm font-bold text-olive focus:outline-none focus:ring-2 focus:ring-gold/20 transition-all shadow-sm appearance-none" 
-                    value={formData.healthStatus || 'healthy'} 
-                    onChange={e => setFormData({...formData, healthStatus: e.target.value})}
+                    {...register('healthStatus')}
+                    className={cn(
+                      "w-full px-6 py-4 rounded-3xl bg-[#FAFAF8] border-none text-sm font-bold text-olive focus:outline-none focus:ring-2 focus:ring-gold/20 transition-all shadow-sm appearance-none",
+                      errMsg('healthStatus') && "ring-2 ring-rose-300 bg-rose-50/50"
+                    )}
                   >
                     <option value="healthy">{t('modals.healthy')}</option>
                     <option value="treatment">{t('modals.treatment')}</option>
@@ -244,6 +304,9 @@ export const HorseForm: React.FC<HorseFormProps> = ({
                   </select>
                   <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-olive/20 pointer-events-none group-hover:text-gold/40 transition-colors" />
                 </div>
+                {errMsg('healthStatus') && (
+                  <p className="text-[10px] font-bold text-rose-500 px-1 pt-0.5">{errMsg('healthStatus')}</p>
+                )}
              </div>
           </div>
         </FormSection>

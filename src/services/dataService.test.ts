@@ -22,11 +22,23 @@ vi.mock('firebase/firestore', () => ({
 }));
 
 vi.mock('firebase/app', () => ({
-  initializeApp: vi.fn(),
+  initializeApp: vi.fn(() => ({})),
 }));
 
 vi.mock('firebase/auth', () => ({
-  getAuth: vi.fn(),
+  getAuth: vi.fn(() => ({
+    onAuthStateChanged: vi.fn((cb) => {
+      // simulate no user signed in initially
+      if (typeof cb === 'function') cb(null);
+      return () => {};
+    }),
+  })),
+  setPersistence: vi.fn(() => Promise.resolve()),
+  browserLocalPersistence: {},
+}));
+
+vi.mock('firebase/storage', () => ({
+  getStorage: vi.fn(),
 }));
 
 describe('dataService.ts', () => {

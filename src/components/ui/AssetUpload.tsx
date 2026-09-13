@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Upload, X, FileVideo, Image as ImageIcon, Loader2, Scissors } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { compressImage } from '../../lib/imageUtils';
@@ -28,6 +29,7 @@ export function AssetUpload({
   maxSizeMB = 0.5,
   aspectRatio = "aspect-video"
 }: AssetUploadProps) {
+  const { t } = useTranslation();
   const { showAlert } = useNotifications();
   const [isHovering, setIsHovering] = React.useState(false);
   const [isProcessing, setIsProcessing] = React.useState(false);
@@ -42,8 +44,8 @@ export function AssetUpload({
         if (file.size > maxSizeMB * 1024 * 1024) {
           setPendingVideo(file);
           showAlert({
-            title: 'Format Volumineux',
-            message: `Ce fichier fait ${(file.size / (1024 * 1024)).toFixed(2)} Mo. Par sécurité, nous allons ouvrir l'outil de découpage (max ${maxSizeMB} Mo).`,
+            title: t('largeFileTitle'),
+            message: t('largeFileMessage', { size: (file.size / (1024 * 1024)).toFixed(2), maxSize: maxSizeMB }),
             type: 'warning'
           });
           setIsProcessing(false);
@@ -64,27 +66,27 @@ export function AssetUpload({
         return;
       }
 
-      showAlert({ title: 'Type non supporté', message: 'Veuillez utiliser un fichier image ou vidéo standard.', type: 'warning' });
+      showAlert({ title: t('typeNotSupported'), message: t('unsupportedTypeMessage'), type: 'warning' });
     } catch (error: any) {
       console.error('Upload error:', error);
-      let message = 'Échec de l\'envoi vers le serveur.';
+      let message = t('uploadFailed');
       
       if (error.message.includes('PRESET_NOT_FOUND')) {
-        message = "Le Preset Cloudinary est manquant. Veuillez créer un 'Upload Preset' nommé 'centre-equestre-safi' (Non signé/Unsigned) dans votre compte Cloudinary.";
+        message = t('asset.cloudinaryPresetMissing');
       } else if (error.message.includes('PERMISSION_REFUSED')) {
-        message = 'Accès refusé : Vérifiez vos règles de sécurité.';
+        message = t('asset.accessDenied');
       } else if (error.message.includes('CONFIG_REQUIRED') || error.message.includes('Clé API')) {
-        message = 'Configuration requise : Veuillez vérifier la configuration Cloudinary dans les paramètres.';
+        message = t('asset.configRequired');
       } else if (error.message.includes('TIMEOUT')) {
-        message = 'Temps d\'attente dépassé. Votre connexion est peut-être trop lente.';
+        message = t('asset.timeoutExceeded');
       } else if (error.message.includes('AUTH_REQUIRED')) {
-        message = 'Vous devez être connecté pour envoyer des fichiers.';
+        message = t('asset.authRequired');
       } else if (error.message.includes('UNKNOWN_ERROR')) {
-        message = 'Erreur serveur Firebase Storage. Réessayez dans un instant.';
+        message = t('asset.serverError');
       }
       
       showAlert({ 
-        title: 'Erreur d\'envoi', 
+        title: t('uploadError'), 
         message, 
         type: 'error' 
       });
@@ -104,8 +106,8 @@ export function AssetUpload({
     } catch (error: any) {
       console.error('Trim upload error:', error);
       showAlert({ 
-        title: 'Erreur', 
-        message: error.message || 'Échec de l\'envoi de la vidéo découpée', 
+        title: t('error'), 
+        message: error.message || t('uploadFailed'), 
         type: 'error' 
       });
     } finally {
@@ -173,7 +175,7 @@ export function AssetUpload({
                  />
                  <div className="absolute bottom-4 left-4 flex items-center gap-2">
                     <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse shadow-sm" />
-                    <p className="text-[9px] font-black uppercase tracking-widest text-white/60">Aperçu Vidéo</p>
+                    <p className="text-[9px] font-black uppercase tracking-widest text-white/60">{t('videoPreview')}</p>
                  </div>
                </div>
             ) : (
@@ -197,7 +199,7 @@ export function AssetUpload({
                     fileInputRef.current?.click();
                   }}
                   className="bg-white rounded-2xl p-3 shadow-xl hover:scale-110 transition-transform text-olive"
-                  title="Changer le fichier"
+                  title={t('changeFile')}
                  >
                    <Upload className="w-5 h-5" />
                  </button>
@@ -210,7 +212,7 @@ export function AssetUpload({
                         setRetrimUrl(value);
                       }}
                       className="bg-gold rounded-2xl p-3 shadow-xl text-white hover:scale-110 transition-transform"
-                      title="Éditer le morceau"
+                      title={t('editClip')}
                     >
                       <Scissors className="w-5 h-5" />
                     </button>
@@ -222,14 +224,14 @@ export function AssetUpload({
                     onUpload('');
                   }}
                   className="bg-rose-500 rounded-2xl p-3 shadow-xl text-white hover:scale-110 transition-transform"
-                  title="Supprimer"
+                  title={t('delete')}
                  >
                    <X className="w-5 h-5" />
                  </button>
                </div>
                
                {isVideo && (
-                 <span className="text-[10px] font-black uppercase tracking-widest text-white/40">Éditer ou Changer</span>
+                 <span className="text-[10px] font-black uppercase tracking-widest text-white/40">{t('editOrChange')}</span>
                )}
             </div>
           </div>
@@ -238,7 +240,7 @@ export function AssetUpload({
             {isProcessing ? (
               <div className="flex flex-col items-center gap-2">
                 <Loader2 className="w-10 h-10 text-gold animate-spin" />
-                <p className="text-[9px] font-black uppercase tracking-widest text-gold">Traitement...</p>
+                <p className="text-[9px] font-black uppercase tracking-widest text-gold">{t('processing')}</p>
               </div>
             ) : (
               <>
@@ -246,8 +248,8 @@ export function AssetUpload({
                   {type === 'video' ? <FileVideo className="w-7 h-7" /> : <Upload className="w-7 h-7" />}
                 </div>
                 <div className="space-y-1">
-                  <p className="text-xs font-black text-olive">Cliquez ou déposez</p>
-                  <p className="text-[9px] font-medium text-olive/40 uppercase tracking-tight">Format {type === 'image' ? 'photo' : type === 'video' ? 'vidéo' : 'photo ou vidéo'} accepté</p>
+                  <p className="text-xs font-black text-olive">{t('clickOrDrop')}</p>
+                  <p className="text-[9px] font-medium text-olive/40 uppercase tracking-tight">{type === 'image' ? t('formatPhotoAccepted') : type === 'video' ? t('formatVideoAccepted') : t('formatPhotoVideoAccepted')}</p>
                 </div>
               </>
             )}

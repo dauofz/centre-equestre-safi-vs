@@ -7,13 +7,7 @@ import { useAdminDashboard, handleRecoveryAction } from './useAdminDashboard';
 
 export function useAdminPanelLogic(member: Member | null, userRole: string) {
   const { t } = useTranslation();
-  const {
-    membersList: members,
-    stocks: stock,
-    lessons,
-    loading: contextLoading,
-    vitrineConfig
-  } = useData();
+  const { membersList: members = [], stocks: stock = [], lessons = [], loading: contextLoading = true, vitrineConfig = null } = useData();
 
   const uiState = useAdminUIState();
   const dashboardState = useAdminDashboard(userRole);

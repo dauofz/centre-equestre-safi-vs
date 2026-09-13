@@ -133,15 +133,15 @@ export const MemberDocuments = () => {
     <div className="space-y-10 animate-in fade-in duration-700">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
-          <h2 className="text-4xl font-serif italic text-olive">{t('members.myDocuments')}</h2>
-          <p className="text-sm text-olive/40 font-bold uppercase tracking-widest">{t('members.manageDocumentsDesc')}</p>
+          <h2 className="text-4xl font-serif italic text-olive">{t('modals.myDocuments')}</h2>
+          <p className="text-sm text-olive/40 font-bold uppercase tracking-widest">{t('modals.manageDocumentsDesc')}</p>
         </div>
         <div className="flex gap-4">
           <div className="relative group flex-1 md:w-64">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-olive/20 group-hover:text-gold transition-colors" />
             <input 
               type="text" 
-              placeholder={t('common.searchPlaceholder') || "Rechercher..."}
+              placeholder={t('common.search')}
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               className="w-full bg-white border border-olive/5 rounded-2xl py-4 pl-12 pr-6 text-xs font-bold text-olive focus:ring-2 focus:ring-gold/20 focus:border-gold transition-all shadow-xl shadow-olive/5"
@@ -260,7 +260,7 @@ export const MemberDocuments = () => {
             <div className="w-16 h-16 bg-white rounded-[24px] flex items-center justify-center text-olive/20 group-hover:text-gold shadow-sm transition-all text-2xl font-bold">
                +
             </div>
-            <p className="text-xs font-black uppercase tracking-widest text-olive/20 group-hover:text-gold transition-all">{t('members.addDocument')}</p>
+            <p className="text-xs font-black uppercase tracking-widest text-olive/20 group-hover:text-gold transition-all">{t('modals.addDocument')}</p>
           </button>
         </div>
       ) : (
@@ -298,17 +298,17 @@ export const MemberDocuments = () => {
                 <X className="w-6 h-6 text-olive/40" />
               </button>
 
-              <h3 className="text-3xl font-serif italic text-olive mb-8">{t('members.uploadDocumentTitle')}</h3>
+              <h3 className="text-3xl font-serif italic text-olive mb-8">{t('modals.uploadDocumentTitle')}</h3>
 
               <form onSubmit={handleUpload} className="space-y-8">
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-olive/40 ml-4">{t('members.documentTitleLabel')}</label>
+                  <label className="text-[10px] font-black uppercase tracking-widest text-olive/40 ml-4">{t('modals.documentTitleLabel')}</label>
                   <input 
                     required
                     type="text" 
                     value={newDoc.title}
                     onChange={e => setNewDoc({...newDoc, title: e.target.value})}
-                    placeholder={t('members.documentTitlePlaceholder')}
+                    placeholder={t('modals.documentTitlePlaceholder')}
                     className="w-full bg-cream rounded-2xl px-6 py-4 border-none focus:ring-2 focus:ring-olive/10"
                   />
                 </div>
@@ -370,7 +370,7 @@ export const MemberDocuments = () => {
                   disabled={isUploading}
                   className="w-full py-6 text-[10px] font-black uppercase tracking-widest bg-olive text-white shadow-2xl shadow-olive/20"
                 >
-                  {isUploading ? <Loader2 className="w-5 h-5 animate-spin mx-auto" /> : t('members.uploadDocumentAction')}
+                  {isUploading ? <Loader2 className="w-5 h-5 animate-spin mx-auto" /> : t('modals.uploadDocumentAction')}
                 </Button>
               </form>
             </motion.div>

@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DragEndEvent } from '@dnd-kit/core';
-import { arrayMove } from '@dnd-kit/sortable';
+import type { DragEndEvent } from '@dnd-kit/core';
+import { arrayMove } from '../components/ui/DnDKit';
 import { v4 as uuidv4 } from 'uuid';
 import { ShowcaseSection, SectionType } from '../types/showcase';
 import { SECTION_TYPE_LABELS } from '../constants/showcase';
 import { useNotifications } from '../context/NotificationContext';
 import { sectionService } from '../services/showcase/sectionService';
+import { initMultilingualContent } from '../utils/multilingual';
+import { mlFields } from '../constants/showcase';
 
 export function useShowcaseActions(rawSections: ShowcaseSection[]) {
   const { t } = useTranslation();
@@ -30,17 +32,41 @@ export function useShowcaseActions(rawSections: ShowcaseSection[]) {
         showNotification({ message: t('errorOccurred'), type: 'error' });
       }
     }
+  };  const handleMoveUp = async (section: ShowcaseSection) => {
+    const sorted = [...rawSections].sort((a, b) => a.order - b.order);
+    const index = sorted.findIndex((s) => s.id === section.id);
+    if (index <= 0) return;
+    const newOrder = arrayMove(sorted, index, index - 1);
+    try {
+      await sectionService.reorderSections(newOrder);
+      showNotification({ message: t('reorderSuccess', { defaultValue: 'Section déplacée vers le haut' }) });
+    } catch (err) {
+      console.error('Move up failed:', err);
+      showNotification({ message: t('errorOccurred'), type: 'error' });
+    }
   };
 
+  const handleMoveDown = async (section: ShowcaseSection) => {
+    const sorted = [...rawSections].sort((a, b) => a.order - b.order);
+    const index = sorted.findIndex((s) => s.id === section.id);
+    if (index === -1 || index >= sorted.length - 1) return;
+    const newOrder = arrayMove(sorted, index, index + 1);
+    try {
+      await sectionService.reorderSections(newOrder);
+      showNotification({ message: t('reorderSuccess', { defaultValue: 'Section déplacée vers le bas' }) });
+    } catch (err) {
+      console.error('Move down failed:', err);
+      showNotification({ message: t('errorOccurred'), type: 'error' });
+    }
+  };
+
+
   const handleSelectType = (type: SectionType) => {
-    const newSection: Partial<ShowcaseSection> = {
+    const baseSection: Partial<ShowcaseSection> = {
       type,
       isActive: true,
       order: (rawSections.length + 1) * 10,
-      content: {
-        title: { fr: '', en: '', es: '', ar: '' },
-        subtitle: { fr: '', en: '', es: '', ar: '' },
-      },
+      content: initMultilingualContent(mlFields) as any, // only multilingual fields
       layout: {
         bgType: 'light',
         containerWidth: 'standard',
@@ -55,14 +81,25 @@ export function useShowcaseActions(rawSections: ShowcaseSection[]) {
         parallaxSpeed: 0.5,
       },
     };
-    setEditingSection(newSection);
+
+    // Initialize type-appropriate default data
+    if (type === 'values_marquee') {
+      (baseSection as any).data = {
+        items: [],
+        speed: 40,
+        direction: 'left',
+        pauseOnHover: true,
+      };
+    }
+
+    setEditingSection(baseSection);
   };
 
   const handleSaveSection = async (section: ShowcaseSection) => {
     try {
       await sectionService.saveSection(section);
       setEditingSection(null);
-      showNotification({ 
+      showNotification({
         message: section.id ? t('updatedSuccessfully') : t('createdSuccessfully'),
         type: 'success',
       });
@@ -110,7 +147,7 @@ export function useShowcaseActions(rawSections: ShowcaseSection[]) {
       content: {
         ...section.content,
         items: clonedItems,
-        title: { 
+        title: {
           ...(section.content?.title as any),
           fr: `${(section.content?.title as any)?.fr || SECTION_TYPE_LABELS[section.type] || 'Section'} (copie)`,
         },
@@ -124,7 +161,7 @@ export function useShowcaseActions(rawSections: ShowcaseSection[]) {
     try {
       const updatedIsActive = !section.isActive;
       await sectionService.toggleSectionActive(section.id, updatedIsActive);
-      showNotification({ 
+      showNotification({
         message: updatedIsActive ? t('sectionActivated') : t('sectionDeactivated'),
         type: 'success',
       });
@@ -138,30 +175,30 @@ export function useShowcaseActions(rawSections: ShowcaseSection[]) {
     // Validate: every section must have an id
     const invalidSections = sections.filter(s => !s.id);
     if (invalidSections.length > 0) {
-      showNotification({ 
-        message: t('publishAllValidationError', { 
-          defaultValue: `${invalidSections.length} section(s) sans ID — sauvegarde impossible` 
-        }), 
-        type: 'error' 
+      showNotification({
+        message: t('publishAllValidationError', {
+          defaultValue: `${invalidSections.length} section(s) sans ID — sauvegarde impossible`
+        }),
+        type: 'error'
       });
       return;
     }
 
     try {
       await sectionService.saveAllSections(sections);
-      showNotification({ 
-        message: t('publishedSuccessfully', { 
-          defaultValue: `${sections.length} section(s) publiée(s) avec succès` 
-        }), 
-        type: 'success' 
+      showNotification({
+        message: t('publishedSuccessfully', {
+          defaultValue: `${sections.length} section(s) publiée(s) avec succès`
+        }),
+        type: 'success'
       });
     } catch (error: any) {
       console.error('❌ Publish all failed:', error);
-      showNotification({ 
-        message: t('publishAllFailed', { 
-          defaultValue: 'Échec de la publication globale' 
-        }), 
-        type: 'error' 
+      showNotification({
+        message: t('publishAllFailed', {
+          defaultValue: 'Échec de la publication globale'
+        }),
+        type: 'error'
       });
       throw error;
     }
@@ -174,6 +211,8 @@ export function useShowcaseActions(rawSections: ShowcaseSection[]) {
     handleSelectType,
     handleSaveSection,
     handleDeleteSection,
+    handleMoveUp,
+    handleMoveDown,
     handleDuplicate,
     handleToggleActive,
     handlePublishAll,

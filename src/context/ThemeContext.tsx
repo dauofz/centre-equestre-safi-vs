@@ -8,6 +8,7 @@ import {
   SECTION_PRESETS,
 } from '../types/theme';
 import { SectionType } from '../types/showcase';
+import { DOC_PATHS } from '../constants/firestore';
 
 /**
  * Shape of the showcase theme context.
@@ -67,7 +68,7 @@ const COLOR_CSS_MAP: Record<keyof DesignTokens['colors'], string> = {
   stone: '--color-stone',
 };
 
-const THEME_DOC_PATH = 'settings/theme';
+const THEME_DOC_PATH = DOC_PATHS.THEME;
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [tokens, setTokens] = useState<DesignTokens>(DEFAULT_DESIGN_TOKENS);

@@ -53,7 +53,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onLoginClick, showNav, setShowNa
       },
       (error) => {
         if (process.env.NODE_ENV === 'development') {
-          console.log('Sync monitor skip (probably missing collection):', error.message);
+          // console.log('Sync monitor skip (probably missing collection):', error.message);
         }
       }
     );
@@ -62,8 +62,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onLoginClick, showNav, setShowNa
 
   const navItems = [
     { id: 'home', path: '/', label: t('home'), icon: LayoutDashboard },
-    { id: 'dashboard', path: '/dashboard', label: t('dashboard'), icon: LayoutDashboard },
-    { id: 'horses', path: '/horses', label: t('horses'), icon: HorseIcon },
+    { id: 'dashboard', path: '/dashboard', label: t('dashboard.title'), icon: LayoutDashboard },
+    { id: 'horses', path: '/horses', label: t('horses.title'), icon: HorseIcon },
     { id: 'schedule', path: '/schedule', label: t('planningModule', { ns: 'planning' }), icon: Calendar },
     { id: 'profile', path: '/profile', label: t('profile'), icon: UserIcon },
     { id: 'admin', path: '/admin', label: t('management'), icon: ShieldCheck },
@@ -116,7 +116,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onLoginClick, showNav, setShowNa
       <header className={cn(
         "fixed left-0 right-0 z-[100] transition-all duration-700 pointer-events-none",
         "top-0",
-        (showNav && (isScrolled || !isHome))
+        showNav
           ? "translate-y-0 opacity-100"
           : "-translate-y-full opacity-0"
       )}>
@@ -125,17 +125,18 @@ export const Navbar: React.FC<NavbarProps> = ({ onLoginClick, showNav, setShowNa
           isHome ? "max-w-7xl" : "max-w-full"
         )}>
           <div className={cn(
-            "flex items-center justify-between px-8 py-4 transition-all duration-700 pointer-events-auto",
-            "w-full mx-auto",
+            "flex items-center justify-between px-6 sm:px-8 py-3 sm:py-4 transition-all duration-700 pointer-events-auto",
+            "w-full mx-auto mt-2 sm:mt-3",
             (isScrolled || !isHome)
-              ? "glass-blur shadow-2xl shadow-olive/10 border-olive/5 rounded-full"
-              : "bg-transparent border-transparent"
+              ? "glass-blur shadow-2xl shadow-olive/10 border border-olive/10 rounded-full"
+              : "bg-stone-950/75 backdrop-blur-xl border border-white/15 shadow-2xl shadow-black/40 rounded-full"
           )}>
             <div className="flex-1 flex items-center justify-start min-w-[200px]">
               <Link to="/" className="flex items-center gap-4 cursor-pointer" onClick={() => isHome && window.scrollTo({ top: 0, behavior: 'smooth' })}>
                 <div className={cn(
-                  "w-10 h-10 bg-olive rounded-xl flex items-center justify-center text-cream shadow-inner transition-transform hover:rotate-6 overflow-hidden",
-                  (vitrineConfig?.logoUrl && vitrineConfig.logoUrl.trim() !== "") && "bg-transparent shadow-none"
+                  "w-10 h-10 rounded-xl flex items-center justify-center text-cream shadow-inner transition-transform hover:rotate-6 overflow-hidden",
+                  (!isScrolled && isHome) ? "bg-gold/20 text-gold border border-gold/30" : "bg-olive text-cream",
+                  (vitrineConfig?.logoUrl && vitrineConfig.logoUrl.trim() !== "") && "bg-transparent shadow-none border-none"
                 )}>
                   {vitrineConfig?.logoUrl && vitrineConfig.logoUrl.trim() !== "" ? (
                     <img src={vitrineConfig.logoUrl} alt="Logo" className="w-full h-full object-contain" />
@@ -144,10 +145,13 @@ export const Navbar: React.FC<NavbarProps> = ({ onLoginClick, showNav, setShowNa
                   )}
                 </div>
                 <div className="flex flex-col justify-center">
-                  <span className="text-gold font-black tracking-[0.4em] text-[8px] leading-none mb-1 uppercase opacity-60">
+                  <span className="text-gold font-black tracking-[0.4em] text-[8px] leading-none mb-1 uppercase opacity-80">
                     {vitrineConfig?.acronym || 'CES'}
                   </span>
-                  <h1 className="text-sm font-bold tracking-tighter text-olive leading-none drop-shadow-sm">
+                  <h1 className={cn(
+                    "text-sm font-bold tracking-tighter leading-none drop-shadow-sm transition-colors",
+                    (!isScrolled && isHome) ? "text-white" : "text-olive"
+                  )}>
                     {vitrineConfig?.heroTitle || t('appName')}
                   </h1>
                 </div>
@@ -161,7 +165,11 @@ export const Navbar: React.FC<NavbarProps> = ({ onLoginClick, showNav, setShowNa
                   to={item.path}
                   className={cn(
                     'text-[14px] font-display uppercase tracking-[0.15em] font-black transition-all relative group py-2 active:scale-95',
-                    activeTab === item.id ? 'text-gold' : 'text-olive hover:text-ink'
+                    activeTab === item.id 
+                      ? 'text-gold' 
+                      : (!isScrolled && isHome) 
+                        ? 'text-white/80 hover:text-white' 
+                        : 'text-olive hover:text-ink'
                   )}
                 >
                   {item.label}
@@ -181,14 +189,19 @@ export const Navbar: React.FC<NavbarProps> = ({ onLoginClick, showNav, setShowNa
                 </div>
               )}
 
-              <div className="hidden md:flex items-center gap-0.5 bg-olive/10 p-0.5 rounded-full border border-olive/5">
+              <div className={cn(
+                "hidden md:flex items-center gap-0.5 p-0.5 rounded-full border transition-all",
+                (!isScrolled && isHome) ? "bg-white/10 border-white/15" : "bg-olive/10 border-olive/5"
+              )}>
                 {activeLanguages.map((lang) => (
                   <button
                     key={lang.code}
                     onClick={() => changeLanguage(lang.code)}
                     className={cn(
                       'px-2.5 py-1 rounded-full text-[10px] font-black uppercase transition-all',
-                      i18n.language.startsWith(lang.code) ? 'bg-olive text-cream shadow-lg shadow-olive/20' : 'text-olive/40 hover:text-olive hover:bg-olive/5'
+                      i18n.language.startsWith(lang.code) 
+                        ? (!isScrolled && isHome ? 'bg-gold text-stone-950 font-bold shadow-md' : 'bg-olive text-cream shadow-lg shadow-olive/20') 
+                        : (!isScrolled && isHome ? 'text-white/60 hover:text-white hover:bg-white/10' : 'text-olive/40 hover:text-olive hover:bg-olive/5')
                     )}
                   >
                     {lang.code}
@@ -198,12 +211,18 @@ export const Navbar: React.FC<NavbarProps> = ({ onLoginClick, showNav, setShowNa
 
               {user ? (
                 <div className="flex items-center gap-3">
-                  <Link to="/profile" className="w-10 h-10 rounded-full bg-olive/5 border border-olive/10 flex items-center justify-center hover:border-gold transition-all group">
-                    <UserIcon className="w-5 h-5 text-olive group-hover:text-gold" />
+                  <Link 
+                    to="/profile" 
+                    className={cn(
+                      "w-10 h-10 rounded-full flex items-center justify-center transition-all group",
+                      (!isScrolled && isHome) ? "bg-white/10 border border-white/15 hover:border-gold" : "bg-olive/5 border border-olive/10 hover:border-gold"
+                    )}
+                  >
+                    <UserIcon className={cn("w-5 h-5 group-hover:text-gold transition-colors", (!isScrolled && isHome) ? "text-white" : "text-olive")} />
                   </Link>
                   <button onClick={handleLogout} className="hidden md:flex flex-col items-center group">
-                    <LogOut className="w-5 h-5 text-olive/40 group-hover:text-rose-500 transition-colors" />
-                    <span className="text-[8px] uppercase font-black tracking-widest text-olive/20 group-hover:text-rose-500/60 leading-none mt-1">{t('logout')}</span>
+                    <LogOut className={cn("w-5 h-5 transition-colors", (!isScrolled && isHome) ? "text-white/60 group-hover:text-rose-400" : "text-olive/40 group-hover:text-rose-500")} />
+                    <span className={cn("text-[8px] uppercase font-black tracking-widest leading-none mt-1 transition-colors", (!isScrolled && isHome) ? "text-white/40 group-hover:text-rose-400" : "text-olive/20 group-hover:text-rose-500/60")}>{t('logout')}</span>
                   </button>
                 </div>
               ) : (
@@ -211,7 +230,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onLoginClick, showNav, setShowNa
                   onClick={() => {
                     if (onLoginClick) onLoginClick();
                   }}
-                  className="rounded-full px-8 py-3 text-[10px] uppercase tracking-widest"
+                  className={cn(
+                    "rounded-full px-8 py-3 text-[10px] uppercase tracking-widest transition-all",
+                    (!isScrolled && isHome) && "bg-gold text-stone-950 font-bold hover:bg-gold-light shadow-lg"
+                  )}
                 >
                   {t('login')}
                 </Button>
@@ -219,7 +241,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onLoginClick, showNav, setShowNa
 
               <button
                 onClick={() => setIsMenuOpen(!isMenuOpen)}
-                className="lg:hidden w-10 h-10 bg-olive text-cream rounded-full flex items-center justify-center transition-colors"
+                className={cn(
+                  "lg:hidden w-10 h-10 rounded-full flex items-center justify-center transition-colors",
+                  (!isScrolled && isHome) ? "bg-white/15 border border-white/20 text-white" : "bg-olive text-cream"
+                )}
               >
                 <Menu className="w-5 h-5" />
               </button>

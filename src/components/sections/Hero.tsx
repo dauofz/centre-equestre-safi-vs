@@ -129,6 +129,7 @@ export const Hero: React.FC<HeroProps> = ({ setIsLoginModalOpen }) => {
         </motion.div>
 
         <div className="absolute bottom-12 right-12 text-cream/40 hidden xl:flex flex-col items-end gap-2 text-right">
+          <span className="text-[10px] font-black uppercase tracking-[0.3em]">{t('showcase.coordinatesLabel')}</span>
           <span className="text-[10px] uppercase font-black tracking-[0.3em]">Lat: 32.2994° N</span>
           <span className="text-[10px] uppercase font-black tracking-[0.3em]">Lon: 9.2372° W</span>
         </div>

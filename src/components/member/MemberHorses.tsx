@@ -14,7 +14,7 @@ import {
   List as ListIcon
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { useData } from '../../context/DataContext';
+import { useHorsesList } from '../../hooks/queries';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { cn } from '../../lib/utils';
@@ -22,7 +22,7 @@ import { cn } from '../../lib/utils';
 export const MemberHorses = () => {
   const { t } = useTranslation();
   const { member } = useAuth();
-  const { horses } = useData();
+  const horses = useHorsesList();
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
   const ownedHorses = horses.filter(h => 
@@ -34,8 +34,8 @@ export const MemberHorses = () => {
     <div className="space-y-10 animate-in fade-in duration-700">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
-          <h2 className="text-4xl font-serif italic text-olive">{t('members.myHorses')}</h2>
-          <p className="text-sm text-olive/40 font-bold uppercase tracking-widest">{t('members.personalCavalryDesc')}</p>
+          <h2 className="text-4xl font-serif italic text-olive">{t('modals.myHorses')}</h2>
+          <p className="text-sm text-olive/40 font-bold uppercase tracking-widest">{t('modals.personalCavalryDesc')}</p>
         </div>
         <div className="flex bg-cream p-1 rounded-2xl border border-olive/5 shadow-sm">
            <button 
@@ -97,12 +97,12 @@ export const MemberHorses = () => {
                           <p className="text-[8px] font-black uppercase text-olive/30 mb-1">{t('common.health')}</p>
                           <p className="text-xs font-bold text-olive flex items-center gap-2">
                              <span className="w-2 h-2 rounded-full bg-green-500" />
-                             {horse.healthStatus ? t(horse.healthStatus.toLowerCase()) : t('common.stable')}
+                             {horse.healthStatus || 'Stable'}
                           </p>
                        </div>
                        <div className="p-4 bg-cream/50 rounded-[24px] border border-olive/5">
                           <p className="text-[8px] font-black uppercase text-olive/30 mb-1">{t('common.level')}</p>
-                          <p className="text-xs font-bold text-olive">{horse.level || t('common.club')}</p>
+                          <p className="text-xs font-bold text-olive">{horse.level || 'Club'}</p>
                        </div>
                     </div>
 
@@ -129,15 +129,15 @@ export const MemberHorses = () => {
               <HorseIcon className="w-12 h-12" />
            </div>
            <div className="max-w-md mx-auto space-y-2">
-              <h3 className="text-2xl font-serif italic text-olive">{t('members.noHorsesLinked')}</h3>
+              <h3 className="text-2xl font-serif italic text-olive">{t('modals.noHorsesLinked')}</h3>
               <p className="text-olive/40 font-medium leading-relaxed">
-                {t('members.noPersonalHorseMessage')}
+                {t('modals.noPersonalHorseMessage')}
               </p>
            </div>
            <Button 
              variant="outline" 
              className="border-gold text-gold hover:bg-gold hover:text-white rounded-full px-12 py-5"
-             onClick={() => window.location.href = `mailto:contact@safi.com?subject=${t('common.horseLinkRequest')} - ${member?.displayName}`}
+             onClick={() => window.location.href = `mailto:contact@safi.com?subject=Demande de liaison - ${member?.displayName}`}
            >
               {t('common.contactCenter')}
            </Button>

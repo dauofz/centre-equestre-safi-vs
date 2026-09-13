@@ -370,12 +370,12 @@ describe('SectionEditor', () => {
       expect(screen.getByText('ES')).toBeTruthy();
     });
 
-    it('renders the sidebar with 5 tab buttons', () => {
+    it('renders the sidebar with 4 tab buttons for hero_fullscreen (no items tab)', () => {
       renderEditor();
       const sidebar = document.querySelector('div.border-r');
       expect(sidebar).toBeTruthy();
       const buttons = sidebar!.querySelectorAll('button');
-      expect(buttons.length).toBe(5);
+      expect(buttons.length).toBe(4);
     });
 
     it('starts with content tab active by default', () => {
@@ -406,10 +406,9 @@ describe('SectionEditor', () => {
       expect(screen.getByText('Enregistrer')).toBeTruthy();
     });
 
-    it('shows unsaved changes alert on mount because initMultilingual adds de/it defaults', () => {
+    it('does not show unsaved changes alert on mount when section matches defaults', () => {
       renderEditor();
-      // initMultilingual adds de+it to content fields, causing a diff from the original section
-      expect(screen.getByText('Modifications non sauvegardées')).toBeTruthy();
+      expect(screen.queryByText('Modifications non sauvegardées')).toBeNull();
     });
   });
 
@@ -440,8 +439,8 @@ describe('SectionEditor', () => {
       expect(screen.getByTestId('media-tab')).toBeTruthy();
     });
 
-    it('switches to items tab when clicking the items button', () => {
-      renderEditor();
+    it('switches to items tab when clicking the items button (bento_services)', () => {
+      renderEditor({ section: { ...sampleSection, type: 'bento_services' } });
       fireEvent.click(getTabButton('items')!);
       expect(screen.getByTestId('items-tab')).toBeTruthy();
     });
@@ -505,7 +504,7 @@ describe('SectionEditor', () => {
     });
 
     it('passes the active language to the items tab', () => {
-      renderEditor();
+      renderEditor({ section: { ...sampleSection, type: 'bento_services' } });
       fireEvent.click(getTabButton('items')!);
       expect(screen.getByTestId('items-tab').getAttribute('data-lang')).toBe('fr');
 
@@ -642,12 +641,18 @@ describe('SectionEditor', () => {
     });
 
     it('shows unsaved changes alert when section data has different language fields from defaults', () => {
-      renderEditor({ section: sampleSection });
-      // initMultilingual adds de+it defaults not present in sampleSection → alert shown
+      const partialSection = {
+        ...sampleSection,
+        content: {
+          ...sampleSection.content,
+          title: { fr: 'Titre uniquement' },
+        },
+      };
+      renderEditor({ section: partialSection as any });
       expect(screen.getByText('Modifications non sauvegardées')).toBeTruthy();
     });
 
-    it('includes an "Appliquer" button that triggers save', () => {
+    it('includes a save button that triggers save', () => {
       const onSave = vi.fn().mockResolvedValue(undefined);
       const emptySection: Partial<ShowcaseSection> = {
         type: 'hero_fullscreen',
@@ -657,9 +662,9 @@ describe('SectionEditor', () => {
       };
       renderEditor({ section: emptySection, onSave });
 
-      const applyBtn = screen.getByText('Appliquer');
-      expect(applyBtn).toBeTruthy();
-      fireEvent.click(applyBtn);
+      const saveBtn = screen.getByText('Enregistrer');
+      expect(saveBtn).toBeTruthy();
+      fireEvent.click(saveBtn);
       expect(onSave).toHaveBeenCalled();
     });
 
@@ -820,7 +825,7 @@ describe('SectionEditor', () => {
   describe('Item management', () => {
     it('handleAddItem adds a new item', async () => {
       const onSave = vi.fn().mockResolvedValue(undefined);
-      renderEditor({ onSave });
+      renderEditor({ onSave, section: { ...sampleSection, type: 'bento_services' } });
 
       fireEvent.click(getTabButton('items')!);
       fireEvent.click(screen.getByTestId('add-item-btn'));
@@ -841,7 +846,7 @@ describe('SectionEditor', () => {
 
     it('handleAddItem increases items count from 1 to 2', async () => {
       const onSave = vi.fn().mockResolvedValue(undefined);
-      renderEditor({ onSave });
+      renderEditor({ onSave, section: { ...sampleSection, type: 'bento_services' } });
 
       fireEvent.click(getTabButton('items')!);
       fireEvent.click(screen.getByTestId('add-item-btn'));
@@ -863,7 +868,7 @@ describe('SectionEditor', () => {
 
     it('handleRemoveItem removes first item', async () => {
       const onSave = vi.fn().mockResolvedValue(undefined);
-      renderEditor({ onSave });
+      renderEditor({ onSave, section: { ...sampleSection, type: 'bento_services' } });
 
       fireEvent.click(getTabButton('items')!);
       fireEvent.click(screen.getByTestId('remove-item-btn'));
@@ -882,7 +887,7 @@ describe('SectionEditor', () => {
 
     it('handleItemChange updates item title', async () => {
       const onSave = vi.fn().mockResolvedValue(undefined);
-      renderEditor({ onSave });
+      renderEditor({ onSave, section: { ...sampleSection, type: 'bento_services' } });
 
       fireEvent.click(getTabButton('items')!);
       const itemInput = screen.getByTestId('item-title-input');

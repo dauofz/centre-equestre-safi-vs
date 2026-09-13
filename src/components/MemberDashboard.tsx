@@ -18,6 +18,7 @@ import { Button } from './ui/Button';
 import { Card } from './ui/Card';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
+import { useHorsesList } from '../hooks/queries';
 import { collection, query, where, getDocs, orderBy, limit, onSnapshot } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { cn } from '../lib/utils';
@@ -49,7 +50,8 @@ export function MemberDashboard({
 }: MemberDashboardProps) {
   const { t, i18n } = useTranslation();
   const { user, member } = useAuth();
-  const { horses, lessons, transactions } = useData();
+  const horses = useHorsesList();
+  const { lessons, transactions } = useData();
 
   const lang = i18n.language.split('-')[0];
   const currentLocale = dateLocales[lang] || fr;
@@ -87,10 +89,10 @@ export function MemberDashboard({
 
   const getCategoryLabel = (cat: string) => {
     const labels: Record<string, string> = {
-      assurance: t('members.cat_assurance'),
-      sante: t('members.cat_sante'),
-      licence: t('members.cat_licence'),
-      other: t('members.cat_other')
+      assurance: t('cat_assurance'),
+      sante: t('cat_sante'),
+      licence: t('cat_licence'),
+      other: t('cat_other')
     };
     return labels[cat] || cat;
   };
@@ -103,10 +105,25 @@ export function MemberDashboard({
         if (member.roles?.includes('tuteur') && member.childrenUids?.length) {
           const q = query(collection(db, 'members'), where('__name__', 'in', member.childrenUids));
           const snap = await getDocs(q);
-          const children = snap.docs.map(doc => ({ uid: doc.id, ...doc.data() }));
-          setRiders(children);
+          const children = snap.docs.map(doc => ({ uid: doc.id, ...doc.data() } as any));
+
+          // Sort children from oldest to youngest using ISO string comparison
+          const sortedChildren = children.sort((a, b) => {
+            const dateA = a.birthDate || '';
+            const dateB = b.birthDate || '';
+            return dateA.localeCompare(dateB);
+          });
+
+          const isTutorRider = member.roles?.includes('rider');
+
+          // Build allRiders: tutor first if rider, then sorted children
+          const allRiders = isTutorRider ? [member, ...sortedChildren] : sortedChildren;
+
+          setRiders(allRiders);
+
+          // Set default active rider
           if (!activeRiderUid || activeRiderUid === user?.uid) {
-            setActiveRiderUid(children[0].uid);
+            setActiveRiderUid(isTutorRider ? member.uid : sortedChildren[0]?.uid);
           }
         } else {
           setRiders([member]);
@@ -140,7 +157,7 @@ export function MemberDashboard({
             <Clock className="w-4 h-4" /> {format(new Date(), 'EEEE d MMMM yyyy', { locale: currentLocale })}
           </div>
           <h2 className="text-4xl md:text-5xl font-serif italic text-olive">
-            {t('common.hello')}, <span className="text-gold">{member?.displayName}</span>
+            {t('hello')}, <span className="text-gold">{member?.displayName}</span>
           </h2>
           <p className="text-olive/40 font-medium text-lg italic font-serif">
             {t('members.welcomeBack')}
@@ -179,9 +196,9 @@ export function MemberDashboard({
               <ShieldAlert className="w-8 h-8" />
             </div>
             <div className="space-y-1">
-              <p className="text-xs font-black uppercase tracking-widest text-rose-500">{t('common.actionRequired')}</p>
+              <p className="text-xs font-black uppercase tracking-widest text-rose-500">{t('actionRequired')}</p>
               <h4 className="text-xl font-serif italic text-rose-900">
-                {t('finances.pendingBalanceMessage', { balance: `${balance.toLocaleString()} ${t('finances.currencyMAD')}` })}
+                {t('pendingBalanceMessage', { balance: `${balance.toLocaleString()} ${t('currencyMAD')}` })}
               </h4>
             </div>
           </div>
@@ -189,7 +206,7 @@ export function MemberDashboard({
             onClick={onFinanceClick}
             className="bg-rose-500 hover:bg-rose-600 text-white rounded-full px-8 py-4 text-[10px] font-black uppercase tracking-widest group flex items-center"
           >
-            {t('finances.payNow')} <ArrowUpRight className="w-4 h-4 ml-2 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
+            {t('payNow')} <ArrowUpRight className="w-4 h-4 ml-2 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
           </button>
         </motion.div>
       )}
@@ -202,10 +219,10 @@ export function MemberDashboard({
           
           <div className="flex items-center justify-between mb-10">
             <h3 className="text-2xl font-serif italic text-olive flex items-center gap-4">
-              <Calendar className="w-6 h-6 text-gold" /> {t('planning.nextSessionTitle')}
+              <Calendar className="w-6 h-6 text-gold" /> {t('nextSessions')}
             </h3>
             <Button variant="ghost" className="text-gold hover:bg-gold/5" onClick={onBookClick}>
-              {t('planning.viewFullSchedule')}
+              {t('seeAll')}
             </Button>
           </div>
 
@@ -226,26 +243,26 @@ export function MemberDashboard({
               <div className="flex-1 space-y-6">
                 <div>
                   <h4 className="text-3xl font-serif italic text-olive">{nextLesson.title}</h4>
-                  <p className="text-olive/40 font-medium italic mt-1">{nextLesson.description || t('planning.defaultLessonDesc')}</p>
+                  <p className="text-olive/40 font-medium italic mt-1">{nextLesson.description || t('defaultLessonDesc')}</p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-6">
                    <div className="space-y-1">
-                      <p className="text-[10px] font-black uppercase tracking-widest text-olive/20">{t('planning.discipline')}</p>
-                      <p className="font-bold text-olive">{nextLesson.lessonType ? t(nextLesson.lessonType.toLowerCase()) : t('planning.lesson')}</p>
+                      <p className="text-[10px] font-black uppercase tracking-widest text-olive/20">{t('discipline')}</p>
+                      <p className="font-bold text-olive">{nextLesson.lessonType ? t(nextLesson.lessonType.toLowerCase()) : t('lesson')}</p>
                    </div>
                    <div className="space-y-1">
-                      <p className="text-[10px] font-black uppercase tracking-widest text-olive/20">{t('planning.instructor')}</p>
-                      <p className="font-bold text-olive">{nextLesson.instructorName || t('planning.instructor')}</p>
+                      <p className="text-[10px] font-black uppercase tracking-widest text-olive/20">{t('instructor')}</p>
+                      <p className="font-bold text-olive">{nextLesson.instructorName || t('instructor')}</p>
                    </div>
                 </div>
               </div>
             </div>
           ) : (
             <div className="py-12 text-center bg-olive/5 rounded-[40px] border-2 border-dashed border-olive/10">
-              <p className="text-olive/40 font-serif italic text-lg">{t('planning.noUpcomingSessions')}</p>
+              <p className="text-olive/40 font-serif italic text-lg">{t('noMoreSessions')}</p>
               <Button onClick={onBookClick} className="mt-6 bg-olive text-white rounded-full">
-                {t('planning.bookFirstSession')}
+                {t('bookLesson')}
               </Button>
             </div>
           )}
@@ -256,21 +273,21 @@ export function MemberDashboard({
           <div className="absolute -bottom-10 -right-10 w-48 h-48 bg-white/5 rounded-full blur-3xl" />
           
           <h3 className="text-2xl font-serif italic text-white flex items-center gap-4 mb-10">
-            <DollarSign className="w-6 h-6 text-gold" /> {t('finances.myAccount')}
+            <DollarSign className="w-6 h-6 text-gold" /> {t('myAccount')}
           </h3>
 
           <div className="space-y-8">
             <div className="p-8 bg-white/10 rounded-[32px] backdrop-blur-md border border-white/10">
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/40 mb-2">{t('finances.accountBalance')}</p>
-              <h4 className="text-4xl font-black text-white">{balance.toLocaleString()} <span className="text-sm font-serif italic opacity-40">{t('finances.currencyMAD')}</span></h4>
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/40 mb-2">{t('accountBalance')}</p>
+              <h4 className="text-4xl font-black text-white">{balance.toLocaleString()} <span className="text-sm font-serif italic opacity-40">{t('currencyMAD')}</span></h4>
             </div>
 
             <div className="space-y-4">
-              <p className="text-[10px] font-black uppercase tracking-widest text-white/40 border-b border-white/10 pb-2">{t('finances.latestOperations')}</p>
+              <p className="text-[10px] font-black uppercase tracking-widest text-white/40 border-b border-white/10 pb-2">{t('latestOperations')}</p>
               {riderTransactions.slice(0, 3).map(trans => (
                 <div key={trans.id} className="flex items-center justify-between group cursor-pointer hover:translate-x-1 transition-transform">
                   <div>
-                    <p className="text-sm font-bold text-white/80 group-hover:text-gold transition-colors">{trans.title || t('finances.monthlyBoard')}</p>
+                    <p className="text-sm font-bold text-white/80 group-hover:text-gold transition-colors">{trans.title || t('monthlyBoard')}</p>
                     <p className="text-[9px] text-white/30 font-bold uppercase tracking-widest">{format(trans.date?.toDate?.() || new Date(), 'd MMM yyyy')}</p>
                   </div>
                   <ChevronRight className="w-4 h-4 text-white/20 group-hover:text-gold" />
@@ -282,7 +299,7 @@ export function MemberDashboard({
               onClick={onFinanceClick}
               className="w-full bg-gold hover:bg-white hover:text-olive text-white py-5 rounded-[24px] text-[10px] font-black uppercase tracking-widest transition-all"
             >
-              {t('finances.managePayments')}
+              {t('managePayments')}
             </Button>
           </div>
         </Card>
@@ -290,7 +307,7 @@ export function MemberDashboard({
         {/* Documents Card */}
         <Card className="p-10 bg-white rounded-[50px] shadow-2xl shadow-olive/5 border border-olive/5">
           <h3 className="text-2xl font-serif italic text-olive flex items-center gap-4 mb-8">
-            <FileText className="w-6 h-6 text-gold" /> {t('members.myDocuments')}
+            <FileText className="w-6 h-6 text-gold" /> {t('myDocuments')}
           </h3>
           
           <div className="space-y-4">
@@ -307,7 +324,7 @@ export function MemberDashboard({
                   <div>
                     <p className="text-sm font-bold text-olive">{doc.title}</p>
                     <p className="text-[9px] font-bold text-olive/30 uppercase tracking-widest">
-                      {doc.expiry ? `${t('common.expiresOn')}: ${doc.expiry}` : getCategoryLabel(doc.category)}
+                      {doc.expiry ? `${t('expiresOn')}: ${doc.expiry}` : getCategoryLabel(doc.category)}
                     </p>
                   </div>
                 </div>
@@ -316,7 +333,7 @@ export function MemberDashboard({
             ))}
             {documents.length === 0 && (
               <div className="py-8 text-center bg-olive/5 rounded-3xl border border-dashed border-olive/10">
-                <p className="text-olive/30 font-serif italic text-sm">{t('members.noDocumentsUploaded')}</p>
+                <p className="text-olive/30 font-serif italic text-sm">{t('noDocumentsUploaded')}</p>
               </div>
             )}
           </div>
@@ -326,7 +343,7 @@ export function MemberDashboard({
             variant="outline" 
             className="w-full mt-8 border-gold text-gold rounded-[24px]"
           >
-            {t('members.allMyDocuments')}
+            {t('allMyDocuments')}
           </Button>
         </Card>
 
@@ -336,9 +353,9 @@ export function MemberDashboard({
           
           <div className="flex items-center justify-between mb-10">
             <h3 className="text-2xl font-serif italic text-olive flex items-center gap-4">
-              <HorseIcon className="w-6 h-6 text-gold" /> {t('members.linkedCavalry')}
+              <HorseIcon className="w-6 h-6 text-gold" /> {t('cavalerie')}
             </h3>
-            <Button variant="ghost" onClick={onSeeAllHorses} className="text-gold">{t('members.allCavalry')}</Button>
+            <Button variant="ghost" onClick={onSeeAllHorses} className="text-gold">{t('seeAll')}</Button>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -364,13 +381,13 @@ export function MemberDashboard({
                     <span className={cn(
                       "px-3 py-1 rounded-full text-[8px] font-black uppercase tracking-widest border border-olive/5",
                       horse.status === 'Active' ? 'bg-green-50 text-green-600' : 'bg-rose-50 text-rose-600'
-                    )}>{horse.status}</span>
+                    )}>{t(`status_${(horse.status || 'Active').toLowerCase()}`) || t('status_default')}</span>
                   </div>
                 </div>
               </div>
             )) : (
               <div className="col-span-full py-12 text-center bg-olive/5 rounded-[40px] border-2 border-dashed border-olive/10">
-                <p className="text-olive/40 font-serif italic text-lg">{t('members.noHorsesLinked')}</p>
+                <p className="text-olive/40 font-serif italic text-lg">{t('noHorses')}</p>
               </div>
             )}
           </div>
@@ -385,11 +402,11 @@ export function MemberDashboard({
                <Users className="w-10 h-10" />
             </div>
             <div className="flex-1 text-center md:text-left space-y-2">
-               <h3 className="text-3xl font-serif italic">{t('members.needHelpQuestion')}</h3>
-               <p className="text-white/40 font-medium">{t('members.aiAssistantHelpText')}</p>
+               <h3 className="text-3xl font-serif italic">{t('needHelpQuestion')}</h3>
+               <p className="text-white/40 font-medium">{t('aiWelcome')}</p>
             </div>
             <Button className="bg-white hover:bg-gold text-olive hover:text-white px-12 py-5 rounded-full text-[10px] font-black uppercase tracking-widest transition-all">
-               {t('members.openAssistant')}
+               {t('openAssistant')}
             </Button>
          </div>
       </div>

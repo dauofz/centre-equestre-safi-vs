@@ -2,5 +2,7 @@
   "name": "Centre Équestre Safi",
   "description": "Système de gestion complet pour centre équestre : membres, chevaux, stocks, finances et suivi de santé.",
   "requestFramePermissions": [],
-  "majorCapabilities": []
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

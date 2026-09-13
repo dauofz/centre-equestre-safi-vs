@@ -11,6 +11,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { v4 as uuidv4 } from 'uuid';
+import { COLLECTIONS } from '../constants/firestore';
 
 export interface Invitation {
   id: string;
@@ -31,7 +32,7 @@ export const invitationService = {
   async createInvitation(memberUid: string, recipient: { name: string; email: string; phone?: string }, roles: string[] = ['rider']) {
     const token = uuidv4();
     const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + 7); // 7 days expiry
+    expiresAt.setDate(expiresAt.getDate() + 7);
 
     const invitation: Partial<Invitation> = {
       memberUid,
@@ -43,9 +44,8 @@ export const invitationService = {
       createdAt: serverTimestamp()
     };
 
-    await setDoc(doc(db, 'invitations', token), invitation);
+    await setDoc(doc(db, COLLECTIONS.INVITATIONS, token), invitation);
     
-    // Log activation URL for local development
     if (import.meta.env.DEV) {
       const url = `${window.location.origin}/member/activate/${token}`;
       console.log('--- LOCAL DEV: ACTIVATION URL ---');
@@ -53,8 +53,7 @@ export const invitationService = {
       console.log('---------------------------------');
     }
 
-    // Update member status
-    await setDoc(doc(db, 'members', memberUid), { 
+    await setDoc(doc(db, COLLECTIONS.MEMBERS, memberUid), { 
       status: 'invited', 
       updatedAt: serverTimestamp() 
     }, { merge: true });
@@ -63,13 +62,13 @@ export const invitationService = {
   },
 
   async getInvitation(token: string) {
-    const docSnap = await getDocs(query(collection(db, 'invitations'), where('__name__', '==', token)));
+    const docSnap = await getDocs(query(collection(db, COLLECTIONS.INVITATIONS), where('__name__', '==', token)));
     if (docSnap.empty) return null;
     return { id: docSnap.docs[0].id, ...docSnap.docs[0].data() } as Invitation;
   },
 
   async markAsUsed(token: string) {
-    await setDoc(doc(db, 'invitations', token), { 
+    await setDoc(doc(db, COLLECTIONS.INVITATIONS, token), { 
       status: 'used', 
       updatedAt: serverTimestamp() 
     }, { merge: true });

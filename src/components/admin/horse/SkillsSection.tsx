@@ -14,10 +14,10 @@ export const SkillsSection: React.FC<SkillsSectionProps> = ({ horseId, assessmen
   const { t } = useTranslation();
 
   const skillsList = [
-    { id: 'dressage', label: 'Dressage', score: 4 },
-    { id: 'jumping', label: 'Obstacle', score: 3 },
-    { id: 'longe', label: 'Longe', score: 5 },
-    { id: 'comportement', label: 'Comportement', score: 4 },
+    { id: 'dressage', label: t('admin:dressage'), score: 4 },
+    { id: 'jumping', label: t('admin:obstacle'), score: 3 },
+    { id: 'longe', label: t('admin:longe'), score: 5 },
+    { id: 'comportement', label: t('admin:behavior'), score: 4 },
   ];
 
   return (
@@ -25,7 +25,7 @@ export const SkillsSection: React.FC<SkillsSectionProps> = ({ horseId, assessmen
       <div className="flex justify-between items-center">
         <h4 className="text-2xl font-serif italic text-olive">{t('skills')}</h4>
         <Button onClick={onAddAssessment} size="sm">
-          <Edit3 className="w-4 h-4 mr-2" /> {t('assessSkill') || 'Évaluer les compétences'}
+          <Edit3 className="w-4 h-4 mr-2" /> {t('admin:assessSkills')}
         </Button>
       </div>
 
@@ -68,7 +68,7 @@ export const SkillsSection: React.FC<SkillsSectionProps> = ({ horseId, assessmen
             </div>
           )) : (
             <div className="p-12 text-center text-olive/20 uppercase font-black text-[10px] tracking-widest">
-              {t('noAssessments') || 'Aucune évaluation récente'}
+              {t('admin:noRecentAssessment')}
             </div>
           )}
         </div>

@@ -123,7 +123,7 @@ export const StaffModule: React.FC<StaffModuleProps> = ({
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-2">
             <Search className="w-4 h-4 text-gold" />
-            <span className="text-[10px] uppercase font-black tracking-widest text-olive/60">Filtres multicritères</span>
+            <span className="text-[10px] uppercase font-black tracking-widest text-olive/60">{t('admin:multiCriteriaFilters')}</span>
           </div>
           <button 
             type="button"
@@ -132,7 +132,7 @@ export const StaffModule: React.FC<StaffModuleProps> = ({
             })}
             className="text-[9px] font-black uppercase text-rose-500/60 hover:text-rose-500 transition-colors"
           >
-            Réinitialiser
+            {t('admin:resetFilters')}
           </button>
         </div>
         
@@ -148,7 +148,7 @@ export const StaffModule: React.FC<StaffModuleProps> = ({
             />
           </div>
           <div className="md:col-span-2 space-y-1">
-            <label className="text-[8px] uppercase font-black text-olive/30 ml-2">Trier par</label>
+            <label className="text-[8px] uppercase font-black text-olive/30 ml-2">{t('admin:sortBy')}</label>
             <select 
               className="w-full bg-white/50 rounded-xl border-none text-[10px] font-bold p-2.5 focus:ring-1 focus:ring-gold"
               value={sortBy}
@@ -169,11 +169,11 @@ export const StaffModule: React.FC<StaffModuleProps> = ({
               value={activeFilters.role}
               onChange={e => setActiveFilters({...activeFilters, role: e.target.value})}
             >
-              <option value="">Tous les rôles</option>
-              <option value="admin">Administrateur</option>
-              <option value="manager">Manager</option>
-              <option value="instructor">Enseignant</option>
-              <option value="secretary">Secrétaire</option>
+              <option value="">{t('admin:allRoles')}</option>
+              <option value="admin">{t('admin:administrator')}</option>
+              <option value="manager">{t('admin:manager')}</option>
+              <option value="instructor">{t('admin:instructor')}</option>
+              <option value="secretary">{t('admin:secretary')}</option>
               {customRoles.map(r => (
                 <option key={r.id} value={r.name}>{r.name}</option>
               ))}
@@ -187,7 +187,7 @@ export const StaffModule: React.FC<StaffModuleProps> = ({
               value={activeFilters.status}
               onChange={e => setActiveFilters({...activeFilters, status: e.target.value})}
             >
-              <option value="">Tous les statuts</option>
+              <option value="">{t('admin:allStatuses')}</option>
               <option value="active">{t('active')}</option>
               <option value="archived">{t('archived')}</option>
             </select>

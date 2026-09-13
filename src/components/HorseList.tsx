@@ -125,7 +125,7 @@ export const HorseList: React.FC<HorseListProps> = ({
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-2">
             <Search className="w-4 h-4 text-gold" />
-            <span className="text-[10px] uppercase font-black tracking-widest text-olive/60">Filtres multicritères</span>
+            <span className="text-[10px] uppercase font-black tracking-widest text-olive/60">{t('filterMultiCriteria')}</span>
           </div>
           <button 
             type="button"
@@ -134,7 +134,7 @@ export const HorseList: React.FC<HorseListProps> = ({
             })}
             className="text-[9px] font-black uppercase text-rose-500/60 hover:text-rose-500 transition-colors"
           >
-            Réinitialiser
+            {t('resetFilters')}
           </button>
         </div>
         
@@ -150,7 +150,7 @@ export const HorseList: React.FC<HorseListProps> = ({
             />
           </div>
           <div className="md:col-span-2 space-y-1">
-            <label className="text-[8px] uppercase font-black text-olive/30 ml-2">Trier par</label>
+            <label className="text-[8px] uppercase font-black text-olive/30 ml-2">{t('sortBy')}</label>
             <select 
               className="w-full bg-white/50 rounded-xl border-none text-[10px] font-bold p-2.5 focus:ring-1 focus:ring-gold"
               value={sortBy}
@@ -171,7 +171,7 @@ export const HorseList: React.FC<HorseListProps> = ({
               value={activeFilters.status}
               onChange={e => setActiveFilters({...activeFilters, status: e.target.value})}
             >
-              <option value="">Tous les statuts</option>
+              <option value="">{t('filterAllStatuses')}</option>
               <option value="Active">{t('status_active')}</option>
               <option value="Club">{t('status_club') || 'Club'}</option>
               <option value="Pension">{t('status_pension') || 'Pension'}</option>
@@ -180,26 +180,26 @@ export const HorseList: React.FC<HorseListProps> = ({
           </div>
 
           <div className="space-y-1">
-            <label className="text-[8px] uppercase font-black text-olive/30 ml-2">État de santé</label>
+            <label className="text-[8px] uppercase font-black text-olive/30 ml-2">{t('filterHealthStatus')}</label>
             <select 
               className="w-full bg-white/50 rounded-xl border-none text-[10px] font-bold p-2.5 focus:ring-1 focus:ring-gold"
               value={activeFilters.healthStatus}
               onChange={e => setActiveFilters({...activeFilters, healthStatus: e.target.value})}
             >
-              <option value="">Tous les états</option>
+              <option value="">{t('filterAllHealth')}</option>
               <option value="healthy">{t('status_healthy_badge')}</option>
               <option value="sick">{t('status_sick_badge') || 'Indisponible'}</option>
             </select>
           </div>
 
           <div className="space-y-1">
-            <label className="text-[8px] uppercase font-black text-olive/30 ml-2">Race / Type</label>
+            <label className="text-[8px] uppercase font-black text-olive/30 ml-2">{t('filterBreedType')}</label>
             <select 
               className="w-full bg-white/50 rounded-xl border-none text-[10px] font-bold p-2.5 focus:ring-1 focus:ring-gold"
               value={activeFilters.breed}
               onChange={e => setActiveFilters({...activeFilters, breed: e.target.value})}
             >
-              <option value="">Toutes les races</option>
+              <option value="">{t('filterAllBreeds')}</option>
               {breeds.map(b => (
                 <option key={b} value={b}>{b}</option>
               ))}
@@ -262,7 +262,7 @@ export const HorseList: React.FC<HorseListProps> = ({
                     "text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full border shrink-0",
                     h.status === 'Active' ? "border-emerald-500/20 text-emerald-600 bg-emerald-50" : "border-gold/20 text-gold bg-gold/5"
                   )}>
-                    {t(`status_${(h.status || 'Active').toLowerCase()}`) || h.status}
+                    {t(`status_${(h.status || 'Active').toLowerCase()}`) || t('status_default')}
                   </span>
                 </div>
               </div>
@@ -305,7 +305,7 @@ export const HorseList: React.FC<HorseListProps> = ({
                       "text-[9px] font-black uppercase tracking-widest px-3 py-1 rounded-full",
                       h.status === 'Active' ? "bg-emerald-50 text-emerald-600" : "bg-gold/5 text-gold"
                     )}>
-                      {t(`status_${(h.status || 'Active').toLowerCase()}`) || h.status}
+                      {t(`status_${(h.status || 'Active').toLowerCase()}`) || t('status_default')}
                     </span>
                   </td>
                   <td className="px-4 sm:px-8 py-6 hidden md:table-cell">
@@ -343,7 +343,7 @@ export const HorseList: React.FC<HorseListProps> = ({
             onClick={loadMore}
             className="px-12 py-4 rounded-full text-[10px] uppercase font-black tracking-[0.2em] border-olive/20 hover:border-gold hover:text-gold transition-all group"
           >
-            {t('showMore')} ({filteredHorses.length - displayed.length} restants)
+            {t('showMore')} {t('xRemaining', { count: filteredHorses.length - displayed.length })}
           </Button>
         </div>
       )}

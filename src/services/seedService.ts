@@ -1,21 +1,20 @@
 import { collection, addDoc, getDocs, query, limit, serverTimestamp, doc, updateDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
+import { COLLECTIONS } from '../constants/firestore';
 
 export const seedHorseTrackingData = async () => {
-  // 1. Get some horses first
-  const horsesSnapshot = await getDocs(query(collection(db, 'horses'), limit(3)));
+  const horsesSnapshot = await getDocs(query(collection(db, COLLECTIONS.HORSES), limit(3)));
   if (horsesSnapshot.empty) {
-    console.log('No horses found to seed tracking data. Please create horses first.');
+    // console.log('No horses found to seed tracking data. Please create horses first.');
     return;
   }
 
   const horseIds = horsesSnapshot.docs.map(d => d.id);
 
   const now = new Date();
-  
+
   for (const horseId of horseIds) {
-    // Add health record
-    await addDoc(collection(db, 'horse_health_records'), {
+    await addDoc(collection(db, COLLECTIONS.HEALTH_RECORDS), {
       horseId,
       date: serverTimestamp(),
       type: 'vaccine',
@@ -26,19 +25,17 @@ export const seedHorseTrackingData = async () => {
       createdAt: serverTimestamp()
     });
 
-    // Add hoof care
-    await addDoc(collection(db, 'horse_hoof_care'), {
+    await addDoc(collection(db, COLLECTIONS.HOOF_CARE), {
       horseId,
       date: serverTimestamp(),
       type: 'shoeing',
       farrier: 'Jean Maréchal',
-      nextDueDate: new Date(now.getTime() + 45 * 24 * 60 * 60 * 1000), // +45 days
+      nextDueDate: new Date(now.getTime() + 45 * 24 * 60 * 60 * 1000),
       createdBy: 'system',
       createdAt: serverTimestamp()
     });
 
-    // Add feeding plan
-    const feedingRef = collection(db, 'horse_feeding_plans');
+    const feedingRef = collection(db, COLLECTIONS.FEEDING_PLANS);
     await addDoc(feedingRef, {
       horseId,
       morning: '2L Granulés + Foin',
@@ -49,8 +46,7 @@ export const seedHorseTrackingData = async () => {
       updatedAt: serverTimestamp()
     });
 
-    // Add some alerts
-    await addDoc(collection(db, 'horse_alerts'), {
+    await addDoc(collection(db, COLLECTIONS.HORSE_ALERTS), {
       horseId,
       type: 'health',
       severity: 'medium',
@@ -60,15 +56,13 @@ export const seedHorseTrackingData = async () => {
       isDismissed: false
     });
 
-    // Update horse meta
-    await updateDoc(doc(db, 'horses', horseId), {
+    await updateDoc(doc(db, COLLECTIONS.HORSES, horseId), {
       lastHealthCheck: serverTimestamp(),
       lastHoofCare: serverTimestamp(),
       updatedAt: serverTimestamp()
     });
 
-    // Add events
-    await addDoc(collection(db, 'horse_events'), {
+    await addDoc(collection(db, COLLECTIONS.EVENTS), {
       horseId,
       type: 'horse_status_changed',
       date: serverTimestamp(),
@@ -78,5 +72,5 @@ export const seedHorseTrackingData = async () => {
     });
   }
 
-  console.log('Seed tracking data completed for', horseIds.length, 'horses.');
+  // console.log('Seed tracking data completed for', horseIds.length, 'horses.');
 };

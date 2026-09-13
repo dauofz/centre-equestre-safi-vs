@@ -1,32 +1,24 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { motion } from 'motion/react';
-import { 
-  Download, 
-  Upload,
-  Plus, 
-  TrendingUp, 
-  AlertTriangle, 
-  Search, 
-  History,
-  User,
-  Calendar,
-  ShieldCheck,
-  Building2,
-  FileCode,
-  MessageCircle,
-  TrendingDown,
-  FileText,
-  BadgeCent,
-  ChevronRight,
-  Check
-} from 'lucide-react';
+import * as LucideIcons from 'lucide-react';
+import Motion from '../ui/Motion';
 import { Button } from '../ui/Button';
 import { ActionMenu } from '../ui/ActionMenu';
 import { cn, exportToCSV, sortData } from '../../lib/utils';
 import { ModuleControls } from '../ui/ModuleControls';
-import { generateInvoicePDF } from '../../lib/pdfUtils';
+import { generatePdfAsync } from '../../lib/pdfUtilsLazy';
 import { useData } from '../../context/DataContext';
+
+const Icon = ({ name, className, ...props }: { name: string; className?: string } & React.SVGProps<SVGSVGElement>) => {
+  const IconComponent = (LucideIcons as any)[name];
+
+  if (!IconComponent) {
+    console.warn(`Icon "${name}" not found in lucide-react`);
+    return null;
+  }
+
+  return <IconComponent className={className} {...props} />;
+};
 
 interface Transaction {
   id: string;
@@ -60,8 +52,8 @@ interface FinancesModuleProps {
 
 import { useNotifications } from '../../context/NotificationContext';
 
-export const FinancesModule: React.FC<FinancesModuleProps> = ({ 
-  transactions = [], 
+export const FinancesModule: React.FC<FinancesModuleProps> = ({
+  transactions = [],
   members = [],
   search,
   setSearch,
@@ -127,23 +119,23 @@ export const FinancesModule: React.FC<FinancesModuleProps> = ({
     .reduce((acc, tx) => acc + (Number(tx.amount) || 0), 0);
 
   return (
-    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-4">
+    <Motion component="div" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-4">
       <input type="file" ref={fileInputRef} onChange={(e) => { const file = e.target.files?.[0]; if (file && onImport) onImport(file); }} className="hidden" accept=".csv,.json" />
-      <ModuleControls 
-        title={t('financeModule')} viewMode={viewMode} setViewMode={setViewMode} search={search} setSearch={setSearch} sortBy={sortBy} setSortBy={setSortBy} 
+      <ModuleControls
+        title={t('financeModule')} viewMode={viewMode} setViewMode={setViewMode} search={search} setSearch={setSearch} sortBy={sortBy} setSortBy={setSortBy}
         sortOptions={[{ id: 'date', label: t('sort_date') }, { id: 'amount', label: t('sort_amount') }, { id: 'status', label: t('sort_status') }]}
         placeholder={t('searchTransaction')} count={filtered.length} countLabel={t('activeTransactions')}
         actions={
           <div className="flex gap-2 w-full sm:w-auto">
-            <Button variant="outline" onClick={() => fileInputRef.current?.click()} className="px-4 py-2 text-[10px] items-center"><Upload className="w-3 h-3 mr-2" /> {t('importData')}</Button>
-            <Button 
-              variant="outline" 
+            <Button variant="outline" onClick={() => fileInputRef.current?.click()} className="px-4 py-2 text-[10px] items-center"><Icon name="Upload" className="w-3 h-3 mr-2" /> {t('importData')}</Button>
+            <Button
+              variant="outline"
               onClick={() => exportToCSV(transactions, 'transactions')}
               className="px-4 py-2 text-[10px] items-center"
             >
-              <Download className="w-3 h-3 mr-2" /> {t('exportData')}
+              <Icon name="Download" className="w-3 h-3 mr-2" /> {t('exportData')}
             </Button>
-            <Button onClick={onAddTransaction} className="px-6 py-2 bg-olive text-white rounded-xl text-[10px] grow sm:grow-0"><Plus className="w-3 h-3 mr-2" /> {t('addTransaction')}</Button>
+            <Button onClick={onAddTransaction} className="px-6 py-2 bg-olive text-white rounded-xl text-[10px] grow sm:grow-0"><Icon name="Plus" className="w-3 h-3 mr-2" /> {t('addTransaction')}</Button>
           </div>
         }
       />
@@ -151,7 +143,7 @@ export const FinancesModule: React.FC<FinancesModuleProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
         <div className="p-8 rounded-[40px] bg-emerald-500/5 border border-emerald-500/10 flex items-start gap-6 shadow-sm">
           <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 flex items-center justify-center shrink-0">
-            <TrendingUp className="w-7 h-7 text-emerald-600" />
+            <Icon name="TrendingUp" className="w-7 h-7 text-emerald-600" />
           </div>
           <div className="flex flex-col gap-1">
             <span className="text-[10px] uppercase font-black tracking-widest text-emerald-600">{t('totalRevenue')}</span>
@@ -163,7 +155,7 @@ export const FinancesModule: React.FC<FinancesModuleProps> = ({
         </div>
         <div className="p-8 rounded-[40px] bg-rose-500/5 border border-rose-500/10 flex items-start gap-6 shadow-sm">
           <div className="w-14 h-14 rounded-2xl bg-rose-500/10 flex items-center justify-center shrink-0">
-            <AlertTriangle className="w-7 h-7 text-rose-600" />
+            <Icon name="AlertTriangle" className="w-7 h-7 text-rose-600" />
           </div>
           <div className="flex flex-col gap-1">
             <span className="text-[10px] uppercase font-black tracking-widest text-rose-600">{t('detectedUnpaid')}</span>
@@ -237,13 +229,13 @@ export const FinancesModule: React.FC<FinancesModuleProps> = ({
                   <div className="flex justify-end items-center gap-3">
                     {tx.status === 'unpaid' && (
                       <button onClick={() => handleWhatsAppReminder(tx)} className="flex items-center gap-1 px-3 py-1.5 bg-emerald-500 text-white rounded-lg text-[9px] font-black uppercase tracking-widest hover:bg-emerald-600 transition-colors">
-                        <MessageCircle className="w-3 h-3" /> Relance
+                        <Icon name="MessageCircle" className="w-3 h-3" /> Relance
                       </button>
                     )}
-                    <button 
+                    <button
                       onClick={async () => {
                         try {
-                          await generateInvoicePDF({ ...tx, totalTTC: tx.amount, displayName: getMemberName(tx.userId) } as any, clubSettings);
+                          await generatePdfAsync({ ...tx, totalTTC: tx.amount, displayName: getMemberName(tx.userId) } as any, clubSettings);
                         } catch (e) {
                           showAlert({
                             title: t('error'),
@@ -251,15 +243,15 @@ export const FinancesModule: React.FC<FinancesModuleProps> = ({
                             type: 'error'
                           });
                         }
-                      }} 
+                      }}
                       className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 transition-colors flex items-center justify-center"
                       title="Télécharger PDF"
                     >
-                      <FileText className="w-4 h-4" />
+                      <Icon name="FileText" className="w-4 h-4" />
                     </button>
 
                     {(tx.status === 'unpaid' || tx.status === 'pending') && (
-                      <button 
+                      <button
                         onClick={() => {
                           showConfirm({
                             title: t('confirm_payment_title') || "Valider le paiement",
@@ -271,19 +263,19 @@ export const FinancesModule: React.FC<FinancesModuleProps> = ({
                               onUpdateTransaction?.(tx.id, { status: 'paid' });
                             }
                           });
-                        }} 
+                        }}
                         className="w-8 h-8 rounded-lg bg-emerald-500 text-white hover:bg-emerald-600 transition-colors flex items-center justify-center"
                         title="Marquer comme payé"
                       >
-                        <Check className="w-4 h-4" />
+                        <Icon name="Check" className="w-4 h-4" />
                       </button>
                     )}
-                    <ActionMenu 
-                      variant="list" 
-                      onOpen={() => onEditTransaction?.(tx)} 
-                      onEdit={() => onEditTransaction?.(tx)} 
-                      onArchive={() => {}} 
-                      onDelete={() => onDeleteTransaction?.(tx.id)} 
+                    <ActionMenu
+                      variant="list"
+                      onOpen={() => onEditTransaction?.(tx)}
+                      onEdit={() => onEditTransaction?.(tx)}
+                      onArchive={() => {}}
+                      onDelete={() => onDeleteTransaction?.(tx.id)}
                     />
                   </div>
                 </td>
@@ -295,8 +287,8 @@ export const FinancesModule: React.FC<FinancesModuleProps> = ({
 
       {hasMore && (
         <div className="flex justify-center mt-8">
-          <Button 
-            variant="outline" 
+          <Button
+            variant="outline"
             onClick={loadMore}
             className="px-12 py-4 rounded-full text-[10px] uppercase font-black tracking-[0.2em] border-olive/20 hover:border-gold hover:text-gold transition-all group"
           >
@@ -304,6 +296,6 @@ export const FinancesModule: React.FC<FinancesModuleProps> = ({
           </Button>
         </div>
       )}
-    </motion.div>
+    </Motion>
   );
 };

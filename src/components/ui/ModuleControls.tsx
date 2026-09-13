@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { LayoutGrid, List, SortAsc, Search } from 'lucide-react';
+import { Icon } from '../ui/Icon';
 import { cn } from '../../lib/utils';
 import { Tooltip } from './Tooltip';
 
@@ -61,25 +61,25 @@ export function ModuleControls({
             {/* View Mode */}
             <div className="flex items-center bg-olive/5 p-1 rounded-2xl border border-olive/5">
               <Tooltip content={t('viewGrid')} position="top">
-                <button 
+                <button
                   onClick={() => setViewMode('grid')}
                   className={cn(
                     "p-2.5 rounded-xl transition-all flex justify-center",
                     viewMode === 'grid' ? "bg-white text-gold shadow-sm" : "text-olive/40 hover:text-olive"
                   )}
                 >
-                  <LayoutGrid className="w-4 h-4" />
+                  <Icon name="LayoutGrid" className="w-4 h-4" />
                 </button>
               </Tooltip>
               <Tooltip content={t('viewList')} position="top">
-                <button 
+                <button
                   onClick={() => setViewMode('list')}
                   className={cn(
                     "p-2.5 rounded-xl transition-all flex justify-center",
                     viewMode === 'list' ? "bg-white text-gold shadow-sm" : "text-olive/40 hover:text-olive"
                   )}
                 >
-                  <List className="w-4 h-4" />
+                  <Icon name="List" className="w-4 h-4" />
                 </button>
               </Tooltip>
             </div>

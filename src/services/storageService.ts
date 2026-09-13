@@ -29,11 +29,9 @@ export async function uploadAsset(
   _path: string, 
   options: UploadOptions = {}
 ): Promise<{ url: string; thumbnailUrl?: string }> {
-  console.log('[Storage] Uploading to Cloudinary...');
+  //   console.log('[Storage] Uploading to Cloudinary...');
 
-  if (!auth.currentUser) {
-    throw new Error('AUTH_REQUIRED: Vous devez être connecté.');
-  }
+// Unsigned upload preset works directly with Cloudinary CDN without requiring synchronous Firebase session
 
   // Robust detection of environment variables
   const getEnv = (val: string | undefined, fallback: string) => {
@@ -56,7 +54,7 @@ export async function uploadAsset(
       try {
         const compressedDataUrl = await compressImage(file as File, 1600, 1600, 0.8);
         uploadData = dataURLToBlob(compressedDataUrl, filename);
-        console.log('[Storage] Client-side compressed size:', uploadData.size);
+        //        console.log('[Storage] Client-side compressed size:', uploadData.size);
       } catch (e) {
         console.warn('[Storage] Client-side compression failed:', e);
       }
@@ -86,7 +84,7 @@ export async function uploadAsset(
     }
 
     const result = await response.json();
-    console.log('[Storage] Cloudinary Upload Success:', result.secure_url);
+    //     console.log('[Storage] Cloudinary Upload Success:', result.secure_url);
     
     // Cloudinary provides automatic thumbnails/transformations if needed
     // For images, we can use 'w_400,c_limit' transformation for thumbnails

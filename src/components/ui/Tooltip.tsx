@@ -1,6 +1,6 @@
 import React, { useState, useRef, useLayoutEffect, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 import { cn } from '../../lib/utils';
 
 interface TooltipProps {
@@ -20,7 +20,7 @@ export function Tooltip({ children, content, className, position = 'top', maxWid
 
   const updatePosition = () => {
     if (!triggerRef.current || !isVisible) return;
-    
+
     const triggerRect = triggerRef.current.getBoundingClientRect();
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
@@ -30,31 +30,32 @@ export function Tooltip({ children, content, className, position = 'top', maxWid
     // Try to find the closest modal or form container to respect its boundaries
     // We look for common modal classes or roles, prioritizing the outermost dialog
     const modal = triggerRef.current.closest('[role="dialog"]');
-    const container = modal || 
-                      triggerRef.current.closest('.bg-cream') ||
-                      triggerRef.current.closest('.bg-white.rounded-3xl') ||
-                      document.body;
-    
+    const container =
+      modal ||
+      triggerRef.current.closest('.bg-cream') ||
+      triggerRef.current.closest('.bg-white.rounded-3xl') ||
+      document.body;
+
     const containerRect = container.getBoundingClientRect();
-    
+
     // Boundary logic: stay within the container with a safe margin
     const isBody = container === document.body;
     const innerPadding = isBody ? screenPadding : 24; // Increased margin for modals
-    
+
     const boundaryLeft = Math.ceil(containerRect.left + innerPadding);
     const boundaryRight = Math.floor(containerRect.right - innerPadding);
 
     const maxAllowedWidth = Math.max(160, boundaryRight - boundaryLeft);
     const resolvedMaxWidth = Math.min(maxWidth, maxAllowedWidth);
-    
+
     // Update state for rendering
     setActualMaxWidth(resolvedMaxWidth);
-    
+
     // Measure width accurately using bounding client rect for sub-pixel precision
     const measuredRect = tooltipRef.current?.getBoundingClientRect();
     const measuredWidth = measuredRect?.width || Math.min(resolvedMaxWidth, 240);
     const measuredHeight = measuredRect?.height || 60;
-    
+
     const tipWidth = Math.min(measuredWidth, resolvedMaxWidth);
     const tipHeight = measuredHeight;
 
@@ -92,12 +93,12 @@ export function Tooltip({ children, content, className, position = 'top', maxWid
       const handlePosition = () => {
         updatePosition();
       };
-      
+
       handlePosition();
       const raf = requestAnimationFrame(handlePosition);
       window.addEventListener('scroll', handlePosition, true);
       window.addEventListener('resize', handlePosition);
-      
+
       return () => {
         cancelAnimationFrame(raf);
         window.removeEventListener('scroll', handlePosition, true);
@@ -112,7 +113,7 @@ export function Tooltip({ children, content, className, position = 'top', maxWid
   }, []);
 
   return (
-    <div 
+    <div
       ref={triggerRef}
       className={cn("inline-flex items-center justify-center cursor-help", className)}
       onMouseEnter={() => setIsVisible(true)}
@@ -124,7 +125,7 @@ export function Tooltip({ children, content, className, position = 'top', maxWid
     >
       {children}
       {mounted && createPortal(
-        <AnimatePresence mode="wait">
+        <>
           {isVisible && content && (
             <motion.div
               key="tooltip-portal-final"
@@ -133,13 +134,13 @@ export function Tooltip({ children, content, className, position = 'top', maxWid
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.98, y: 5 }}
               transition={{ duration: 0.12, ease: [0.23, 1, 0.32, 1] }}
-              style={{ 
+              style={{
                 position: 'fixed',
                 top: coords.top,
                 left: coords.left,
                 maxWidth: actualMaxWidth,
                 width: 'max-content',
-                zIndex: 2100000, 
+                zIndex: 2100000,
                 pointerEvents: 'none',
                 boxSizing: 'border-box'
               }}
@@ -149,7 +150,7 @@ export function Tooltip({ children, content, className, position = 'top', maxWid
               <div className="absolute inset-0 rounded-2xl bg-black/40 -z-10 blur-sm" />
             </motion.div>
           )}
-        </AnimatePresence>,
+        </>,
         document.body
       )}
     </div>

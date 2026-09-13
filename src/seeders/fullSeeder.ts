@@ -58,23 +58,23 @@ export async function runFullSeeder(shouldWipe: boolean = false, userRoles: stri
   // Autoriser la simulation si admin (role) OU en local
   const isAdminRole = userRoles.includes('admin') || userRoles.includes('manager');
   const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-  
+
   const isAllowed = isAdminRole || isLocal;
-  
+
   if (!isAllowed) {
     console.error("Accès refusé au seeder:", { email: user?.email, roles: userRoles, isLocal });
     throw new Error("Droits insuffisants pour lancer la simulation. Vous devez être administrateur.");
   }
 
-  console.log(`🔥 Lancement de la Simulation Big Data (Wipe: ${shouldWipe})...`);
-  console.log(`👤 Utilisateur actuel: ${user?.email}, UID: ${user?.uid}, Rôles: ${userRoles.join(', ')}`);
+  // console.log(`🔥 Lancement de la Simulation Big Data (Wipe: ${shouldWipe})...`);
+  // console.log(`👤 Utilisateur actuel: ${user?.email}, UID: ${user?.uid}, Rôles: ${userRoles.join(', ')}`);
 
   try {
     if (shouldWipe) {
-      console.log("🧹 Nettoyage intégral en cours...");
+      // console.log("🧹 Nettoyage intégral en cours...");
       const collectionsToWipe = [
         'horses', 'members', 'transactions', 'stocks', 'lessons', 'bookings',
-        'horse_health_records', 'horse_hoof_care', 'horse_alerts', 'horse_events', 
+        'horse_health_records', 'horse_hoof_care', 'horse_alerts', 'horse_events',
         'horse_feeding_plans', 'horse_training_logs', 'news'
       ];
       for (const coll of collectionsToWipe) {
@@ -83,9 +83,9 @@ export async function runFullSeeder(shouldWipe: boolean = false, userRoles: stri
     }
 
     // 1. CAVALERIE (30 CHEVAUX)
-    console.log("🐎 Génération de la cavalerie...");
+    // console.log("🐎 Génération de la cavalerie...");
     const horseIds: string[] = [];
-    let hBatch = writeBatch(db);
+    const hBatch = writeBatch(db);
     for (let i = 0; i < 30; i++) {
       const name = `${getRandom(HORSE_NAMES)} ${i + 1}`;
       const status = i < 5 ? 'Injured' : (i < 10 ? 'Resting' : 'Active');
@@ -136,7 +136,7 @@ export async function runFullSeeder(shouldWipe: boolean = false, userRoles: stri
     await hBatch.commit();
 
     // 1.5 RÉFÉRENTIEL GALOPS
-    console.log("🏅 Génération du référentiel galops...");
+    // console.log("🏅 Génération du référentiel galops...");
     const galopsBatch = writeBatch(db);
     const initialGalops = [
       { id: 'g1', label: 'Galop 1 (Faris 1)', shortLabel: 'G1', order: 1, description: 'Initiation et équilibre' },
@@ -150,7 +150,7 @@ export async function runFullSeeder(shouldWipe: boolean = false, userRoles: stri
     await galopsBatch.commit();
 
     // 2. MEMBRES (80 MEMBRES)
-    console.log("👥 Génération des membres...");
+//    console.log("👥 Génération des membres...");
     const memberIds: string[] = [];
     let mBatch = writeBatch(db);
     for (let i = 0; i < 80; i++) {
@@ -188,7 +188,7 @@ export async function runFullSeeder(shouldWipe: boolean = false, userRoles: stri
     await mBatch.commit();
 
     // 3. TRANSACTIONS (200 TRANSACTIONS)
-    console.log("💰 Génération des transactions...");
+//    console.log("💰 Génération des transactions...");
     let txBatch = writeBatch(db);
     for (let i = 0; i < 200; i++) {
       const isExpense = i % 4 === 0;
@@ -229,8 +229,8 @@ export async function runFullSeeder(shouldWipe: boolean = false, userRoles: stri
     await txBatch.commit();
 
     // 4. STOCKS (40 ARTICLES)
-    console.log("📦 Génération du inventaire...");
-    let sBatch = writeBatch(db);
+//    console.log("📦 Génération du inventaire...");
+    const sBatch = writeBatch(db);
     const PRODUCTS = [
       { n: "Foin de Luzerne", u: "Balle", cat: "feed" },
       { n: "Granulés", u: "Sac 25kg", cat: "feed" },
@@ -255,8 +255,8 @@ export async function runFullSeeder(shouldWipe: boolean = false, userRoles: stri
     await sBatch.commit();
 
     // 5. PLANNING & ACTIVITÉ (60 LEÇONS)
-    console.log("🗓️ Génération du planning...");
-    let lBatch = writeBatch(db);
+//    console.log("🗓️ Génération du planning...");
+    const lBatch = writeBatch(db);
     for (let i = 0; i < 60; i++) {
       const start = new Date();
       // Répartir sur les 12 derniers mois et 2 mois futurs pour un cockpit complet
@@ -284,7 +284,7 @@ export async function runFullSeeder(shouldWipe: boolean = false, userRoles: stri
     }
     await lBatch.commit();
 
-    console.log("✅ Simulation Big Data Terminée (350+ docs) !");
+    // console.log("✅ Simulation Big Data Terminée (350+ docs) !");
     return true;
   } catch (error: any) {
     console.error('Erreur Simulation Massive:', error);

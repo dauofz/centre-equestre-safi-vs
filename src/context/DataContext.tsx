@@ -3,6 +3,7 @@ import { collection, onSnapshot, query, orderBy, doc, where } from 'firebase/fir
 import { db, handleFirestoreError } from '../lib/firebase';
 import { Lesson, ClubSettings, OperationType } from '../types';
 import { useAuth } from './AuthContext';
+import { COLLECTIONS, DOC_PATHS } from '../constants/firestore';
 
 interface DataContextType {
   lessons: Lesson[];
@@ -79,20 +80,20 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     // Config and Vitrine are public
-    const unsubClub = onSnapshot(doc(db, 'configuration', 'settings'), (snap) => {
+    const unsubClub = onSnapshot(doc(db, DOC_PATHS.CLUB_SETTINGS), (snap) => {
       if (snap.exists()) setClubSettings(snap.data() as ClubSettings);
       markLoaded('club');
     }, (e) => {
       markLoaded('club');
-      handleFirestoreError(e, OperationType.GET, 'configuration/settings');
+      handleFirestoreError(e, OperationType.GET, DOC_PATHS.CLUB_SETTINGS);
     });
 
-    const unsubGalops = onSnapshot(query(collection(db, 'galop_levels'), orderBy('order')), (snap) => {
+    const unsubGalops = onSnapshot(query(collection(db, COLLECTIONS.GALOP_LEVELS), orderBy('order')), (snap) => {
       setGalopLevels(snap.docs.map(d => ({ id: d.id, ...d.data() })));
       markLoaded('galops');
     }, (e) => {
       markLoaded('galops');
-      handleFirestoreError(e, OperationType.GET, 'galop_levels');
+      handleFirestoreError(e, OperationType.GET, COLLECTIONS.GALOP_LEVELS);
     });
 
     // Bridge: read from both showcase_settings (legacy) AND site_sections (new)
@@ -110,7 +111,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     };
 
-    const unsubVitrine = onSnapshot(collection(db, 'showcase_settings'), (snap) => {
+    const unsubVitrine = onSnapshot(collection(db, COLLECTIONS.SHOWCASE_SETTINGS), (snap) => {
       let combined: Record<string, any> = {};
       snap.docs.forEach(d => {
         if (d.id.startsWith('section_')) {
@@ -126,17 +127,15 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       markLoaded('vitrine');
     }, (e) => {
       markLoaded('vitrine');
-      handleFirestoreError(e, OperationType.GET, 'showcase_settings');
+      handleFirestoreError(e, OperationType.GET, COLLECTIONS.SHOWCASE_SETTINGS);
     });
 
-    // Also subscribe to site_sections to bridge new section data into vitrineConfig
     const unsubSiteSections = onSnapshot(
-      query(collection(db, 'site_sections'), orderBy('order', 'asc')),
+      query(collection(db, COLLECTIONS.SITE_SECTIONS), orderBy('order', 'asc')),
       (snap) => {
         const sectionData: Record<string, any> = {};
         snap.docs.forEach(d => {
           const data = d.data();
-          // Extract vitrineConfig-compatible fields from sections
           const type = data.type;
           if (type === 'hero_fullscreen' || type === 'hero_slider') {
             const content = data.content || {};
@@ -147,7 +146,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
           if (type === 'footer_modular') {
             const content = data.content || {};
-            if (content.title) sectionData.heroTitle = typeof content.title === 'object' ? content.title.fr || '' : content.title;
+            if (content.title) sectionData.centerName = typeof content.title === 'object' ? content.title.fr || '' : content.title;
             if (data.media?.url) sectionData.logoUrl = data.media.url;
             if (content.brandSlogan) sectionData.footerDesc = typeof content.brandSlogan === 'object' ? content.brandSlogan.fr || '' : content.brandSlogan;
             if (content.copyright) sectionData.footerCopyright = typeof content.copyright === 'object' ? content.copyright.fr || '' : content.copyright;
@@ -163,8 +162,6 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
               sectionData.facebookLink = content.socials.facebook;
               sectionData.youtubeLink = content.socials.youtube;
             }
-            if (content.brandSlogan) sectionData.footerDesc = typeof content.brandSlogan === 'object' ? content.brandSlogan.fr || '' : content.brandSlogan;
-            if (content.copyright) sectionData.footerCopyright = typeof content.copyright === 'object' ? content.copyright.fr || '' : content.copyright;
           }
           if (type === 'pricing_tiers') {
             const items = (data.content?.items || []).map((item: any) => ({
@@ -179,7 +176,6 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
             const content = data.content || {};
             if (content.title) sectionData.servicesTitle = typeof content.title === 'object' ? content.title.fr || '' : content.title;
           }
-          // Extract media URLs for legacy components
           if (data.media?.url) {
             sectionData[`${type}_image`] = data.media.url;
           }
@@ -188,24 +184,24 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         buildVitrineConfig();
       },
       (e) => {
-        handleFirestoreError(e, OperationType.GET, 'site_sections');
+        handleFirestoreError(e, OperationType.GET, COLLECTIONS.SITE_SECTIONS);
       }
     );
 
-    const unsubLanguages = onSnapshot(doc(db, 'settings', 'languages'), (snap) => {
+    const unsubLanguages = onSnapshot(doc(db, DOC_PATHS.LANGUAGES), (snap) => {
       if (snap.exists()) setLanguageConfig(snap.data());
       markLoaded('languages');
     }, (e) => {
       markLoaded('languages');
-      handleFirestoreError(e, OperationType.GET, 'settings/languages');
+      handleFirestoreError(e, OperationType.GET, DOC_PATHS.LANGUAGES);
     });
 
-    const unsubNews = onSnapshot(query(collection(db, 'news'), orderBy('createdAt', 'desc')), (snap) => {
+    const unsubNews = onSnapshot(query(collection(db, COLLECTIONS.NEWS), orderBy('createdAt', 'desc')), (snap) => {
       setNews(snap.docs.map(d => ({ id: d.id, ...d.data() })));
       markLoaded('news');
     }, (e) => {
       markLoaded('news');
-      handleFirestoreError(e, OperationType.GET, 'news');
+      handleFirestoreError(e, OperationType.GET, COLLECTIONS.NEWS);
     });
 
     return () => {
@@ -238,7 +234,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
 
-    const unsubLessons = onSnapshot(query(collection(db, 'lessons'), orderBy('start')), (snap) => {
+    const unsubLessons = onSnapshot(query(collection(db, COLLECTIONS.LESSONS), orderBy('start')), (snap) => {
       setLessons(snap.docs.map(d => {
         const data = d.data();
         return { 
@@ -251,57 +247,57 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       markLoaded('lessons');
     }, (e) => {
       markLoaded('lessons');
-      handleFirestoreError(e, OperationType.GET, 'lessons');
+      handleFirestoreError(e, OperationType.GET, COLLECTIONS.LESSONS);
     });
 
     const bookingsQuery = isStaff 
-      ? collection(db, 'bookings') 
-      : query(collection(db, 'bookings'), where('riderId', '==', user.uid));
+      ? collection(db, COLLECTIONS.LESSONS) 
+      : query(collection(db, COLLECTIONS.LESSONS), where('riderId', '==', user.uid));
     
     const unsubBookings = onSnapshot(bookingsQuery, (snap) => {
       setBookings(snap.docs.map(d => ({ id: d.id, ...d.data() })));
       markLoaded('bookings');
     }, (e) => {
       markLoaded('bookings');
-      handleFirestoreError(e, OperationType.GET, 'bookings');
+      handleFirestoreError(e, OperationType.GET, COLLECTIONS.LESSONS);
     });
 
     const unsubMembers = isStaff 
-      ? onSnapshot(collection(db, 'members'), (snap) => {
+      ? onSnapshot(collection(db, COLLECTIONS.MEMBERS), (snap) => {
           setMembersList(snap.docs.map(d => ({ uid: d.id, ...d.data() })));
           markLoaded('members');
         }, (e) => {
           markLoaded('members');
-          handleFirestoreError(e, OperationType.GET, 'members');
+          handleFirestoreError(e, OperationType.GET, COLLECTIONS.MEMBERS);
         })
       : () => {};
 
     const unsubStocks = isStaff 
-      ? onSnapshot(collection(db, 'stocks'), (snap) => {
+      ? onSnapshot(collection(db, COLLECTIONS.STOCKS), (snap) => {
           setStocks(snap.docs.map(d => ({ id: d.id, ...d.data() })));
           markLoaded('stocks');
         }, (e) => {
           markLoaded('stocks');
-          handleFirestoreError(e, OperationType.GET, 'stocks');
+          handleFirestoreError(e, OperationType.GET, COLLECTIONS.STOCKS);
         })
       : () => {};
 
     const unsubTrans = onSnapshot(
       isStaff 
-        ? query(collection(db, 'transactions'), orderBy('date', 'desc'))
-        : query(collection(db, 'transactions'), where('memberUid', '==', user.uid), orderBy('date', 'desc')),
+        ? query(collection(db, COLLECTIONS.TRANSACTIONS), orderBy('date', 'desc'))
+        : query(collection(db, COLLECTIONS.TRANSACTIONS), where('memberUid', '==', user.uid), orderBy('date', 'desc')),
       (snap) => {
         setTransactions(snap.docs.map(d => ({ id: d.id, ...d.data() })));
         markLoaded('transactions');
       }, 
       (e) => {
         markLoaded('transactions');
-        handleFirestoreError(e, OperationType.GET, 'transactions');
+        handleFirestoreError(e, OperationType.GET, COLLECTIONS.TRANSACTIONS);
       }
     );
 
     const unsubRoles = isStaff 
-      ? onSnapshot(collection(db, 'roles'), (snap) => {
+      ? onSnapshot(collection(db, COLLECTIONS.ROLES), (snap) => {
           setRoles(snap.docs.map(d => ({ id: d.id, ...d.data() })));
           markLoaded('roles');
         }, (e) => {

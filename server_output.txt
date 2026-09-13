@@ -1,0 +1,17 @@
+
+> equestrian-center-pro@0.1.0 dev
+> tsx server.ts
+
+[31mWebSocket server error: Port 24678 is already in use[39m
+Server running on http://3080
+Server error: Error: listen EADDRINUSE: address already in use 0.0.0.0:3080
+    at Server.setupListenHandle [as _listen2] (node:net:2009:16)
+    at listenInCluster (node:net:2066:12)
+    at node:net:2275:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '0.0.0.0',
+  port: 3080
+}

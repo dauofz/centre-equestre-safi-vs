@@ -32,7 +32,7 @@ export const FeedingSection: React.FC<FeedingSectionProps> = ({ horseId, feeding
         <h4 className="text-2xl font-serif italic text-olive">{t('feeding')}</h4>
         <div className="flex items-center gap-2 text-[10px] font-black uppercase text-olive/40 bg-white px-4 py-2 rounded-full border border-olive/5 shadow-sm">
           <Droplets className="w-3 h-3 text-blue-500" />
-          Abreuvoir auto : {formData.waterCheck ? 'OK' : 'À vérifier'}
+          {t('admin:autoWaterStatus', { status: formData.waterCheck ? t('admin:enabled') : t('admin:disabled') })}
         </div>
       </div>
 
@@ -48,7 +48,7 @@ export const FeedingSection: React.FC<FeedingSectionProps> = ({ horseId, feeding
                     type="text" 
                     value={formData.morning || ''} 
                     onChange={e => setFormData({...formData, morning: e.target.value})}
-                    placeholder="Ex: 2L Granulés + Foin"
+                    placeholder={t('admin:feedingExample')}
                     className="w-full bg-olive/[0.02] border-none focus:ring-2 focus:ring-gold py-4 ps-12 pe-4 rounded-2xl font-bold text-olive transition-all"
                   />
                 </div>
@@ -60,7 +60,7 @@ export const FeedingSection: React.FC<FeedingSectionProps> = ({ horseId, feeding
                   type="text" 
                   value={formData.midday || ''} 
                   onChange={e => setFormData({...formData, midday: e.target.value})}
-                  placeholder="Ex: Foin"
+                  placeholder={t('admin:feedingExample')}
                   className="w-full bg-olive/[0.02] border-none focus:ring-2 focus:ring-gold py-4 px-6 rounded-2xl font-bold text-olive transition-all"
                 />
               </div>
@@ -71,7 +71,7 @@ export const FeedingSection: React.FC<FeedingSectionProps> = ({ horseId, feeding
                   type="text" 
                   value={formData.evening || ''} 
                   onChange={e => setFormData({...formData, evening: e.target.value})}
-                  placeholder="Ex: 2L Granulés"
+                  placeholder={t('admin:feedingExample')}
                   className="w-full bg-olive/[0.02] border-none focus:ring-2 focus:ring-gold py-4 px-6 rounded-2xl font-bold text-olive transition-all"
                 />
               </div>
@@ -81,14 +81,14 @@ export const FeedingSection: React.FC<FeedingSectionProps> = ({ horseId, feeding
                 <textarea 
                   value={formData.supplements || ''} 
                   onChange={e => setFormData({...formData, supplements: e.target.value})}
-                  placeholder="Ex: Electrolytes, huile de lin..."
+                  placeholder={t('admin:feedingExample')}
                   className="w-full bg-olive/[0.02] border-none focus:ring-2 focus:ring-gold py-4 px-6 rounded-2xl font-bold text-olive transition-all h-24 no-scrollbar"
                 />
               </div>
             </div>
 
             <Button type="submit" className="w-full h-14">
-              <Save className="w-5 h-5 mr-3" /> {t('saveChanges') || 'Mettre à jour la ration'}
+              <Save className="w-5 h-5 mr-3" /> {t('admin:updateFeeding')}
             </Button>
           </div>
         </form>
@@ -99,21 +99,21 @@ export const FeedingSection: React.FC<FeedingSectionProps> = ({ horseId, feeding
               <div className="w-10 h-10 bg-gold/10 rounded-2xl flex items-center justify-center">
                 <Info className="w-5 h-5 text-gold" />
               </div>
-              <h5 className="text-lg font-serif italic text-olive">Notes nutritionnelles</h5>
+              <h5 className="text-lg font-serif italic text-olive">{t('admin:nutritionalNotes')}</h5>
             </div>
             <p className="text-sm text-olive/60 leading-relaxed italic">
-              "Privilégier le foin Crau si possible. Surveiller la consommation d'eau en période de forte chaleur. Pas de carottes en excès."
+              {t('admin:nutritionalAdvice')}
             </p>
           </div>
 
           <div className="bg-white p-8 rounded-[40px] border border-olive/5 shadow-sm">
-             <h5 className="text-[10px] font-black uppercase tracking-widest text-olive/40 mb-6 px-2">Historique des rations</h5>
+             <h5 className="text-[10px] font-black uppercase tracking-widest text-olive/40 mb-6 px-2">{t('admin:feedingHistory')}</h5>
              <div className="space-y-4">
                 <div className="flex items-center gap-4 p-4 bg-olive/5 rounded-2xl">
                   <div className="w-2 h-2 rounded-full bg-emerald-500" />
                   <div>
-                    <p className="text-xs font-bold text-olive">Ration actuelle stable</p>
-                    <p className="text-[9px] text-olive/40">Dernière modif : 12 Jan 2024</p>
+                    <p className="text-xs font-bold text-olive">{t('admin:currentStable')}</p>
+                    <p className="text-[9px] text-olive/40">{t('admin:lastModified', { date: '12 Jan 2024' })}</p>
                   </div>
                 </div>
              </div>

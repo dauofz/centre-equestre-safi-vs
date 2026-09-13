@@ -53,7 +53,7 @@ export const HealthSection: React.FC<HealthSectionProps> = ({ horseId, records, 
           </div>
           <div>
             <p className="text-[9px] uppercase font-black tracking-widest text-olive/30">{t('nextCheck')}</p>
-            <p className="font-bold text-olive">15 Mai 2024</p>
+            <p className="font-bold text-olive">{t('admin:nextCheckDate')}</p>
           </div>
         </div>
 
@@ -96,7 +96,7 @@ export const HealthSection: React.FC<HealthSectionProps> = ({ horseId, records, 
                         "px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-widest border",
                         getTypeStyle(record.type)
                       )}>
-                        {record.type}
+                        {t(record.type) || '—'}
                       </span>
                       <h6 className="font-bold text-olive">{record.title}</h6>
                     </div>
@@ -110,7 +110,7 @@ export const HealthSection: React.FC<HealthSectionProps> = ({ horseId, records, 
                       {record.attachments && record.attachments.length > 0 && (
                         <div className="flex items-center gap-1.5 text-[10px] font-bold text-gold">
                           <FileText className="w-3 h-3" />
-                          {record.attachments.length} doc(s)
+                          {record.attachments.length} {t('admin:documents')}
                         </div>
                       )}
                     </div>
@@ -124,7 +124,7 @@ export const HealthSection: React.FC<HealthSectionProps> = ({ horseId, records, 
             </div>
           )) : (
             <div className="p-12 text-center">
-              <p className="text-[10px] uppercase font-black text-olive/20 tracking-[0.2em]">{t('noData') || 'Aucun enregistrement'}</p>
+              <p className="text-[10px] uppercase font-black text-olive/20 tracking-[0.2em]">{t('admin:noRecord')}</p>
             </div>
           )}
         </div>

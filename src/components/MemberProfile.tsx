@@ -25,6 +25,8 @@ export function MemberProfile({ onLogout, onUpdate, onCancelBooking }: MemberPro
   const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
 
+  const [error, setError] = useState<string | null>(null);
+
   const hasChanges = () => {
     if (!member) return false;
     
@@ -36,7 +38,8 @@ export function MemberProfile({ onLogout, onUpdate, onCancelBooking }: MemberPro
       'address',
       'postalCode',
       'city',
-      'country'
+      'country',
+      'discipline'
     ];
 
     return fieldsToCompare.some(field => {
@@ -52,6 +55,17 @@ export function MemberProfile({ onLogout, onUpdate, onCancelBooking }: MemberPro
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null);
+
+    // Vérifier que la discipline est renseignée
+    if (!profileData.discipline?.trim()) {
+      setError('disciplineRequired');
+      showNotification({ 
+        message: t('modals.disciplineRequired') || 'La discipline de prédilection est obligatoire.', 
+        type: 'error' 
+      });
+      return;
+    }
     
     if (!hasChanges()) {
       showNotification({ 
@@ -98,7 +112,7 @@ export function MemberProfile({ onLogout, onUpdate, onCancelBooking }: MemberPro
           </div>
           <h2 className="text-3xl font-bold tracking-tight">{member.displayName}</h2>
           <p className="text-gold font-black tracking-[0.3em] text-[10px] uppercase mt-2">
-            {member.roles && member.roles.length > 0 ? getRoleLabel(member.roles[0]) : t('role_rider')}
+            {member.roles && member.roles.length > 0 ? getRoleLabel(member.roles[0]) : t('rider')}
           </p>
           <div className="w-12 h-px bg-gold/30 my-6 mx-auto" />
           <Button variant="outline" onClick={onLogout} className="w-full flex items-center justify-center gap-2">
@@ -132,19 +146,48 @@ export function MemberProfile({ onLogout, onUpdate, onCancelBooking }: MemberPro
                 <label className="text-[10px] uppercase tracking-widest font-bold text-ink/40 ml-4">{t('galopLevel')}</label>
                 <select 
                   value={profileData.galop || 0}
-                  onChange={e => setProfileData({...profileData, galop: e.target.value})}
+                  onChange={e => {
+                    const val = e.target.value;
+                    if (val === '') {
+                      setProfileData({...profileData, galop: '', galopHistory: []} as any);
+                    } else {
+                      const order = parseInt(val, 10);
+                      const levels = (galopLevels || [])
+                        .filter((l: any) => l.active !== false && l.order <= order)
+                        .map((l: any) => l.id);
+                      setProfileData({...profileData, galop: val, galopHistory: levels} as any);
+                    }
+                  }}
                   className="w-full bg-cream border-transparent focus:border-olive focus:ring-0 rounded-2xl px-6 py-4 transition-all appearance-none"
                 >
                   <option value="">{t('notSpecified')}</option>
                   {galopLevels && galopLevels.length > 0 ? (
                     galopLevels.map(l => (
-                      <option key={l.id} value={l.name}>{l.name}</option>
+                      <option key={l.id} value={l.order}>{l.label}</option>
                     ))
                   ) : (
-                    [1,2,3,4,5,6,7].map(l => (
-                      <option key={l} value={l.toString()}>Galop {l}</option>
-                    ))
+                    <option value="" disabled>{t('notSpecified')}</option>
                   )}
+                </select>
+              </div>
+              <div className="space-y-2">
+                <label className="text-[10px] uppercase tracking-widest font-bold text-ink/40 ml-4">
+                  {t('modals.discipline')}
+                  <span className="text-rose-400 ml-1">*</span>
+                </label>
+                <select 
+                  value={profileData.discipline || ''}
+                  onChange={e => {
+                    setProfileData({...profileData, discipline: e.target.value});
+                    if (error === 'disciplineRequired') setError(null);
+                  }}
+                  className={`w-full bg-cream border-transparent focus:border-olive focus:ring-0 rounded-2xl px-6 py-4 transition-all appearance-none ${error === 'disciplineRequired' ? 'ring-2 ring-rose-400' : ''}`}
+                >
+                  <option value="">{t('modals.selectDiscipline')}</option>
+                  <option value="plat">{t('modals.disciplinePlat')}</option>
+                  <option value="cso">{t('modals.disciplineCSO')}</option>
+                  <option value="poney_club">{t('modals.disciplinePoney')}</option>
+                  <option value="loisir">{t('modals.disciplineLoisir')}</option>
                 </select>
               </div>
               <div className="space-y-2">

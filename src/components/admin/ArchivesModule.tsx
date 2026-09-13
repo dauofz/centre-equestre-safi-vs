@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { motion, AnimatePresence } from 'motion/react';
-import { Archive, Users, Activity, DollarSign, Package, Search, RotateCcw, Trash2, ShieldCheck, Eye, LayoutGrid, List } from 'lucide-react';
+import { MotionLazy } from '../ui/MotionLazy';
+import { Icon } from '../ui/Icon';
 import { cn, sortData } from '../../lib/utils';
 import { Tooltip } from '../ui/Tooltip';
 import { ModuleControls } from '../ui/ModuleControls';
@@ -43,11 +43,11 @@ export const ArchivesModule: React.FC<ArchivesModuleProps> = ({
   const archivedStocks = stocks.filter(s => s.status === 'archived' || s.archived === true);
 
   const tabs = [
-    { id: 'members', label: t('archive_members'), icon: Users, count: archivedMembers.length, collection: 'members' },
-    { id: 'staff', label: t('archive_staff'), icon: ShieldCheck, count: archivedStaff.length, collection: 'members' },
-    { id: 'horses', label: t('archive_horses'), icon: Activity, count: archivedHorses.length, collection: 'horses' },
-    { id: 'finances', label: t('archive_finances'), icon: DollarSign, count: archivedTransactions.length, collection: 'transactions' },
-    { id: 'stocks', label: t('archive_inventory'), icon: Package, count: archivedStocks.length, collection: 'stocks' },
+    { id: 'members', label: t('archive_members'), icon: 'Users', count: archivedMembers.length, collection: 'members' },
+    { id: 'staff', label: t('archive_staff'), icon: 'ShieldCheck', count: archivedStaff.length, collection: 'members' },
+    { id: 'horses', label: t('archive_horses'), icon: 'Activity', count: archivedHorses.length, collection: 'horses' },
+    { id: 'finances', label: t('archive_finances'), icon: 'DollarSign', count: archivedTransactions.length, collection: 'transactions' },
+    { id: 'stocks', label: t('archive_inventory'), icon: 'Package', count: archivedStocks.length, collection: 'stocks' },
   ] as const;
 
   const [activeTab, setActiveTab] = useState<typeof tabs[number]['id']>('members');
@@ -124,7 +124,7 @@ export const ArchivesModule: React.FC<ArchivesModuleProps> = ({
                   : "bg-white/50 text-olive/40 hover:bg-white hover:text-olive"
               )}
             >
-              <tab.icon className={cn("w-4 h-4", activeTab === tab.id ? "text-gold" : "text-olive/20")} />
+              <Icon name={tab.icon} className={cn("w-4 h-4", activeTab === tab.id ? "text-gold" : "text-olive/20")} />
               <span className="whitespace-nowrap">{tab.label}</span>
               <span className={cn(
                 "px-2 py-0.5 rounded-full text-[10px] font-black",
@@ -141,11 +141,11 @@ export const ArchivesModule: React.FC<ArchivesModuleProps> = ({
             ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 gap-6"
             : "bg-white rounded-[40px] shadow-sm border border-olive/5 overflow-hidden"
         )}>
-          <AnimatePresence mode="popLayout">
+          <MotionLazy component="AnimatePresence">
             {filteredData.length > 0 ? (
               viewMode === 'grid' ? (
                 filteredData.map((item) => (
-                  <motion.div
+                  <MotionLazy component="motion.div"
                     key={item.uid || item.id}
                     layout
                     initial={{ opacity: 0, scale: 0.9 }}
@@ -184,33 +184,33 @@ export const ArchivesModule: React.FC<ArchivesModuleProps> = ({
 
                     <div className="flex items-center justify-center gap-4 pt-6 border-t border-olive/5 mt-auto">
                         <Tooltip content={t('view_archive')}>
-                          <button 
+                          <button
                             onClick={() => onViewDetails?.(activeTab, item)}
                             className="w-12 h-12 rounded-2xl bg-white border border-olive/10 flex items-center justify-center text-olive hover:bg-gold/10 hover:border-gold/30 hover:text-gold transition-all shadow-sm"
                           >
-                            <Eye className="w-5 h-5" />
+                            <Icon name="Eye" className="w-5 h-5" />
                           </button>
                         </Tooltip>
 
                         <Tooltip content={t('restore_archive')}>
-                          <button 
+                          <button
                             onClick={() => onRestore(currentTabConfig?.collection || 'members', item.uid || item.id)}
                             className="w-12 h-12 rounded-2xl bg-white border border-emerald-100 flex items-center justify-center text-emerald-600 hover:bg-emerald-50 hover:border-emerald-300 transition-all shadow-sm"
                           >
-                            <RotateCcw className="w-5 h-5" />
+                            <Icon name="RotateCcw" className="w-5 h-5" />
                           </button>
                         </Tooltip>
 
                         <Tooltip content={t('delete_archive')}>
-                          <button 
+                          <button
                             onClick={() => onPermanentDelete(currentTabConfig?.collection || 'members', item.uid || item.id)}
                             className="w-12 h-12 rounded-2xl bg-white border border-rose-100 flex items-center justify-center text-rose-500 hover:bg-rose-50 hover:border-rose-300 transition-all shadow-sm"
                           >
-                            <Trash2 className="w-5 h-5" />
+                            <Icon name="Trash2" className="w-5 h-5" />
                           </button>
                         </Tooltip>
                     </div>
-                  </motion.div>
+                  </MotionLazy>
                 ))
               ) : (
                 <table className="w-full text-left border-collapse">
@@ -242,27 +242,27 @@ export const ArchivesModule: React.FC<ArchivesModuleProps> = ({
                         <td className="px-8 py-6">
                           <div className="flex justify-end gap-2">
                              <Tooltip content={t('view_archive')}>
-                              <button 
+                              <button
                                 onClick={() => onViewDetails?.(activeTab, item)}
                                 className="w-9 h-9 rounded-xl bg-white border border-olive/10 flex items-center justify-center text-olive hover:bg-gold/10 hover:text-gold transition-all"
                               >
-                                <Eye className="w-4 h-4" />
+                                <Icon name="Eye" className="w-4 h-4" />
                               </button>
                             </Tooltip>
                             <Tooltip content={t('restore_archive')}>
-                              <button 
+                              <button
                                 onClick={() => onRestore(currentTabConfig?.collection || 'members', item.uid || item.id)}
                                 className="w-9 h-9 rounded-xl bg-white border border-emerald-100 flex items-center justify-center text-emerald-600 hover:bg-emerald-50 transition-all"
                               >
-                                <RotateCcw className="w-4 h-4" />
+                                <Icon name="RotateCcw" className="w-4 h-4" />
                               </button>
                             </Tooltip>
                             <Tooltip content={t('delete_archive')}>
-                              <button 
+                              <button
                                 onClick={() => onPermanentDelete(currentTabConfig?.collection || 'members', item.uid || item.id)}
                                 className="w-9 h-9 rounded-xl bg-white border border-rose-100 flex items-center justify-center text-rose-500 hover:bg-rose-50 transition-all"
                               >
-                                <Trash2 className="w-4 h-4" />
+                                <Icon name="Trash2" className="w-4 h-4" />
                               </button>
                             </Tooltip>
                           </div>
@@ -275,14 +275,14 @@ export const ArchivesModule: React.FC<ArchivesModuleProps> = ({
             ) : (
               <div className="col-span-full py-20 text-center space-y-4">
                 <div className="w-20 h-20 bg-olive/5 rounded-full flex items-center justify-center mx-auto">
-                   <Archive className="w-10 h-10 text-olive/20" />
+                   <Icon name="Archive" className="w-10 h-10 text-olive/20" />
                 </div>
                 <div>
                    <p className="text-olive/40 font-serif italic">{t('noArchivesFound')}</p>
                 </div>
               </div>
             )}
-          </AnimatePresence>
+          </MotionLazy>
         </div>
       </div>
     </div>

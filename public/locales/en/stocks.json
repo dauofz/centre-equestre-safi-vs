@@ -1,0 +1,32 @@
+{
+  "stocksModule": "Stocks & Equipment",
+  "addItem": "Add item",
+  "searchStock": "Search inventory...",
+  "stockAlert": "Low stock",
+  "inventoryItems": "Inventory items",
+  "allCategories": "All Categories",
+  "importData": "Import Data",
+  "exportData": "Export Data",
+  "activeTransactions": "Active transactions",
+  "pointsOfAttention": "{{count}} critical attention point(s)",
+  "archive_inventory": "Obsolete Stocks",
+  "modals": {
+    "newitem": "New Item"
+  },
+  "threshold": "Alert threshold",
+  "quantity": "Quantity",
+  "notes": "Notes",
+  "horsesCount": "Number of horses",
+  "stockCat": {
+    "alimentation": "Feeding",
+    "litiere": "Bedding",
+    "sellerie": "Tack",
+    "soins": "Care",
+    "pansage": "Grooming",
+    "horsewear": "Horse Equipment",
+    "entretien": "Maintenance",
+    "clotures": "Fencing",
+    "pret": "Loan",
+    "revente": "Resale"
+  }
+}

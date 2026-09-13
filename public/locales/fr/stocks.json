@@ -1,0 +1,32 @@
+{
+  "stocksModule": "Stocks & Équipements",
+  "addItem": "Ajouter un article",
+  "searchStock": "Rechercher un article...",
+  "stockAlert": "Stock faible",
+  "inventoryItems": "Articles en magasin",
+  "allCategories": "Toutes les catégories",
+  "importData": "Importer Données",
+  "exportData": "Exporter Données",
+  "activeTransactions": "Transactions actives",
+  "pointsOfAttention": "{{count}} point(s) d'attention critique(s)",
+  "archive_inventory": "Stocks Obsolètes",
+  "modals": {
+    "newitem": "Nouvel Article"
+  },
+  "threshold": "Seuil d'alerte",
+  "quantity": "Quantité",
+  "notes": "Notes",
+  "horsesCount": "Nombre de chevaux",
+  "stockCat": {
+    "alimentation": "Alimentation",
+    "litiere": "Litière",
+    "sellerie": "Sellerie",
+    "soins": "Soins",
+    "pansage": "Pansage",
+    "horsewear": "Équipement Cheval",
+    "entretien": "Entretien",
+    "clotures": "Clôtures",
+    "pret": "Prêt",
+    "revente": "Revente"
+  }
+}

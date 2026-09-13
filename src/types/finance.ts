@@ -1,0 +1,70 @@
+export type TransactionType = 'invoice' | 'payment' | 'expense' | 'quote' | 'credit_note';
+export type InvoiceCategory = 'pension' | 'lesson' | 'stage' | 'care' | 'shop' | 'other';
+export type ExpenseCategory = 'feed' | 'equipment' | 'vet' | 'pharmacy' | 'structure' | 'other';
+export type TransactionStatus = 'draft' | 'pending' | 'paid' | 'partial' | 'overdue' | 'cancelled' | 'unpaid' | 'refunded';
+export type PaymentMode = 'cash' | 'transfer' | 'cheque' | 'card' | 'wahabi' | 'rider_account';
+
+export interface TransactionLine {
+  id: string;
+  designation: string;
+  quantity: number;
+  unitPrice: number;
+  tvaRate: number;
+  total: number;
+}
+
+export interface TransactionData {
+  id?: string;
+  uid?: string;
+  orderNumber?: number;
+  date?: any;
+  userId?: string;
+  memberUid?: string;
+  amount?: number;
+  totalTTC: number;
+  totalTVA?: number;
+  amountPaid?: number;
+  status: TransactionStatus;
+  type: TransactionType;
+  title?: string;
+  description?: string;
+  paymentMethod?: PaymentMode;
+  lines?: TransactionLine[];
+  createdAt?: any;
+  updatedAt?: any;
+  immediatePayment?: boolean;
+  category?: string;
+  attachmentName?: string;
+  attachmentSize?: number;
+  attachmentType?: string;
+  isCompany?: boolean;
+  companyCountry?: string;
+  companyType?: string;
+  companyName?: string;
+  supplier?: string;
+  isWhatsapp?: boolean;
+  phone?: string;
+  landline?: string;
+  companyWhatsapp?: boolean;
+  streetNumber?: string;
+  streetName?: string;
+  postalCode?: string;
+  city?: string;
+  taxId?: string;
+  companyStreetNumber?: string;
+  companyStreetName?: string;
+  companyPostalCode?: string;
+  companyCity?: string;
+  companyEmail?: string;
+  companyBank?: string;
+  companyIban?: string;
+  horseId?: string;
+  period?: any;
+  issueDate?: any;
+  dueDate?: any;
+  payment?: any;
+  notes?: string;
+  attachmentUrl?: string;
+  linkedInvoiceId?: string;
+  relatedTransactionId?: string;
+}

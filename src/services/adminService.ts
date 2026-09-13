@@ -9,83 +9,80 @@ import {
 } from 'firebase/firestore';
 import { db, handleFirestoreError } from '../lib/firebase';
 import { OperationType, Horse, Member, StockItem, TransactionData } from '../types';
+import { COLLECTIONS } from '../constants/firestore';
 
 export const adminService = {
-  // Members
   async updateMember(uid: string, data: Partial<Member>) {
     try {
-      await setDoc(doc(db, 'members', uid), { ...data, updatedAt: serverTimestamp() }, { merge: true });
+      await setDoc(doc(db, COLLECTIONS.MEMBERS, uid), { ...data, updatedAt: serverTimestamp() }, { merge: true });
     } catch (e) {
-      handleFirestoreError(e, OperationType.WRITE, `members/${uid}`);
+      handleFirestoreError(e, OperationType.WRITE, `${COLLECTIONS.MEMBERS}/${uid}`);
       throw e;
     }
   },
 
   async deleteMember(uid: string) {
     try {
-      await deleteDoc(doc(db, 'members', uid));
+      await deleteDoc(doc(db, COLLECTIONS.MEMBERS, uid));
     } catch (e) {
-      handleFirestoreError(e, OperationType.DELETE, `members/${uid}`);
+      handleFirestoreError(e, OperationType.DELETE, `${COLLECTIONS.MEMBERS}/${uid}`);
       throw e;
     }
   },
 
-  // Horses
   async updateHorse(id: string, data: Partial<Horse>) {
     try {
-      await setDoc(doc(db, 'horses', id), { ...data, updatedAt: serverTimestamp() }, { merge: true });
+      await setDoc(doc(db, COLLECTIONS.HORSES, id), { ...data, updatedAt: serverTimestamp() }, { merge: true });
     } catch (e) {
-      handleFirestoreError(e, OperationType.WRITE, `horses/${id}`);
+      handleFirestoreError(e, OperationType.WRITE, `${COLLECTIONS.HORSES}/${id}`);
       throw e;
     }
   },
 
   async createHorse(data: Partial<Horse>) {
     try {
-      const docRef = await addDoc(collection(db, 'horses'), { ...data, createdAt: serverTimestamp() });
+      const docRef = await addDoc(collection(db, COLLECTIONS.HORSES), { ...data, createdAt: serverTimestamp() });
       return docRef.id;
     } catch (e) {
-      handleFirestoreError(e, OperationType.CREATE, 'horses');
+      handleFirestoreError(e, OperationType.CREATE, COLLECTIONS.HORSES);
       throw e;
     }
   },
 
-  // Stock
   async updateStock(id: string, data: Partial<StockItem>) {
     try {
-      await setDoc(doc(db, 'stocks', id), { ...data, updatedAt: serverTimestamp() }, { merge: true });
+      await setDoc(doc(db, COLLECTIONS.STOCKS, id), { ...data, updatedAt: serverTimestamp() }, { merge: true });
     } catch (e) {
-      handleFirestoreError(e, OperationType.WRITE, `stocks/${id}`);
+      handleFirestoreError(e, OperationType.WRITE, `${COLLECTIONS.STOCKS}/${id}`);
       throw e;
     }
   },
 
   async createStock(data: Partial<StockItem>) {
     try {
-      const docRef = await addDoc(collection(db, 'stocks'), { ...data, createdAt: serverTimestamp() });
+      const docRef = await addDoc(collection(db, COLLECTIONS.STOCKS), { ...data, createdAt: serverTimestamp() });
       return docRef.id;
     } catch (e) {
-      handleFirestoreError(e, OperationType.CREATE, 'stocks');
+      handleFirestoreError(e, OperationType.CREATE, COLLECTIONS.STOCKS);
       throw e;
     }
   },
 
-  // Transactions
   async updateTransaction(id: string, data: Partial<TransactionData>) {
     try {
-      await setDoc(doc(db, 'transactions', id), { ...data, updatedAt: serverTimestamp() }, { merge: true });
+      await setDoc(doc(db, COLLECTIONS.TRANSACTIONS, id), { ...data, updatedAt: serverTimestamp() }, { merge: true });
     } catch (e) {
-      handleFirestoreError(e, OperationType.WRITE, `transactions/${id}`);
+      handleFirestoreError(e, OperationType.WRITE, `${COLLECTIONS.TRANSACTIONS}/${id}`);
       throw e;
     }
   },
 
   async createTransaction(data: Partial<TransactionData>) {
     try {
-      const docRef = await addDoc(collection(db, 'transactions'), { ...data, createdAt: serverTimestamp() });
+      const docRef = await addDoc(collection(db, COLLECTIONS.TRANSACTIONS), { ...data, createdAt: serverTimestamp() });
       return docRef.id;
     } catch (e) {
-      handleFirestoreError(e, OperationType.CREATE, 'transactions');
+      handleFirestoreError(e, OperationType.CREATE, COLLECTIONS.TRANSACTIONS);
       throw e;
     }
   }

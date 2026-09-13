@@ -37,7 +37,7 @@ const MemberHorses = lazy(() => import('./components/member/MemberHorses').then(
 const MemberSecurity = lazy(() => import('./components/member/MemberSecurity').then(m => ({ default: m.MemberSecurity })));
 
 // Lazy load Admin Panel as it's heavy
-const AdminPanel = lazy(() => import('./components/AdminPanel'));
+const AdminPanel = lazy(() => import('./components/AdminPanel').then(m => ({ default: m.default })));
 
 import { useScrollNav } from './hooks/useScrollNav';
 import { useProfileUpdate } from './hooks/useProfileUpdate';
@@ -306,6 +306,87 @@ export default function App() {
     }
   }, [markDirty, clearDirty, showNotification]);
 
+  const handleMoveUpSection = useCallback(async (section: ShowcaseSection) => {
+    const sorted = [...rawSections].sort((a, b) => a.order - b.order);
+    const index = sorted.findIndex(s => s.id === section.id);
+    if (index <= 0) return;
+    const newOrder = [...sorted];
+    const temp = newOrder[index];
+    newOrder[index] = newOrder[index - 1];
+    newOrder[index - 1] = temp;
+    setRawSections(newOrder);
+    try {
+      await sectionService.reorderSections(newOrder);
+      showNotification({ message: 'Section déplacée vers le haut', type: 'success' });
+    } catch (error) {
+      console.error('❌ Move up failed:', error);
+      showNotification({ message: t('app.reorderError'), type: 'error' });
+    }
+  }, [rawSections, setRawSections, showNotification, t]);
+
+  const handleMoveDownSection = useCallback(async (section: ShowcaseSection) => {
+    const sorted = [...rawSections].sort((a, b) => a.order - b.order);
+    const index = sorted.findIndex(s => s.id === section.id);
+    if (index === -1 || index >= sorted.length - 1) return;
+    const newOrder = [...sorted];
+    const temp = newOrder[index];
+    newOrder[index] = newOrder[index + 1];
+    newOrder[index + 1] = temp;
+    setRawSections(newOrder);
+    try {
+      await sectionService.reorderSections(newOrder);
+      showNotification({ message: 'Section déplacée vers le bas', type: 'success' });
+    } catch (error) {
+      console.error('❌ Move down failed:', error);
+      showNotification({ message: t('app.reorderError'), type: 'error' });
+    }
+  }, [rawSections, setRawSections, showNotification, t]);
+
+  const handleDuplicateSection = useCallback(async (section: ShowcaseSection) => {
+    const nextOrder = Math.max(...rawSections.map(s => s.order || 0), section.order + 10) + 10;
+    const duplicated: ShowcaseSection = {
+      ...section,
+      id: crypto.randomUUID ? crypto.randomUUID() : `sec_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+      content: {
+        ...section.content,
+        title: typeof section.content?.title === 'object'
+          ? { ...section.content.title, fr: `${section.content.title.fr || 'Section'} (Copie)` }
+          : `${section.content?.title || 'Section'} (Copie)`,
+      },
+      order: nextOrder,
+    };
+    try {
+      await sectionService.saveSection(duplicated);
+      showNotification({ message: 'Section copiée avec succès', type: 'success' });
+    } catch (error) {
+      console.error('❌ Duplicate failed:', error);
+      showNotification({ message: 'Erreur lors de la copie', type: 'error' });
+    }
+  }, [rawSections, showNotification]);
+
+  const handleDeleteSection = useCallback(async (sectionId: string) => {
+    try {
+      await sectionService.deleteSection(sectionId);
+      showNotification({ message: 'Section supprimée', type: 'success' });
+    } catch (error) {
+      console.error('❌ Delete failed:', error);
+      showNotification({ message: 'Erreur lors de la suppression', type: 'error' });
+    }
+  }, [showNotification]);
+
+  const handleToggleActiveSection = useCallback(async (section: ShowcaseSection) => {
+    try {
+      await sectionService.toggleSectionActive(section.id, !section.isActive);
+      showNotification({
+        message: !section.isActive ? 'Section activée' : 'Section masquée',
+        type: 'success'
+      });
+    } catch (error) {
+      console.error('❌ Toggle active failed:', error);
+      showNotification({ message: 'Erreur lors du changement de visibilité', type: 'error' });
+    }
+  }, [showNotification]);
+
   const handleLogout = async () => {
     try {
       await signOut(auth);
@@ -395,7 +476,7 @@ export default function App() {
             />
           )}
 
-          <main className={cn(!isActivationPage && (isHome ? "pt-0" : "pt-[72px] md:pt-[80px]"), "px-6 lg:px-12")}>
+          <main className={cn(!isActivationPage && (isHome ? "pt-0" : "pt-[72px] md:pt-[80px]"), isHome ? "px-0" : "px-6 lg:px-12")}>
             <Routes location={location} key={location.pathname}>
               <Route path="/" element={
                 <motion.div
@@ -432,6 +513,11 @@ export default function App() {
                         showNotification({        message: t('app.reorderError'), type: 'error' });
                       }
                     }}
+                    onMoveUpSection={handleMoveUpSection}
+                    onMoveDownSection={handleMoveDownSection}
+                    onDuplicateSection={handleDuplicateSection}
+                    onDeleteSection={handleDeleteSection}
+                    onToggleActiveSection={handleToggleActiveSection}
                     dirtySections={dirtySections}
                   />
                 </motion.div>

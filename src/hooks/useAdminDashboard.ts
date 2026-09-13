@@ -5,6 +5,7 @@ import { useData } from '../context/DataContext';
 import { useAdminAlerts } from './useAdminAlerts';
 import { useAdminSidebar } from './useAdminSidebar';
 import { useAdminKPIs } from './useAdminKPIs';
+import { COLLECTIONS } from '../constants/firestore';
 
 export interface AdminDashboardState {
   alertCols: number;
@@ -27,8 +28,8 @@ export interface AdminDashboardState {
 
 export function useAdminDashboard(userRole: string): AdminDashboardState {
   const {
-    membersList: members,
-    transactions,
+    membersList: members = [],
+    transactions = [],
   } = useData();
 
   const [alertCols, setAlertCols] = useState(2);
@@ -106,7 +107,7 @@ export function useAdminDashboard(userRole: string): AdminDashboardState {
 
 export async function handleRecoveryAction(memberId: string, method: 'whatsapp' | 'email'): Promise<boolean> {
   try {
-    await setDoc(doc(db, 'members', memberId), {
+    await setDoc(doc(db, COLLECTIONS.MEMBERS, memberId), {
       lastRecoveryAction: {
         method,
         date: serverTimestamp(),

@@ -28,7 +28,7 @@ export const TrainingSection: React.FC<TrainingSectionProps> = ({ horseId, sessi
       <div className="flex justify-between items-center">
         <h4 className="text-2xl font-serif italic text-olive">{t('training')}</h4>
         <Button onClick={onAddSession} size="sm">
-          <Plus className="w-4 h-4 mr-2" /> {t('addSession') || 'Enregistrer une séance'}
+          <Plus className="w-4 h-4 mr-2" /> {t('admin:recordSession')}
         </Button>
       </div>
 
@@ -38,7 +38,7 @@ export const TrainingSection: React.FC<TrainingSectionProps> = ({ horseId, sessi
             <Activity className="w-6 h-6 text-blue-500" />
           </div>
           <div>
-            <p className="text-[9px] uppercase font-black tracking-widest text-olive/30">{t('sessionsNum') || 'Séances ce mois'}</p>
+            <p className="text-[9px] uppercase font-black tracking-widest text-olive/30">{t('admin:sessionsThisMonth')}</p>
             <p className="font-bold text-olive">{sessions.length}</p>
           </div>
         </div>
@@ -48,7 +48,7 @@ export const TrainingSection: React.FC<TrainingSectionProps> = ({ horseId, sessi
             <Clock className="w-6 h-6 text-gold" />
           </div>
           <div>
-            <p className="text-[9px] uppercase font-black tracking-widest text-olive/30">{t('totalTime') || 'Temps total'}</p>
+            <p className="text-[9px] uppercase font-black tracking-widest text-olive/30">{t('admin:totalTime')}</p>
             <p className="font-bold text-olive">{sessions.reduce((acc, s) => acc + s.duration, 0)} min</p>
           </div>
         </div>
@@ -59,7 +59,7 @@ export const TrainingSection: React.FC<TrainingSectionProps> = ({ horseId, sessi
           </div>
           <div>
             <p className="text-[9px] uppercase font-black tracking-widest text-olive/30">{t('progress')}</p>
-            <p className="font-bold text-olive">Stable</p>
+            <p className="font-bold text-olive">{t('admin:stable')}</p>
           </div>
         </div>
       </div>
@@ -88,20 +88,20 @@ export const TrainingSection: React.FC<TrainingSectionProps> = ({ horseId, sessi
                   <div>
                     <div className="flex items-center gap-3 mb-1">
                       <span className="px-2 py-0.5 rounded-full bg-olive/5 text-olive/60 border border-olive/10 text-[8px] font-black uppercase tracking-widest">
-                        {session.type}
+                        {t(session.type) || t('other')}
                       </span>
                       <h6 className="font-bold text-olive">{session.duration} min</h6>
                     </div>
-                    <p className="text-xs text-olive/40 max-w-xl line-clamp-1">{session.notes || 'Pas de notes pour cette séance.'}</p>
+                    <p className="text-xs text-olive/40 max-w-xl line-clamp-1">{session.notes || t('admin:noSessionNotes')}</p>
                     
                     <div className="flex items-center gap-4 mt-3">
                       <div className="flex items-center gap-1.5 text-[10px] font-bold text-olive/30">
                         <User className="w-3 h-3" />
-                        {session.trainerId}
+                        {t('instructor')}
                       </div>
                       <div className={cn("flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest", getIntensityColor(session.intensity))}>
                         <Zap className="w-3 h-3" />
-                        {session.intensity}
+                        {t(session.intensity) || t('medium')}
                       </div>
                     </div>
                   </div>

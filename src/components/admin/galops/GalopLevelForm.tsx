@@ -1,0 +1,108 @@
+import React from 'react';
+import { useTranslation } from 'react-i18next';
+import { motion } from 'motion/react';
+import { X } from 'lucide-react';
+import { cn } from '../../../lib/utils';
+import { Button } from '../../ui/Button';
+
+interface GalopLevelFormProps {
+  isEditing: string | null;
+  formData: any;
+  loading: boolean;
+  onSubmit: (e: React.FormEvent) => void;
+  onCancel: () => void;
+  onChange: (data: any) => void;
+}
+
+const ShieldPlus = ({ className }: { className?: string }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
+    <line x1="12" y1="8" x2="12" y2="16"/>
+    <line x1="8" y1="12" x2="16" y2="12"/>
+  </svg>
+);
+
+export const GalopLevelForm: React.FC<GalopLevelFormProps> = ({
+  isEditing, formData, loading, onSubmit, onCancel, onChange
+}) => {
+  const { t } = useTranslation();
+
+  return (
+    <div className="fixed inset-0 z-[10001] flex items-center justify-center p-6 bg-ink/70 backdrop-blur-md">
+      <motion.div
+        initial={{ scale: 0.9, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        exit={{ scale: 0.9, opacity: 0 }}
+        className="bg-cream w-full max-w-lg rounded-[40px] overflow-hidden shadow-2xl border border-white/50"
+      >
+        <div className="bg-olive p-8 text-cream flex justify-between items-center">
+          <div className="flex items-center gap-4">
+            <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center">
+              <ShieldPlus className="w-6 h-6 text-gold" />
+            </div>
+            <h3 className="text-xl font-serif italic uppercase tracking-widest">{isEditing === 'new' ? t('admin:newLevel') : t('admin:editLevel')}</h3>
+          </div>
+          <button onClick={onCancel} className="p-2 hover:bg-white/10 rounded-full transition-colors"><X className="w-6 h-6" /></button>
+        </div>
+
+        <form onSubmit={onSubmit} className="p-8 space-y-6">
+          <div className="grid grid-cols-1 gap-6">
+            <div className="space-y-2">
+              <label className="text-[10px] uppercase font-black text-olive/40 tracking-widest ml-4">{t('admin:fullLabel')}</label>
+              <input
+                required
+                value={formData.label || ''}
+                onChange={e => onChange({ ...formData, label: e.target.value })}
+                className="w-full bg-white rounded-2xl border-none focus:ring-2 focus:ring-gold py-4 px-6 font-bold text-olive shadow-sm"
+                placeholder={t('admin:levelNamePlaceholder')}
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-[10px] uppercase font-black text-olive/40 tracking-widest ml-4">{t('admin:abbreviation')}</label>
+              <input
+                required
+                maxLength={4}
+                value={formData.shortLabel || ''}
+                onChange={e => onChange({ ...formData, shortLabel: e.target.value })}
+                className="w-full bg-white rounded-2xl border-none focus:ring-2 focus:ring-gold py-4 px-6 font-bold text-olive shadow-sm uppercase"
+                placeholder={t('admin:abbreviationPlaceholder')}
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-[10px] uppercase font-black text-olive/40 tracking-widest ml-4">{t('admin:descriptionContextual')}</label>
+              <textarea
+                rows={3}
+                value={formData.description || ''}
+                onChange={e => onChange({ ...formData, description: e.target.value })}
+                className="w-full bg-white rounded-2xl border-none focus:ring-2 focus:ring-gold py-4 px-6 font-bold text-olive shadow-sm resize-none"
+                placeholder={t('admin:descriptionPlaceholder')}
+              />
+            </div>
+            <div className="flex items-center gap-4 ml-4">
+              <button
+                type="button"
+                onClick={() => onChange({ ...formData, active: !formData.active })}
+                className={cn(
+                  "w-12 h-6 rounded-full transition-all relative flex items-center px-1",
+                  formData.active !== false ? "bg-olive" : "bg-stone-200"
+                )}
+              >
+                <div className={cn("w-4 h-4 bg-white rounded-full shadow-md transition-transform", formData.active !== false ? "translate-x-6" : "translate-x-0")} />
+              </button>
+              <span className="text-xs font-black uppercase text-olive/60 tracking-widest">{t('admin:activeLevel')}</span>
+            </div>
+          </div>
+
+          <div className="flex gap-4 pt-4">
+            <Button type="button" variant="outline" onClick={onCancel} className="flex-1 py-4 rounded-2xl">
+              {t('admin:cancel')}
+            </Button>
+            <Button type="submit" disabled={loading} className="flex-1 bg-olive hover:bg-gold text-white py-4 rounded-2xl shadow-xl shadow-olive/10">
+              {loading ? '...' : t('admin:save')}
+            </Button>
+          </div>
+        </form>
+      </motion.div>
+    </div>
+  );
+};

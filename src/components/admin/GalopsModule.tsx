@@ -4,13 +4,9 @@ import { motion, AnimatePresence } from 'motion/react';
 import { 
   Plus, 
   Trash2, 
-  GripVertical, 
   ChevronUp, 
   ChevronDown, 
-  Save, 
-  AlertTriangle,
   Info,
-  CheckCircle2,
   X,
   Edit2
 } from 'lucide-react';
@@ -18,14 +14,25 @@ import { cn } from '../../lib/utils';
 import { useData } from '../../context/DataContext';
 import { doc, setDoc, addDoc, collection, deleteDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
-import { useNotifications } from '../../context/NotificationContext';
 import { Button } from '../ui/Button';
 import { DEFAULT_GALOP_CONFIGS } from '../../constants/galopConfigs';
 
-export const GalopsModule = () => {
+interface NotificationCallbacks {
+  showNotification: (options: { message: string; type?: 'success' | 'error' | 'info'; duration?: number }) => void;
+  showConfirm: (options: {
+    title: string;
+    message: string;
+    confirmLabel?: string;
+    cancelLabel?: string;
+    type?: 'danger' | 'warning' | 'info';
+    onConfirm: () => void;
+    onCancel?: () => void;
+  }) => void;
+}
+
+export const GalopsModule: React.FC<NotificationCallbacks> = ({ showNotification, showConfirm }) => {
   const { t } = useTranslation();
   const { galopLevels } = useData();
-  const { showNotification, showConfirm } = useNotifications();
   
   const [isEditing, setIsEditing] = useState<string | null>(null);
   const [formData, setFormData] = useState<any>({});
@@ -33,8 +40,8 @@ export const GalopsModule = () => {
 
   const handleSeedDefaults = async () => {
     showConfirm({
-      title: 'Charger les niveaux par défaut',
-      message: 'Voulez-vous charger les niveaux standards (Maroc - Faris 1-4) ?',
+      title: t('admin:loadDefaultLevels'),
+      message: t('admin:loadDefaultLevelsConfirm'),
       type: 'warning',
       onConfirm: async () => {
         setLoading(true);
@@ -53,10 +60,10 @@ export const GalopsModule = () => {
           });
 
           await batch.commit();
-          showNotification({ message: 'Niveaux chargés avec succès' });
+          showNotification({ message: t('admin:levelsLoadedSuccess') });
         } catch (e) {
           console.error(e);
-          showNotification({ message: 'Erreur lors du chargement', type: 'error' });
+          showNotification({ message: t('admin:loadingError'), type: 'error' });
         } finally {
           setLoading(false);
         }
@@ -83,11 +90,11 @@ export const GalopsModule = () => {
           updatedAt: serverTimestamp()
         }, { merge: true });
       }
-      showNotification({ message: t('saveSuccess') || 'Niveau enregistré' });
+      showNotification({ message: t('admin:levelSaved') });
       setIsEditing(null);
     } catch (e) {
       console.error(e);
-      showNotification({ message: 'Erreur lors de la sauvegarde', type: 'error' });
+      showNotification({ message: t('admin:savingError'), type: 'error' });
     } finally {
       setLoading(false);
     }
@@ -132,8 +139,8 @@ export const GalopsModule = () => {
     <div className="space-y-8 animate-in fade-in duration-700">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
-          <h2 className="text-3xl md:text-4xl font-serif italic text-olive">Référentiel des Galops</h2>
-          <p className="text-sm text-olive/40 font-bold uppercase tracking-widest">Gérer les niveaux d'acquisition équestre</p>
+          <h2 className="text-3xl md:text-4xl font-serif italic text-olive">{t('admin:galopReference')}</h2>
+          <p className="text-sm text-olive/40 font-bold uppercase tracking-widest">{t('admin:manageGalopLevels')}</p>
         </div>
         <div className="flex items-center gap-4">
           <Button 
@@ -141,14 +148,14 @@ export const GalopsModule = () => {
             variant="outline"
             className="border-olive/20 text-olive px-8 py-4 rounded-2xl group transition-all"
           >
-            Charger Défauts
+            {t('admin:loadDefaults')}
           </Button>
           <Button 
             onClick={() => { setIsEditing('new'); setFormData({ label: '', shortLabel: '', description: '' }); }}
             className="bg-olive hover:bg-gold text-white px-8 py-4 rounded-2xl shadow-xl shadow-olive/10 group transition-all"
           >
             <Plus className="w-5 h-5 mr-2 group-hover:rotate-90 transition-transform" />
-            Nouveau Niveau
+            {t('admin:newLevel')}
           </Button>
         </div>
       </div>
@@ -171,7 +178,7 @@ export const GalopsModule = () => {
               </div>
               <div className="space-y-1">
                 <h4 className="font-serif italic text-xl text-olive">{level.label}</h4>
-                <p className="text-[10px] uppercase font-black tracking-widest text-olive/30">{level.description || 'Aucune description'}</p>
+                <p className="text-[10px] uppercase font-black tracking-widest text-olive/30">{level.description || t('admin:noDescription')}</p>
               </div>
             </div>
 
@@ -212,7 +219,7 @@ export const GalopsModule = () => {
         {galopLevels.length === 0 && (
           <div className="py-20 text-center space-y-4 bg-white/40 rounded-[40px] border-2 border-dashed border-olive/10">
             <Info className="w-12 h-12 text-olive/10 mx-auto" />
-            <p className="text-olive/40 font-bold italic">Aucun niveau configuré. Commencez par en ajouter un.</p>
+            <p className="text-olive/40 font-bold italic">{t('admin:noLevelConfigured')}</p>
           </div>
         )}
       </div>
@@ -231,7 +238,7 @@ export const GalopsModule = () => {
                   <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center">
                     <ShieldPlus className="w-6 h-6 text-gold" />
                   </div>
-                  <h3 className="text-xl font-serif italic uppercase tracking-widest">{isEditing === 'new' ? 'Nouveau Niveau' : 'Modifier Niveau'}</h3>
+                  <h3 className="text-xl font-serif italic uppercase tracking-widest">{isEditing === 'new' ? t('admin:newLevel') : t('admin:editLevel')}</h3>
                 </div>
                 <button onClick={() => setIsEditing(null)} className="p-2 hover:bg-white/10 rounded-full transition-colors"><X className="w-6 h-6" /></button>
               </div>
@@ -239,34 +246,34 @@ export const GalopsModule = () => {
               <form onSubmit={handleSave} className="p-8 space-y-6">
                 <div className="grid grid-cols-1 gap-6">
                   <div className="space-y-2">
-                    <label className="text-[10px] uppercase font-black text-olive/40 tracking-widest ml-4">Libellé complet (ex: Galop 1)</label>
+                    <label className="text-[10px] uppercase font-black text-olive/40 tracking-widest ml-4">{t('admin:fullLabel')}</label>
                     <input 
                       required
                       value={formData.label || ''}
                       onChange={e => setFormData({ ...formData, label: e.target.value })}
                       className="w-full bg-white rounded-2xl border-none focus:ring-2 focus:ring-gold py-4 px-6 font-bold text-olive shadow-sm"
-                      placeholder="Saisir le nom du niveau..."
+                      placeholder={t('admin:levelNamePlaceholder')}
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] uppercase font-black text-olive/40 tracking-widest ml-4">Abréviation (ex: G1)</label>
+                    <label className="text-[10px] uppercase font-black text-olive/40 tracking-widest ml-4">{t('admin:abbreviation')}</label>
                     <input 
                       required
                       maxLength={4}
                       value={formData.shortLabel || ''}
                       onChange={e => setFormData({ ...formData, shortLabel: e.target.value })}
                       className="w-full bg-white rounded-2xl border-none focus:ring-2 focus:ring-gold py-4 px-6 font-bold text-olive shadow-sm uppercase"
-                      placeholder="Ex: G1..."
+                      placeholder={t('admin:abbreviationPlaceholder')}
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] uppercase font-black text-olive/40 tracking-widest ml-4">Description / Aide contextuelle</label>
+                    <label className="text-[10px] uppercase font-black text-olive/40 tracking-widest ml-4">{t('admin:descriptionContextual')}</label>
                     <textarea 
                       rows={3}
                       value={formData.description || ''}
                       onChange={e => setFormData({ ...formData, description: e.target.value })}
                       className="w-full bg-white rounded-2xl border-none focus:ring-2 focus:ring-gold py-4 px-6 font-bold text-olive shadow-sm resize-none"
-                      placeholder="Ex: Équivalent Faris 1..."
+                      placeholder={t('admin:descriptionPlaceholder')}
                     />
                   </div>
                   <div className="flex items-center gap-4 ml-4">
@@ -280,7 +287,7 @@ export const GalopsModule = () => {
                     >
                       <div className={cn("w-4 h-4 bg-white rounded-full shadow-md transition-transform", formData.active !== false ? "translate-x-6" : "translate-x-0")} />
                     </button>
-                    <span className="text-xs font-black uppercase text-olive/60 tracking-widest">Niveau actif</span>
+                    <span className="text-xs font-black uppercase text-olive/60 tracking-widest">{t('admin:activeLevel')}</span>
                   </div>
                 </div>
 
@@ -291,14 +298,14 @@ export const GalopsModule = () => {
                     onClick={() => setIsEditing(null)}
                     className="flex-1 py-4 rounded-2xl"
                   >
-                    Annuler
+                    {t('admin:cancel')}
                   </Button>
                   <Button 
                     type="submit" 
                     disabled={loading}
                     className="flex-1 bg-olive hover:bg-gold text-white py-4 rounded-2xl shadow-xl shadow-olive/10"
                   >
-                    {loading ? '...' : 'Enregistrer'}
+                    {loading ? '...' : t('admin:save')}
                   </Button>
                 </div>
               </form>

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'motion/react';
 import { Trophy as HorseIcon } from 'lucide-react';
 import { Card } from './ui/Card';
-import { useData } from '../context/DataContext';
+import { useHorsesList } from '../hooks/queries';
 import { cn } from '../lib/utils';
 import { HorseDetail } from './HorseDetail';
 import { Horse } from '../types';
@@ -14,7 +14,7 @@ interface HorsesGridProps {
 
 export function HorsesGrid({ onZoomImage }: HorsesGridProps) {
   const { t } = useTranslation();
-  const { horses } = useData();
+  const horses = useHorsesList();
   const [selectedHorse, setSelectedHorse] = useState<Horse | null>(null);
 
   return (
@@ -22,7 +22,7 @@ export function HorsesGrid({ onZoomImage }: HorsesGridProps) {
       <div className="flex items-end justify-between">
         <div>
           <span className="text-gold font-black tracking-[0.3em] text-[10px] uppercase">{t('cavalerie')}</span>
-          <h2 className="text-4xl font-bold mt-2">{t('horses')}</h2>
+          <h2 className="text-4xl font-bold mt-2">{t('cavalerie')}</h2>
         </div>
       </div>
 
@@ -61,7 +61,7 @@ export function HorsesGrid({ onZoomImage }: HorsesGridProps) {
                     horse.status === 'Active' ? "bg-green-100 text-green-700" : 
                     horse.status === 'Resting' ? "bg-blue-100 text-blue-700" : "bg-red-100 text-red-700"
                   )}>
-                    {horse.status}
+                    {t(`horses.status_${horse.status.toLowerCase()}`) || t('status_default')}
                   </div>
                 </div>
                 <div className="p-5">

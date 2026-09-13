@@ -509,4 +509,45 @@ describe('SectionTypeModal', () => {
       expect(buttons[0].getAttribute('aria-selected')).toBe('false');
     });
   });
+
+  // ── Recherche intelligente Carte En-tête ───────────────────────────────────
+
+  describe('Recherche intelligente Carte En-tête', () => {
+    it.each([
+      ['carte'],
+      ['entete'],
+      ['en-tete'],
+      ['en-tête'],
+      ['carte entete'],
+      ['carte en-tête'],
+      ['banniere'],
+      ['hero'],
+      ['accueil'],
+    ])('trouve la section Hero Fullscreen avec la recherche "%s"', (query) => {
+      renderModal();
+      const input = screen.getByPlaceholderText('Rechercher un type…');
+      fireEvent.change(input, { target: { value: query } });
+
+      const buttons = screen.getAllByRole('option');
+      expect(buttons.length).toBeGreaterThanOrEqual(1);
+      // Le premier résultat doit correspondre à hero_fullscreen
+      expect(buttons.some(btn => btn.textContent?.includes('Hero') || btn.textContent?.includes('hero'))).toBe(true);
+    });
+
+    it('permet de cliquer sur une section déjà configurée pour la modifier', () => {
+      const onSelect = vi.fn();
+      renderModal({
+        existingTypes: ['hero_fullscreen'],
+        onSelect,
+      });
+
+      const buttons = screen.getAllByRole('option');
+      const heroButton = buttons.find(b => b.textContent?.includes('Hero'));
+      expect(heroButton).toBeDefined();
+
+      // Cliquer sur la section déjà configurée
+      fireEvent.click(heroButton!);
+      expect(onSelect).toHaveBeenCalledWith('hero_fullscreen');
+    });
+  });
 });

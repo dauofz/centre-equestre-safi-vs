@@ -1,0 +1,14 @@
+{
+  "addressPlaceholder": "Address Placeholder",
+  "cityPlaceholder": "City Placeholder",
+  "documentUploadError": "Document Upload Error",
+  "documentUploadSuccess": "Document Upload Success",
+  "expiredDocumentsTitle": "Expired Documents Title",
+  "noDocumentsDesc": "No Documents Desc",
+  "noDocumentsFound": "No Documents Found",
+  "phonePlaceholder": "Phone Placeholder",
+  "profileUpdatedSuccess": "Profile Updated Success",
+  "uploadFirstDocument": "Upload First Document",
+  "zipCodePlaceholder": "Zip Code Placeholder",
+  "postalCode": "Código postal"
+}

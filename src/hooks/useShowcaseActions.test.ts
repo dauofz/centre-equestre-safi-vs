@@ -3,7 +3,7 @@ import { renderHook, act } from '@testing-library/react';
 import { useShowcaseActions } from './useShowcaseActions';
 import type { ShowcaseSection } from '../types/showcase';
 
-// ─── Sample Data ────────────────────────────────────────────────────────────
+// ─── Sample Data ─────────────────────────────────────────────────────────────
 
 const sectionsMock: ShowcaseSection[] = [
   {
@@ -81,7 +81,7 @@ vi.mock('../context/NotificationContext', () => ({
 vi.mock('../services/showcase/sectionService', () => ({
   sectionService: {
     reorderSections: vi.fn().mockResolvedValue(undefined),
-    saveSection: vi.fn().mockResolvedValue({}),
+    saveSection: vi.fn().mockResolvedValue(undefined),
     deleteSection: vi.fn().mockResolvedValue(undefined),
     toggleSectionActive: vi.fn().mockResolvedValue(undefined),
     saveAllSections: vi.fn().mockResolvedValue(undefined),
@@ -115,7 +115,7 @@ describe('useShowcaseActions', () => {
     });
   });
 
-  // ── handleDragEnd ──────────────────────────────────────────────────────
+  // ── handleDragEnd ────────────────────────────────────────────────────
 
   describe('handleDragEnd', () => {
     it('calls reorderSections when dragging to a different position', async () => {
@@ -194,8 +194,8 @@ describe('useShowcaseActions', () => {
         isActive: true,
         order: (sectionsMock.length + 1) * 10, // 30
         content: {
-          title: { fr: '', en: '', es: '', ar: '' },
-          subtitle: { fr: '', en: '', es: '', ar: '' },
+          title: { fr: '' },
+          subtitle: { fr: '' },
         },
       });
     });

@@ -104,14 +104,14 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
                 {(alert.type === 'info' || !alert.type) && <Info className="w-8 h-8" />}
               </div>
               
-              <h3 className="text-2xl font-serif italic text-olive mb-3">{alert.title || (alert.type === 'error' ? 'Erreur' : 'Information')}</h3>
+              <h3 className="text-2xl font-serif italic text-olive mb-3">{alert.title || (alert.type === 'error' ? t('dialog.error') : t('dialog.info'))}</h3>
               <p className="text-sm text-olive/60 mb-8">{alert.message}</p>
               
               <Button 
                 onClick={() => setAlert(null)} 
                 className="w-full py-6 rounded-2xl text-xs uppercase tracking-widest bg-olive text-cream hover:bg-gold"
               >
-                {alert.buttonLabel || 'Compris'}
+                {alert.buttonLabel || t('dialog.gotIt')}
               </Button>
             </motion.div>
           </div>
@@ -139,7 +139,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
                  <HelpCircle className="w-8 h-8" />}
               </div>
               
-              <h3 className="text-2xl font-serif italic text-olive mb-3">{confirm.title || 'Confirmation'}</h3>
+              <h3 className="text-2xl font-serif italic text-olive mb-3">{confirm.title || t('dialog.confirmation')}</h3>
               <p className="text-sm text-olive/60 mb-8">{confirm.message}</p>
               
               <div className="flex flex-col gap-3">
@@ -150,14 +150,14 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
                     confirm.type === 'danger' ? "bg-rose-500 hover:bg-rose-600 text-white" : "bg-olive text-cream hover:bg-gold"
                   )}
                 >
-                  {confirm.confirmLabel || 'Confirmer'}
+                  {confirm.confirmLabel || t('dialog.confirm')}
                 </Button>
                 <Button 
                   variant="outline" 
                   onClick={handleCancel} 
                   className="w-full py-6 rounded-2xl text-xs uppercase tracking-widest text-olive/40 border-olive/10 hover:bg-olive/5"
                 >
-                  {confirm.cancelLabel || 'Annuler'}
+                  {confirm.cancelLabel || t('dialog.cancel')}
                 </Button>
               </div>
             </motion.div>

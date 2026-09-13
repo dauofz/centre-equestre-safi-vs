@@ -77,7 +77,7 @@ export const PlanningModule: React.FC<PlanningModuleProps> = ({
         accept=".csv,.json"
       />
       <ModuleControls 
-        title={t('planning.planningModule')}
+        title={t('planningModule')}
         viewMode={viewMode}
         setViewMode={setViewMode}
         search={search}
@@ -192,7 +192,7 @@ export const PlanningModule: React.FC<PlanningModuleProps> = ({
                   <CalendarIcon className="w-10 h-10" />
                 </div>
                 <h4 className="text-xl font-serif italic text-olive mb-2">{t('planning.noLessonsFound')}</h4>
-                <p className="text-sm text-olive/40 mb-8 max-w-xs mx-auto">Essayez d'ajuster votre recherche ou planifiez une nouvelle séance.</p>
+                <p className="text-sm text-olive/40 mb-8 max-w-xs mx-auto">{t('admin:adjustSearchHint')}</p>
                 <Button onClick={onAddLesson} className="bg-olive text-white px-8 py-3 rounded-full text-[10px] font-black uppercase tracking-widest shadow-lg shadow-olive/20">
                   <Plus className="w-4 h-4 mr-2" /> {t('planning.addLesson')}
                 </Button>

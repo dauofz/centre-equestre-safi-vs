@@ -26,6 +26,7 @@ export interface Member {
   postalCode?: string;
   city?: string;
   country?: string;
+  discipline?: string;
   childrenUids?: string[];
   parentUid?: string;
   lastRecoveryAction?: {
@@ -250,6 +251,7 @@ export interface Lesson {
   riderIds: string[];
   levelRequired: number;
   instructorId?: string;
+  instructorName?: string;
 }
 
 export interface Booking {

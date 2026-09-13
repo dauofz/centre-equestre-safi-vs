@@ -9,6 +9,15 @@ interface HistorySectionProps {
   events: HorseEvent[];
 }
 
+const getEventTypeLabel = (type: string, t: (key: string) => string) => {
+  const labels: Record<string, string> = {
+    health: t('health'),
+    training: t('training'),
+    feeding: t('feeding'),
+  };
+  return labels[type] || '—';
+};
+
 const getEventIcon = (type: string) => {
   switch (type) {
     case 'health': return Heart;
@@ -41,7 +50,7 @@ export const HistorySection: React.FC<HistorySectionProps> = ({ horseId, events 
           <h5 className="text-[10px] font-black uppercase tracking-widest text-olive">{t('eventLog') || 'Journal d\'activités'}</h5>
           <div className="flex items-center gap-2">
              <Calendar className="w-4 h-4 text-olive/20" />
-             <span className="text-[9px] font-black uppercase text-olive/40">Tout le temps</span>
+             <span className="text-[9px] font-black uppercase text-olive/40">{t('allTime')}</span>
           </div>
         </div>
         
@@ -79,14 +88,14 @@ export const HistorySection: React.FC<HistorySectionProps> = ({ horseId, events 
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-2">
                        <span className="px-1.5 py-0.5 rounded-md bg-olive/5 text-olive/40 text-[7px] font-black uppercase tracking-widest border border-olive/10">
-                         {event.type}
+                         {getEventTypeLabel(event.type, t)}
                        </span>
                     </div>
                     <h6 className="font-bold text-olive text-lg leading-tight mb-1 group-hover:text-gold transition-colors">{event.title}</h6>
                     <p className="text-sm text-olive/60 mb-3">{event.description}</p>
                     
                     <div className="flex items-center gap-2 text-[9px] font-bold text-olive/20 bg-olive/[0.02] inline-flex px-3 py-1 rounded-full italic">
-                       Modifié par {event.triggeredBy || 'Système'}
+                       {t('admin:modifiedBy', { author: event.triggeredBy || 'Système' })}
                     </div>
                   </div>
                 </div>
@@ -94,7 +103,7 @@ export const HistorySection: React.FC<HistorySectionProps> = ({ horseId, events 
             }) : (
               <div className="py-12 text-center">
                 <History className="w-12 h-12 text-olive/5 mx-auto mb-4" />
-                <p className="text-[10px] uppercase font-black text-olive/20 tracking-widest">{t('noEvents') || 'Aucun événement'}</p>
+                <p className="text-[10px] uppercase font-black text-olive/20 tracking-widest">{t('admin:noEvent')}</p>
               </div>
             )}
           </div>

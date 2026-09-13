@@ -215,8 +215,9 @@ vi.mock('lucide-react', () => {
 
   const icons = [
     'Layout', 'Layers', 'ImageIcon', 'Sparkles', 'MousePointer2',
-    'List', 'Newspaper', 'Plus', 'Upload', 'Loader2',
+    'List', 'ListOrdered', 'Newspaper', 'Plus', 'Upload', 'Loader2',
     'GripVertical', 'MoreVertical', 'X', 'Image', 'Video', 'Grid3X3',
+    'Eye', 'EyeOff', 'Save', 'Trash2', 'Edit2', 'Copy', 'Check',
   ];
 
   const iconMap: Record<string, any> = {};

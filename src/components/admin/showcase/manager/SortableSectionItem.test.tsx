@@ -135,6 +135,11 @@ vi.mock('lucide-react', () => {
   return {
     GripVertical: mockIcon('GripVertical'),
     MoreVertical: mockIcon('MoreVertical'),
+    ChevronUp: mockIcon('ChevronUp'),
+    ChevronDown: mockIcon('ChevronDown'),
+    Copy: mockIcon('Copy'),
+    Trash2: mockIcon('Trash2'),
+    PenLine: mockIcon('PenLine'),
   };
 });
 

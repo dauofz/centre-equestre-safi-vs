@@ -97,16 +97,16 @@ export const HorseProfileView: React.FC<HorseProfileViewProps> = ({
               <div>
                 <div className="flex items-center gap-3 mb-1">
                   <h2 className="text-3xl md:text-5xl font-serif italic">{horse.name}</h2>
-                  <div className={cn("px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest", horse.status === 'Active' ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" : "bg-gold/20 text-gold border border-gold/30")}>{horse.status}</div>
+                  <div className={cn("px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest", horse.status === 'Active' ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" : "bg-gold/20 text-gold border border-gold/30")}>{t(`status_${(horse.status || 'Active').toLowerCase()}`) || t('status_default')}</div>
                 </div>
-                <p className="text-[10px] md:text-xs uppercase tracking-[0.2em] font-black text-cream/40">{horse.breed} • {horse.coatColor || 'Robe à définir'}</p>
+                <p className="text-[10px] md:text-xs uppercase tracking-[0.2em] font-black text-cream/40">{horse.breed} • {horse.coatColor || t('coatToDefine')}</p>
               </div>
             </div>
           </div>
 
           <div className="flex items-center gap-4 relative z-10">
             <button onClick={() => setShowQR(true)} className="flex items-center gap-2 px-5 py-3 bg-white/10 hover:bg-white/20 rounded-2xl text-[10px] font-black uppercase tracking-widest border border-white/10 transition-all">
-              <QrCode className="w-4 h-4 text-gold" /> QR BOX
+              <QrCode className="w-4 h-4 text-gold" /> {t('qrBox')}
             </button>
             <div className="flex items-center gap-2 bg-white/5 p-1.5 rounded-2xl border border-white/10">
               <button onClick={() => onEdit?.(horse)} className="p-3 bg-white/10 hover:bg-gold hover:text-white rounded-xl transition-all"><Settings className="w-5 h-5" /></button>
@@ -140,22 +140,22 @@ export const HorseProfileView: React.FC<HorseProfileViewProps> = ({
                       <div className="relative z-10">
                         <div className="flex items-center justify-between mb-4">
                           <h4 className="text-[10px] font-black uppercase tracking-widest text-gold flex items-center gap-2">
-                            <Sparkles className="w-4 h-4" /> Analyse Santé IA (Gemini)
+                            <Sparkles className="w-4 h-4" /> {t('aiHealthAnalysis')}
                           </h4>
                           {!aiSummary && (
                             <Button onClick={handleAiHealthSummary} disabled={isAiLoading} size="sm" className="bg-gold text-olive h-8 px-4 text-[9px]">
                               {isAiLoading ? <Loader2 className="w-3 h-3 animate-spin mr-2" /> : <Activity className="w-3 h-3 mr-2" />}
-                              Générer Rapport
+                              {t('generateReport')}
                             </Button>
                           )}
                         </div>
                         {aiSummary ? (
                           <div className="space-y-4">
                             <p className="text-sm text-olive/80 font-medium leading-relaxed italic">"{aiSummary}"</p>
-                            <button onClick={handleAiHealthSummary} className="text-[9px] font-black uppercase text-gold/60 hover:text-gold transition-colors">Réactualiser l'analyse</button>
+                            <button onClick={handleAiHealthSummary} className="text-[9px] font-black uppercase text-gold/60 hover:text-gold transition-colors">{t('refreshAnalysis')}</button>
                           </div>
                         ) : (
-                          <p className="text-sm text-olive/40 italic">Cliquez pour obtenir une analyse prédictive de l'état de santé de {horse.name}.</p>
+                          <p className="text-sm text-olive/40 italic">{t('clickForHealthAnalysis', { name: horse.name })}</p>
                         )}
                       </div>
                     </div>
@@ -183,7 +183,7 @@ export const HorseProfileView: React.FC<HorseProfileViewProps> = ({
                             <p className="text-[10px] font-bold text-olive">{alert.title}</p>
                             <p className="text-[9px] text-olive/40 mt-1">{alert.description}</p>
                           </div>
-                        )) : <p className="text-[9px] text-olive/30 italic text-center py-4">Aucune alerte</p>}
+                        )) : <p className="text-[9px] text-olive/30 italic text-center py-4">{t('noAlerts')}</p>}
                       </div>
                     </div>
                   </div>

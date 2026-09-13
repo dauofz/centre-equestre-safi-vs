@@ -7,10 +7,32 @@
   --font-display: "Montserrat", sans-serif;
   
   --color-olive: #2C3E36;
+  --color-olive-light: #3A524A;
   --color-gold: #967035; /* Deeper gold for visibility */
+  --color-gold-light: #B88F4F;
   --color-cream: #FDFCF8;
   --color-sand: #F5F2ED;
   --color-ink: #1A1C1B;
+  --color-stone: #E7E2D5;
+
+  @keyframes spin-slow {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes reverse-spin-slow {
+    from { transform: rotate(360deg); }
+    to { transform: rotate(0deg); }
+  }
+
+  --animation-spin-slow: spin-slow 8s linear infinite;
+  --animation-reverse-spin-slow: reverse-spin-slow 12s linear infinite;
+  --animate-shimmer: shimmer 2s infinite linear;
+
+  @keyframes shimmer {
+    from { background-position: -200% 0; }
+    to { background-position: 200% 0; }
+  }
 }
 
 @layer base {

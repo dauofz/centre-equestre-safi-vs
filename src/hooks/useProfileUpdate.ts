@@ -1,6 +1,7 @@
 import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { useAuth } from '../context/AuthContext';
+import { COLLECTIONS } from '../constants/firestore';
 
 export function useProfileUpdate() {
   const { user } = useAuth();
@@ -8,7 +9,7 @@ export function useProfileUpdate() {
   const handleUpdateProfile = async (data: any) => {
     if (!user) return;
     try {
-      const memberRef = doc(db, 'members', user.uid);
+      const memberRef = doc(db, COLLECTIONS.MEMBERS, user.uid);
       await updateDoc(memberRef, {
         ...data,
         updatedAt: serverTimestamp()

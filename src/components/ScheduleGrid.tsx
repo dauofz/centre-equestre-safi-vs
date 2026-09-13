@@ -24,15 +24,15 @@ export function ScheduleGrid({ onBooking, onCancelBooking }: ScheduleGridProps) 
     <div className="space-y-8">
       <div className="flex items-end justify-between">
         <div>
-          <span className="text-olive font-semibold tracking-widest text-xs uppercase">{t('planning.planningModule')}</span>
-          <h2 className="text-4xl font-bold mt-2">{t('planning.nextSessionTitle')}</h2>
+          <span className="text-olive font-semibold tracking-widest text-xs uppercase">{t('planningModule')}</span>
+          <h2 className="text-4xl font-bold mt-2">{t('nextSessions')}</h2>
         </div>
       </div>
 
       {lessons.length === 0 ? (
         <Card className="text-center py-20">
           <Calendar className="w-12 h-12 text-ink/10 mx-auto mb-4" />
-          <p className="text-ink/60 italic font-serif text-lg">{t('planning.noMoreSessions')}</p>
+          <p className="text-ink/60 italic font-serif text-lg">{t('planning.noUpcomingSessions')}</p>
         </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">

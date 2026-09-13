@@ -93,7 +93,7 @@ export const StockForm: React.FC<StockFormProps> = ({
                 )}
               >
                 <span>{t('stocks.stockFields.consumable')}</span>
-                <span className="opacity-60 text-[7px] font-bold">Rotation rapide</span>
+                <span className="opacity-60 text-[7px] font-bold">{t('stocks.stockFields.fastRotation')}</span>
               </button>
               <button
                 type="button"
@@ -104,7 +104,7 @@ export const StockForm: React.FC<StockFormProps> = ({
                 )}
               >
                 <span>{t('stocks.stockFields.durable')}</span>
-                <span className="opacity-60 text-[7px] font-bold">Immobilisation</span>
+                <span className="opacity-60 text-[7px] font-bold">{t('stocks.stockFields.asset')}</span>
               </button>
             </div>
           </div>
@@ -246,7 +246,7 @@ export const StockForm: React.FC<StockFormProps> = ({
                 </div>
                 <input 
                    className="w-full px-4 h-11 rounded-xl bg-[#FAFAF8] border-none text-sm font-bold text-olive font-mono focus:ring-2 focus:ring-gold/20 transition-all shadow-sm"
-                   value={formData.inventoryId || ''} onChange={e => setFormData({...formData, inventoryId: e.target.value})} placeholder="INV-..."
+                   value={formData.inventoryId || ''} onChange={e => setFormData({...formData, inventoryId: e.target.value})} placeholder={t('stocks.stockFields.inventoryPlaceholder')}
                 />
               </div>
               <div className="space-y-1">
@@ -285,7 +285,7 @@ export const StockForm: React.FC<StockFormProps> = ({
                   className="w-full px-4 h-11 rounded-xl bg-[#FAFAF8] border-none text-sm font-bold text-olive font-mono focus:ring-2 focus:ring-gold/20 transition-all shadow-sm" 
                   value={formData.batchNo || ''} 
                   onChange={e => setFormData({...formData, batchNo: e.target.value})} 
-                  placeholder="LOT-..." 
+                  placeholder={t('stocks.stockFields.batchPlaceholder')} 
                 />
               </div>
             </div>

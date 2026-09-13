@@ -4,15 +4,9 @@ import { Routes, Route, useNavigate, useParams, useLocation, Link, Navigate } fr
 import { doc, setDoc, serverTimestamp, deleteDoc } from 'firebase/firestore';
 import { db, handleFirestoreError } from '../lib/firebase';
 import { OperationType, Member } from '../types';
-import { 
-  Trash2,
-  Archive,
-  X,
-  Menu,
-  ShieldCheck,
-  Loader2
-} from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { Icon } from './ui/Icon';
+import { MotionLazy } from './ui/MotionLazy';
+import { AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
 import { useResponsive } from '../hooks/useResponsive';
@@ -27,7 +21,7 @@ const StaffModule = lazy(() => import('./admin/StaffModule').then(m => ({ defaul
 const HorsesModule = lazy(() => import('./admin/HorsesModule').then(m => ({ default: m.HorsesModule })));
 const FinancesModule = lazy(() => import('./admin/FinancesModule').then(m => ({ default: m.FinancesModule })));
 const PlanningModule = lazy(() => import('./admin/PlanningModule').then(m => ({ default: m.PlanningModule })));
-const ShowcaseModule = lazy(() => import('./admin/ShowcaseModule').then(m => ({ default: m.ShowcaseModule })));
+const ShowcaseManager = lazy(() => import('./admin/showcase/ShowcaseManager').then(m => ({ default: m.ShowcaseManager })));
 const NewsModule = lazy(() => import('./admin/NewsModule').then(m => ({ default: m.NewsModule })));
 const AnalyticsModule = lazy(() => import('./admin/AnalyticsModule').then(m => ({ default: m.AnalyticsModule })));
 const RolesModule = lazy(() => import('./admin/RolesModule').then(m => ({ default: m.RolesModule })));
@@ -44,10 +38,12 @@ import { useAdminPanelLogic } from '../hooks/useAdminPanelLogic';
 import { exportAllData, importAllData, importCollection } from '../services/dataService';
 
 import { useNotifications } from '../context/NotificationContext';
+import { useData } from '../context/DataContext';
 
 export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
   const { t } = useTranslation();
   const { member, permissions, isAdmin, loading } = useAuth();
+  const { vitrineConfig } = useData();
   const { showNotification, showConfirm, showAlert } = useNotifications();
   const userRole = member?.roles?.[0] || 'admin';
   const { isMobile, isTablet } = useResponsive();
@@ -96,7 +92,7 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
       }
     } catch (e) {
       handleFirestoreError(e, OperationType.DELETE, `${collection}/${id}`);
-      showNotification({ message: 'Erreur lors de l\'opération', type: 'error' });
+      showNotification({ message: t('admin:operationError'), type: 'error' });
     }
   };
 
@@ -110,30 +106,30 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
     });
   };
 
-  const filteredMembers = logic.members.filter(m => 
+  const filteredMembers = (logic.members || []).filter(m => 
     !m.archived && m.status !== 'archived' && (
       (m.displayName?.toLowerCase() || '').includes((logic.searchMember || '').toLowerCase()) || 
       (m.email?.toLowerCase() || '').includes((logic.searchMember || '').toLowerCase())
     )
   );
 
-  const filteredHorses = logic.horses.filter(h => 
+  const filteredHorses = (logic.horses || []).filter(h => 
     !h.archived && h.status !== 'Retired' && (
       (h.name?.toLowerCase() || '').includes((logic.searchHorse || '').toLowerCase()) ||
       (h.breed?.toLowerCase() || '').includes((logic.searchHorse || '').toLowerCase())
     )
   );
 
-  const filteredStock = logic.stock.filter(s => 
+  const filteredStock = (logic.stock || []).filter(s => 
     !s.archived && s.status !== 'archived' && (
       (s.name?.toLowerCase() || '').includes((logic.searchStock || '').toLowerCase()) ||
       (s.unit?.toLowerCase() || '').includes((logic.searchStock || '').toLowerCase())
     )
   );
 
-  const filteredTransactions = logic.transactions.filter(tx => {
+  const filteredTransactions = (logic.transactions || []).filter(tx => {
     if (tx.archived || tx.status === 'Archived') return false;
-    const mName = logic.members.find(m => m.uid === tx.userId)?.displayName || '';
+    const mName = (logic.members || []).find(m => m.uid === tx.userId)?.displayName || '';
     const s = (logic.searchTransaction || '').toLowerCase();
     return mName.toLowerCase().includes(s) ||
            (tx.description?.toLowerCase() || '').includes(s);
@@ -148,7 +144,7 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
       )}>
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-2xl bg-olive flex items-center justify-center shadow-lg">
-            <ShieldCheck className="w-5 h-5 text-gold" />
+            <Icon name="ShieldCheck" className="w-5 h-5 text-gold" />
           </div>
           <div className="flex flex-col">
             <h2 className="text-[clamp(1rem,3vw,1.25rem)] font-serif italic text-olive leading-tight">{getActiveModuleLabel()}</h2>
@@ -156,7 +152,7 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
           </div>
         </div>
         <button onClick={() => logic.setIsSidebarOpen(true)} className="w-10 h-10 rounded-full bg-olive text-cream items-center justify-center shadow-lg active:scale-90 transition-all hover:bg-olive/90 flex">
-          <Menu className="w-5 h-5" />
+          <Icon name="Menu" className="w-5 h-5" />
         </button>
       </div>
 
@@ -186,7 +182,7 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
                         }} 
                         className={cn(
                           "w-full flex items-center transition-all duration-300 group relative overflow-hidden", 
-                          isTablet ? "justify-center p-5 rounded-2xl" : "gap-4 px-6 py-4 rounded-2xl btn-text font-black tracking-widest", 
+                          isTablet ? "justify-center p-5 rounded-2xl" : "gap-4 px-6 py-4 rounded-2xl font-bold tracking-normal", 
                           activeSubTab === item.id 
                             ? "bg-olive text-cream shadow-2xl shadow-olive/20 translate-x-1" 
                             : "text-olive/50 hover:text-olive hover:bg-stone-50"
@@ -211,13 +207,13 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
               <motion.aside initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }} transition={{ type: 'spring', damping: 25, stiffness: 200 }} className="lg:hidden fixed inset-y-0 left-0 w-[85vw] max-w-[320px] bg-white z-[5001] flex flex-col p-6 shadow-2xl">
                 <div className="flex justify-between items-center mb-10 pb-6 border-b border-olive/5">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-olive flex items-center justify-center shadow-lg"><ShieldCheck className="w-5 h-5 text-gold" /></div>
+                    <div className="w-10 h-10 rounded-2xl bg-olive flex items-center justify-center shadow-lg"><Icon name="ShieldCheck" className="w-5 h-5 text-gold" /></div>
                     <div>
                       <h3 className="text-[clamp(1.1rem,4vw,1.5rem)] font-serif italic text-olive leading-none mb-1">{t('administrationArea')}</h3>
-                      <p className="label-text !text-[9px] uppercase tracking-[0.2em]">{logic.vitrineConfig?.heroTitle || 'CES'}</p>
+                      <p className="label-text !text-[9px] uppercase tracking-[0.2em]">{(vitrineConfig?.heroTitle) || 'CES'}</p>
                     </div>
                   </div>
-                  <button onClick={() => logic.setIsSidebarOpen(false)} className="w-10 h-10 rounded-full bg-olive/5 flex items-center justify-center text-olive active:scale-95 transition-all"><X className="w-5 h-5" /></button>
+                  <button onClick={() => logic.setIsSidebarOpen(false)} className="w-10 h-10 rounded-full bg-olive/5 flex items-center justify-center text-olive active:scale-95 transition-all"><Icon name="X" className="w-5 h-5" /></button>
                 </div>
                 <div className="flex flex-col gap-8 overflow-y-auto no-scrollbar flex-1 pb-10">
                   {logic.sidebarGroups.map((group) => (
@@ -225,9 +221,9 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
                       <div className="px-4"><h3 className="text-[clamp(0.6rem,1.2vw,0.75rem)] font-black text-olive/20 uppercase tracking-[0.3em]">{group.label}</h3></div>
                       <div className="flex flex-col gap-1.5 px-1">
                         {group.items.map((item) => (
-                          <Link key={item.id} to={`/admin/${item.id}`} onClick={() => { logic.setIsSidebarOpen(false); }} className={cn("w-full flex items-center gap-4 px-5 py-4 rounded-2xl btn-text transition-all", activeSubTab === item.id ? "bg-olive text-white shadow-xl shadow-olive/10 translate-x-1" : "text-olive/60 active:bg-olive/5")}>
+                          <Link key={item.id} to={`/admin/${item.id}`} onClick={() => { logic.setIsSidebarOpen(false); }} className={cn("w-full flex items-center gap-4 px-5 py-4 rounded-2xl font-bold transition-all", activeSubTab === item.id ? "bg-olive text-white shadow-xl shadow-olive/10 translate-x-1" : "text-olive/60 active:bg-olive/5")}>
                             <item.icon className={cn("w-5 h-5", activeSubTab === item.id ? "text-gold" : "text-olive/20")} />
-                            <span className="truncate flex-1 text-left font-bold">{item.label}</span>
+                            <span className="truncate flex-1 text-left">{item.label}</span>
                           </Link>
                         ))}
                       </div>
@@ -242,7 +238,7 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
       <main className="flex-1 min-w-0 lg:pb-20">
         <Suspense fallback={
           <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-            <Loader2 className="w-12 h-12 text-olive animate-spin" />
+            <Icon name="Loader2" className="w-12 h-12 text-olive animate-spin" />
             <p className="text-[10px] font-black uppercase tracking-widest text-olive/40">{t('loading')}...</p>
           </div>
         }>
@@ -260,14 +256,14 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
                   try {
                     await importCollection('members', file);
                     showNotification({ message: t('importSuccess') || 'Importé avec succès' });
-                  } catch (e) { showNotification({ message: 'Erreur d\'importation', type: 'error' }); }
+                  } catch (e) { showNotification({ message: t('admin:importError'), type: 'error' }); }
                 }}
                 onNavigate={(id: string) => navigate(`/admin/${id}`)}
                 onFullExport={async () => {
                   try {
                     await exportAllData();
                     showNotification({ message: t('exportSuccess') || 'Sauvegarde terminée' });
-                  } catch (e) { showNotification({ message: 'Erreur d\'exportation', type: 'error' }); }
+                  } catch (e) { showNotification({ message: t('admin:exportError'), type: 'error' }); }
                 }}
                 onFullImport={async (file: any) => {
                   showConfirm({
@@ -278,12 +274,12 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
                       try {
                         await importAllData(file);
                         showNotification({ message: t('importSuccess') || 'Restauration terminée' });
-                      } catch (e) { showNotification({ message: 'Erreur lors de la restauration', type: 'error' }); }
+                      } catch (e) { showNotification({ message: t('admin:restoreError'), type: 'error' }); }
                     }
                   });
                 }}
-                onSeedSuccess={() => showNotification({ message: 'Simulation de données terminée avec succès !' })}
-                onSeedError={(err: any) => showNotification({ message: `Erreur simulation: ${err}`, type: 'error' })}
+                onSeedSuccess={() => showNotification({ message: t('admin:seedSuccess') })}
+                onSeedError={(err: any) => showNotification({ message: `${t('admin:seedError')}: ${err}`, type: 'error' })}
                 onRecoveryAction={logic.handleRecoveryAction}
                 alertCols={logic.alertCols}
                 setAlertCols={logic.setAlertCols}
@@ -324,7 +320,7 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
                   try {
                     await importCollection('members', file);
                     showNotification({ message: t('importSuccess') });
-                  } catch (e) { showNotification({ message: 'Erreur', type: 'error' }); }
+                  } catch (e) { showNotification({ message: t('admin:genericError'), type: 'error' }); }
                 }}
               />
             } />
@@ -335,7 +331,7 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
               />
             } />
 
-            <Route path="galops" element={<GalopsModule />} />
+            <Route path="galops" element={<GalopsModule showNotification={showNotification} showConfirm={showConfirm} />} />
 
             <Route path="users" element={
               <StaffModule 
@@ -349,7 +345,7 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
                   try {
                     await importCollection('members', file);
                     showNotification({ message: t('importSuccess') });
-                  } catch (e) { showNotification({ message: 'Erreur', type: 'error' }); }
+                  } catch (e) { showNotification({ message: t('admin:genericError'), type: 'error' }); }
                 }}
                 allStaff={logic.members}
                 customRoles={logic.roles}
@@ -370,7 +366,7 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
                   try {
                     await importCollection('horses', file);
                     showNotification({ message: t('importSuccess') });
-                  } catch (e) { showNotification({ message: 'Erreur', type: 'error' }); }
+                  } catch (e) { showNotification({ message: t('admin:importError'), type: 'error' }); }
                 }}
               />
             } />
@@ -389,7 +385,7 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
                   try {
                     await importCollection('transactions', file);
                     showNotification({ message: t('importSuccess') });
-                  } catch (e) { showNotification({ message: 'Erreur', type: 'error' }); }
+                  } catch (e) { showNotification({ message: t('admin:importError'), type: 'error' }); }
                 }}
               />
             } />
@@ -404,7 +400,7 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
                   try {
                     await importCollection('lessons', file);
                     showNotification({ message: t('importSuccess') });
-                  } catch (e) { showNotification({ message: 'Erreur', type: 'error' }); }
+                  } catch (e) { showNotification({ message: t('admin:importError'), type: 'error' }); }
                 }}
               />
             } />
@@ -422,31 +418,13 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
                   try {
                     await importCollection('stocks', file);
                     showNotification({ message: t('importSuccess') });
-                  } catch (e) { showNotification({ message: 'Erreur', type: 'error' }); }
+                  } catch (e) { showNotification({ message: t('admin:importError'), type: 'error' }); }
                 }}
               />
             } />
 
             <Route path="showcase" element={
-              <ShowcaseModule 
-                vitrineConfig={logic.vitrineConfig}
-                setVitrineConfig={logic.setVitrineConfig}
-                onUpdateConfig={async () => {
-                  try {
-                    const result = await logic.handleUpdateConfig();
-                    if (result === 'no_changes') {
-                      showNotification({ message: 'Aucune modification n’a été apportée', type: 'info' });
-                    } else {
-                      showNotification({ message: 'Modifications publiées avec succès' });
-                    }
-                  } catch (e) {
-                    showNotification({ message: 'Erreur lors de la publication', type: 'error' });
-                  }
-                }}
-                isTranslating={logic.isTranslating}
-                isSuccess={logic.showcaseSuccess}
-                showNav={showNav}
-              />
+              <ShowcaseManager />
             } />
 
             <Route path="comm" element={
@@ -455,7 +433,7 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
                 setNewsDraft={logic.setNewsDraft}
                 onPublishNews={async () => {
                   await logic.handlePublishNews();
-                  showNotification({ message: 'Actualité publiée avec succès' });
+                  showNotification({ message: t('admin:newsPublished') });
                 }}
                 isSuccess={logic.newsSuccess}
               />
@@ -481,7 +459,7 @@ export default function AdminPanel({ showNav = true }: { showNav?: boolean }) {
               />
             } />
 
-            <Route path="config" element={<LanguageSettings />} />
+            <Route path="config" element={<LanguageSettings showNotification={showNotification} showConfirm={showConfirm} />} />
             
             <Route path="*" element={<Navigate to="dashboard" replace />} />
           </Routes>

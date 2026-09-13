@@ -19,7 +19,7 @@ export const HoofCareSection: React.FC<HoofCareSectionProps> = ({ horseId, recor
       <div className="flex justify-between items-center">
         <h4 className="text-2xl font-serif italic text-olive">{t('hoofCare')}</h4>
         <Button onClick={onAddRecord} size="sm">
-          <Plus className="w-4 h-4 mr-2" /> {t('addHoofCare') || 'Enregistrer parage/ferrure'}
+          <Plus className="w-4 h-4 mr-2" /> {t('admin:recordHoofCare')}
         </Button>
       </div>
 
@@ -40,7 +40,7 @@ export const HoofCareSection: React.FC<HoofCareSectionProps> = ({ horseId, recor
           </div>
           <div>
             <p className="text-[9px] uppercase font-black tracking-widest text-olive/30">{t('nextCheck')}</p>
-            <p className="font-bold text-olive">Dans 4 semaines</p>
+            <p className="font-bold text-olive">{t('admin:in4Weeks')}</p>
           </div>
         </div>
       </div>
@@ -69,7 +69,7 @@ export const HoofCareSection: React.FC<HoofCareSectionProps> = ({ horseId, recor
                   <div>
                     <div className="flex items-center gap-3 mb-1">
                       <span className="px-2 py-0.5 rounded-full bg-olive/5 text-olive/60 border border-olive/10 text-[8px] font-black uppercase tracking-widest">
-                        {record.type}
+                        {t(record.type) || '—'}
                       </span>
                       <h6 className="font-bold text-olive">{record.technician}</h6>
                     </div>

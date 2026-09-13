@@ -4,6 +4,7 @@ import { getFirestore, doc, getDocFromServer, enableIndexedDbPersistence } from 
 import { getStorage } from 'firebase/storage';
 import firebaseConfigJSON from '@/firebase-applet-config.json';
 import { OperationType } from '../types';
+import { DOC_PATHS } from '../constants/firestore';
 
 const firebaseConfig = {
   apiKey: firebaseConfigJSON.apiKey,
@@ -83,15 +84,15 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
 async function testConnection() {
   auth.onAuthStateChanged((user) => {
     if (user) {
-      console.log('[Firebase] User is signed in:', user.email, user.uid);
+      // console.log('[Firebase] User is signed in:', user.email, user.uid);
     } else {
-      console.log('[Firebase] No user signed in');
+      // console.log('[Firebase] No user signed in');
     }
   });
 
   try {
-    await getDocFromServer(doc(db, 'system', 'connection-test'));
-    console.log('[Firebase] Connection test: Success');
+    await getDocFromServer(doc(db, DOC_PATHS.CONNECTION_TEST));
+    // console.log('[Firebase] Connection test: Success');
   } catch (error: any) {
     if (error instanceof Error && (error.message.includes('the client is offline') || error.message.includes('unavailable'))) {
       console.error("Please check your Firebase configuration. The Firestore client reports as offline.");

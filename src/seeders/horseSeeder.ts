@@ -144,11 +144,11 @@ export async function seedHorses() {
     
     // Only seed if the collection is empty
     if (snapshot.empty) {
-      console.log('Seeding horses data...');
+      // console.log('Seeding horses data...');
       for (const horse of SEED_HORSES) {
         await addDoc(collection(db, 'horses'), horse);
       }
-      console.log('Horses data seeded successfully!');
+      // console.log('Horses data seeded successfully!');
       return true;
     }
     return false;

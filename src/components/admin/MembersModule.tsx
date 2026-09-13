@@ -1,7 +1,8 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { motion } from 'motion/react';
-import { Search, Plus, Download, Upload, ChevronRight, LayoutGrid, List } from 'lucide-react';
+import { useData } from '../../context/DataContext';
+import { MotionLazy } from '../ui/MotionLazy';
+import { Icon } from '../ui/Icon';
 import { Button } from '../ui/Button';
 import { cn, exportToCSV, sortData } from '../../lib/utils';
 import { ActionMenu } from '../ui/ActionMenu';
@@ -45,6 +46,7 @@ export const MembersModule: React.FC<MembersModuleProps> = ({
   onImport
 }) => {
   const { t } = useTranslation();
+  const { galopLevels } = useData();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [viewMode, setViewMode] = React.useState<'grid' | 'list'>('grid');
   const [sortBy, setSortBy] = React.useState('displayName');
@@ -84,7 +86,7 @@ export const MembersModule: React.FC<MembersModuleProps> = ({
   ];
 
   return (
-    <motion.div 
+    <MotionLazy component="motion.div"
       key="members"
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
@@ -114,22 +116,22 @@ export const MembersModule: React.FC<MembersModuleProps> = ({
         countLabel={t('membersCount')}
         actions={
           <div className="flex gap-2 w-full sm:w-auto">
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               onClick={() => fileInputRef.current?.click()}
               className="px-4 py-2 text-[10px] items-center"
             >
-              <Upload className="w-3 h-3 mr-2" /> {t('importData')}
+              <Icon name="Upload" className="w-3 h-3 mr-2" /> {t('importData')}
             </Button>
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               onClick={() => exportToCSV(members, 'members')}
               className="px-4 py-2 text-[10px] items-center"
             >
-              <Download className="w-3 h-3 mr-2" /> {t('exportData')}
+              <Icon name="Download" className="w-3 h-3 mr-2" /> {t('exportData')}
             </Button>
             <Button onClick={() => { onEditMember(null); setIsModalOpen(true); }} className="px-6 py-2 bg-olive text-white rounded-xl text-[10px] grow sm:grow-0">
-              <Plus className="w-3 h-3 mr-2" /> {t('addMember')}
+              <Icon name="Plus" className="w-3 h-3 mr-2" /> {t('addMember')}
             </Button>
           </div>
         }
@@ -139,8 +141,8 @@ export const MembersModule: React.FC<MembersModuleProps> = ({
       <div className="bg-white/60 backdrop-blur-md rounded-[32px] p-6 border border-white/40 shadow-sm space-y-4">
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-2">
-            <Search className="w-4 h-4 text-gold" />
-            <span className="text-[10px] uppercase font-black tracking-widest text-olive/60">Filtres multicritères</span>
+            <Icon name="Search" className="w-4 h-4 text-gold" />
+            <span className="text-[10px] uppercase font-black tracking-widest text-olive/60">{t('admin:multiCriteriaFilters')}</span>
           </div>
           <button 
             type="button"
@@ -149,13 +151,13 @@ export const MembersModule: React.FC<MembersModuleProps> = ({
             })}
             className="text-[9px] font-black uppercase text-rose-500/60 hover:text-rose-500 transition-colors"
           >
-            Réinitialiser
+            {t('admin:resetFilters')}
           </button>
         </div>
         
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="md:col-span-2 flex items-center gap-4 bg-cream/30 px-6 py-3 rounded-2xl border border-olive/5">
-            <Search className="w-5 h-5 text-olive/20 shrink-0" />
+            <Icon name="Search" className="w-5 h-5 text-olive/20 shrink-0" />
             <input 
               type="text" 
               value={searchMember}
@@ -165,7 +167,7 @@ export const MembersModule: React.FC<MembersModuleProps> = ({
             />
           </div>
           <div className="md:col-span-2 space-y-1">
-            <label className="text-[8px] uppercase font-black text-olive/30 ml-2">Trier par</label>
+            <label className="text-[8px] uppercase font-black text-olive/30 ml-2">{t('admin:sortBy')}</label>
             <select 
               className="w-full bg-white/50 rounded-xl border-none text-[10px] font-bold p-2.5 focus:ring-1 focus:ring-gold"
               value={sortBy}
@@ -186,50 +188,50 @@ export const MembersModule: React.FC<MembersModuleProps> = ({
               value={activeFilters.status}
               onChange={e => setActiveFilters({...activeFilters, status: e.target.value})}
             >
-              <option value="">Tous les statuts</option>
+              <option value="">{t('admin:allStatuses')}</option>
               <option value="active">{t('active')}</option>
-              <option value="pending">En attente</option>
-              <option value="archived">Archivé</option>
+              <option value="pending">{t('admin:pending')}</option>
+              <option value="archived">{t('admin:archived')}</option>
             </select>
           </div>
 
           <div className="space-y-1">
-            <label className="text-[8px] uppercase font-black text-olive/30 ml-2">Niveau (Galop)</label>
+            <label className="text-[8px] uppercase font-black text-olive/30 ml-2">{t('admin:galopLevel')}</label>
             <select 
               className="w-full bg-white/50 rounded-xl border-none text-[10px] font-bold p-2.5 focus:ring-1 focus:ring-gold"
               value={activeFilters.galop}
               onChange={e => setActiveFilters({...activeFilters, galop: e.target.value})}
             >
-              <option value="">Tous les niveaux</option>
-              {[0, 1, 2, 3, 4, 5, 6, 7].map(g => (
-                <option key={g} value={g.toString()}>Galop {g}</option>
+              <option value="">{t('admin:allLevels')}</option>
+              {galopLevels.filter((l: any) => l.active !== false).map((lvl: any) => (
+                <option key={lvl.id} value={lvl.order?.toString() || lvl.id}>{lvl.label}</option>
               ))}
             </select>
           </div>
 
           <div className="space-y-1">
-            <label className="text-[8px] uppercase font-black text-olive/30 ml-2">Rôle</label>
+            <label className="text-[8px] uppercase font-black text-olive/30 ml-2">{t('admin:role')}</label>
             <select 
               className="w-full bg-white/50 rounded-xl border-none text-[10px] font-bold p-2.5 focus:ring-1 focus:ring-gold"
               value={activeFilters.role}
               onChange={e => setActiveFilters({...activeFilters, role: e.target.value})}
             >
-              <option value="">Tous les rôles</option>
-              <option value="rider">Cavalier</option>
-              <option value="instructor">Enseignant</option>
-              <option value="admin">Administrateur</option>
+              <option value="">{t('admin:allRoles')}</option>
+              <option value="rider">{t('admin:rider')}</option>
+              <option value="instructor">{t('admin:instructor')}</option>
+              <option value="admin">{t('admin:administrator')}</option>
             </select>
           </div>
 
           <div className="space-y-1">
-            <label className="text-[8px] uppercase font-black text-olive/30 ml-2">Situation</label>
+            <label className="text-[8px] uppercase font-black text-olive/30 ml-2">{t('admin:situation')}</label>
             <select 
               className="w-full bg-white/50 rounded-xl border-none text-[10px] font-bold p-2.5 focus:ring-1 focus:ring-gold"
               value={activeFilters.type}
               onChange={e => setActiveFilters({...activeFilters, type: e.target.value})}
             >
-              <option value="">Toutes les situations</option>
-              <option value="isUnpaid">Impayés détectés</option>
+              <option value="">{t('admin:allSituations')}</option>
+              <option value="isUnpaid">{t('admin:unpaidDetected')}</option>
             </select>
           </div>
         </div>
@@ -242,8 +244,8 @@ export const MembersModule: React.FC<MembersModuleProps> = ({
       )}>
         {viewMode === 'grid' ? (
           paginatedData.map(m => (
-            <motion.div 
-              key={m.uid} 
+            <MotionLazy component="motion.div"
+              key={m.uid}
               layout
               whileHover={{ y: -5 }}
               className="p-6 rounded-[32px] bg-white border border-olive/5 hover:border-gold transition-all group shadow-sm hover:shadow-md"
@@ -254,10 +256,10 @@ export const MembersModule: React.FC<MembersModuleProps> = ({
                 </div>
                 <div className={cn(
                   "px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-wider",
-                  m.status === 'active' ? "bg-emerald-100 text-emerald-700" : 
+                  m.status === 'active' ? "bg-emerald-100 text-emerald-700" :
                   m.status === 'archived' ? "bg-slate-100 text-slate-700" : "bg-amber-100 text-amber-700"
                 )}>
-                  {m.status === 'active' ? t('activeMember') : 
+                  {m.status === 'active' ? t('activeMember') :
                    m.status === 'archived' ? t('archived') : t('pendingActivation')}
                 </div>
               </div>
@@ -265,8 +267,8 @@ export const MembersModule: React.FC<MembersModuleProps> = ({
               <p className="text-xs text-olive/40 font-mono mb-4">{m.email}</p>
                 <div className="flex items-center justify-between pt-4 border-t border-olive/5">
                 <span className="text-[10px] uppercase font-black tracking-widest text-olive/40 italic">{t('galopLevel')} {m.galop || 0}</span>
-                
-                <ActionMenu 
+
+                <ActionMenu
                   variant="list"
                   onOpen={() => { onEditMember(m); setIsModalOpen(true); }}
                   onEdit={() => { onEditMember(m); setIsModalOpen(true); }}
@@ -274,7 +276,7 @@ export const MembersModule: React.FC<MembersModuleProps> = ({
                   onDelete={() => onDeleteMember(m.uid)}
                 />
               </div>
-            </motion.div>
+            </MotionLazy>
           ))
         ) : (
           <table className="w-full text-left border-collapse">
@@ -341,7 +343,7 @@ export const MembersModule: React.FC<MembersModuleProps> = ({
             onClick={() => setCurrentPage(prev => prev - 1)}
             className="px-4 py-2"
           >
-            Précédent
+            {t('admin:previous')}
           </Button>
           <div className="flex items-center gap-1">
             {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
@@ -363,10 +365,10 @@ export const MembersModule: React.FC<MembersModuleProps> = ({
             onClick={() => setCurrentPage(prev => prev + 1)}
             className="px-4 py-2"
           >
-            Suivant
+            {t('admin:next')}
           </Button>
         </div>
       )}
-    </motion.div>
+    </MotionLazy>
   );
 };

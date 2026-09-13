@@ -98,8 +98,8 @@ export function getTranslatedConfig(config: any, key: string, lang: string, defa
 
 export function sortData(data: any[], sortBy: string) {
   return [...data].sort((a, b) => {
-    let valA = a[sortBy] || '';
-    let valB = b[sortBy] || '';
+    const valA = a[sortBy] || '';
+    const valB = b[sortBy] || '';
 
     // Handle nested date if needed, or assume standard keys
     if (sortBy === 'date' || sortBy === 'createdAt' || sortBy === 'updatedAt') {
@@ -143,4 +143,22 @@ export function scrollToId(id: string) {
     top: offsetPosition,
     behavior: 'smooth'
   });
+}
+
+/**
+ * Checks whether a given URL points to a video resource
+ * (mp4, webm, mov, ogg, ogv, m4v, Cloudinary video upload, data:video, blob, youtube, vimeo)
+ */
+export function isMediaVideo(url?: string): boolean {
+  if (!url || typeof url !== 'string') return false;
+  const lower = url.toLowerCase();
+  return (
+    lower.startsWith('data:video/') ||
+    lower.startsWith('blob:') ||
+    lower.includes('/video/upload/') ||
+    lower.includes('youtube.com') ||
+    lower.includes('youtu.be') ||
+    lower.includes('vimeo.com') ||
+    /\.(mp4|webm|mov|ogg|ogv|m4v)(\?|#|$)/i.test(lower)
+  );
 }

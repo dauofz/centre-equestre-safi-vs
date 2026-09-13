@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Scissors, Play, Pause, X, Check, Loader2, FastForward } from 'lucide-react';
 import { motion, useDragControls } from 'motion/react';
 import { cn } from '../../lib/utils';
@@ -12,6 +13,7 @@ interface VideoTrimmerProps {
 }
 
 export const VideoTrimmer: React.FC<VideoTrimmerProps> = ({ file, onTrim, onCancel }) => {
+  const { t } = useTranslation();
   const [videoUrl, setVideoUrl] = React.useState<string>('');
   const [startTime, setStartTime] = React.useState(0);
   const [endTime, setEndTime] = React.useState(0);
@@ -94,7 +96,7 @@ export const VideoTrimmer: React.FC<VideoTrimmerProps> = ({ file, onTrim, onCanc
 
     } catch (error) {
       console.error('Trimming error:', error);
-      showAlert({ title: 'Erreur', message: 'La capture a échoué. Essayez une vidéo plus courte.', type: 'error' });
+      showAlert({ title: t('error'), message: t('videoTrimCaptureFailed'), type: 'error' });
       setIsTrimming(false);
     }
   };
@@ -128,7 +130,7 @@ export const VideoTrimmer: React.FC<VideoTrimmerProps> = ({ file, onTrim, onCanc
               <Scissors className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-black text-olive tracking-tight">Découpage Vidéo</h3>
+              <h3 className="text-sm font-black text-olive tracking-tight">{t('videoTrimTitle')}</h3>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -194,8 +196,8 @@ export const VideoTrimmer: React.FC<VideoTrimmerProps> = ({ file, onTrim, onCanc
                       <FastForward className="w-5 h-5 text-gold" />
                     </div>
                     <div>
-                      <h5 className="text-[11px] font-black uppercase tracking-[0.2em] text-olive/60">Vitesse de Lecture</h5>
-                      <p className="text-[10px] text-olive/30 italic">Modifiez l'allure pour un effet ralenti ou dynamique</p>
+                      <h5 className="text-[11px] font-black uppercase tracking-[0.2em] text-olive/60">{t('videoTrimSpeed')}</h5>
+                      <p className="text-[10px] text-olive/30 italic">{t('videoTrimSpeedDesc')}</p>
                     </div>
                   </div>
                   <div className="flex bg-white p-1 rounded-2xl shadow-sm border border-stone-100">
@@ -231,8 +233,8 @@ export const VideoTrimmer: React.FC<VideoTrimmerProps> = ({ file, onTrim, onCanc
              <div className="space-y-8">
                 <div className="flex justify-between items-end">
                    <div>
-                     <h4 className="text-[12px] font-black uppercase tracking-[0.3em] text-olive mb-1">Ciseler le Passage</h4>
-                     <p className="text-[11px] text-olive/40">Faites coulisser les poignées dorées pour isoler la séquence parfaite.</p>
+                     <h4 className="text-[12px] font-black uppercase tracking-[0.3em] text-olive mb-1">{t('videoTrimCutPassage')}</h4>
+                     <p className="text-[11px] text-olive/40">{t('videoTrimCutPassageDesc')}</p>
                    </div>
                    <div className="bg-olive text-cream px-6 py-2 rounded-full shadow-xl">
                      <span className="text-sm font-black tracking-tighter">{(endTime - startTime).toFixed(1)}s</span>
@@ -309,9 +311,9 @@ export const VideoTrimmer: React.FC<VideoTrimmerProps> = ({ file, onTrim, onCanc
              <div className="p-6 bg-stone-900 rounded-[32px] text-white flex items-center justify-between shadow-xl relative overflow-hidden group">
                 <div className="absolute top-0 right-0 w-24 h-24 bg-gold/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
                 <div className="relative">
-                  <h4 className="text-[10px] font-black uppercase tracking-widest text-white/40 mb-1">Impact Mémoire</h4>
+                  <h4 className="text-[10px] font-black uppercase tracking-widest text-white/40 mb-1">{t('videoTrimMemoryImpact')}</h4>
                   <p className="text-lg font-serif italic text-white leading-none">
-                    ~{((endTime - startTime) * 0.1).toFixed(2)} Mo <span className="text-[9px] text-white/30 font-sans not-italic font-black">ESTIMÉ</span>
+                    ~{((endTime - startTime) * 0.1).toFixed(2)} Mo <span className="text-[9px] text-white/30 font-sans not-italic font-black">{t('videoTrimEstimated')}</span>
                   </p>
                 </div>
                 <div className="h-1.5 w-32 bg-white/10 rounded-full overflow-hidden relative">
@@ -333,7 +335,7 @@ export const VideoTrimmer: React.FC<VideoTrimmerProps> = ({ file, onTrim, onCanc
             onClick={onCancel} 
             className="flex-1 py-4 rounded-2xl border border-stone-200 text-olive/40 text-[9px] font-black uppercase tracking-widest hover:bg-white hover:text-olive transition-all"
           >
-            Abandonner
+            {t('videoTrimCancel')}
           </button>
           <Button 
             onClick={handleTrim} 
@@ -343,12 +345,12 @@ export const VideoTrimmer: React.FC<VideoTrimmerProps> = ({ file, onTrim, onCanc
             {isTrimming ? (
               <span className="flex items-center gap-3">
                 <Loader2 className="w-5 h-5 animate-spin" />
-                Capture en Haute Qualité...
+                {t('videoTrimCapturing')}
               </span>
             ) : (
               <span className="flex items-center gap-3">
                 <Check className="w-5 h-5" />
-                Valider et Fusionner
+                {t('videoTrimValidate')}
               </span>
             )}
           </Button>

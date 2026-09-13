@@ -2,6 +2,7 @@ import { doc, updateDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationContext';
+import { COLLECTIONS } from '../constants/firestore';
 
 export function useBookings(onRequireLogin: () => void) {
   const { user } = useAuth();
@@ -13,7 +14,7 @@ export function useBookings(onRequireLogin: () => void) {
       return;
     }
     try {
-      const lessonRef = doc(db, 'lessons', lessonId);
+      const lessonRef = doc(db, COLLECTIONS.LESSONS, lessonId);
       await updateDoc(lessonRef, {
         riderIds: arrayUnion(user.uid)
       });
@@ -27,7 +28,7 @@ export function useBookings(onRequireLogin: () => void) {
   const handleCancelBooking = async (lessonId: string) => {
     if (!user) return;
     try {
-      const lessonRef = doc(db, 'lessons', lessonId);
+      const lessonRef = doc(db, COLLECTIONS.LESSONS, lessonId);
       await updateDoc(lessonRef, {
         riderIds: arrayRemove(user.uid)
       });

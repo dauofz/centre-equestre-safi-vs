@@ -170,14 +170,14 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
               <div className="space-y-1.5">
                 <div className="flex justify-between items-center px-3">
                   <label className="text-[9px] uppercase font-black text-olive/40 tracking-wider">
-                    {t('modals.password') || "Mot de passe"}
+                    {t('modals.password')}
                   </label>
                   <button 
                     type="button"
                     onClick={handleForgotPassword}
                     className="text-[9px] font-bold text-gold hover:text-gold/80 hover:underline transition-all"
                   >
-                    {t('modals.forgotPassword') || "Oublié ?"}
+                    {t('modals.forgotPassword')}
                   </button>
                 </div>
                 <div className="relative group">
@@ -198,7 +198,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
                 disabled={isLoading}
                 className="w-full py-4 text-[10px] tracking-[0.2em] uppercase font-black bg-olive hover:bg-ink text-cream rounded-xl transition-all shadow-lg shadow-olive/10 disabled:opacity-50"
               >
-                {isLoading ? '...' : (t('modals.loginAction') || "Se connecter")}
+                {isLoading ? '...' : t('modals.loginAction')}
               </Button>
             </form>
 
@@ -207,7 +207,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
                 <div className="w-full border-t border-olive/10"></div>
               </div>
               <div className="relative flex justify-center text-[10px] uppercase font-black text-olive/20">
-                <span className="bg-cream px-4 tracking-normal">{t('modals.or') || "Ou"}</span>
+                <span className="bg-cream px-4 tracking-normal">{t('modals.or')}</span>
               </div>
             </div>
 
@@ -216,9 +216,9 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
                 onClick={handleGoogleLogin}
                 disabled={isLoading}
                 className="bg-white border border-olive/10 rounded-xl py-3 flex items-center justify-center hover:bg-olive/5 transition-all group shadow-sm disabled:opacity-50"
-                title={t('modals.continueWithGoogle') || "Google"}
+                title={t('modals.continueWithGoogle')}
               >
-                <img src="https://www.google.com/favicon.ico" alt="Google" className="w-5 h-5 grayscale opacity-60 group-hover:grayscale-0 group-hover:opacity-100 transition-all" />
+                <img src="https://www.google.com/favicon.ico" alt={t('modals.continueWithGoogle')} className="w-5 h-5 grayscale opacity-60 group-hover:grayscale-0 group-hover:opacity-100 transition-all" />
               </button>
               
               <button 
@@ -239,7 +239,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
             </div>
             
             <p className="mt-10 text-[9px] uppercase font-black tracking-[0.5em] text-olive/10 text-center">
-              {t('modals.sloganPrestige') || "CES Safi"}
+              {t('modals.sloganPrestige') || t('appName')}
             </p>
           </div>
         </motion.div>

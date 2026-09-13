@@ -14,8 +14,17 @@ import {
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { exportToJSON, importFromJSON, importFromCSV } from '../lib/utils';
+import { COLLECTIONS as FIRESTORE_COLLECTIONS } from '../constants/firestore';
 
-const COLLECTIONS = ['members', 'horses', 'stocks', 'lessons', 'transactions', 'news', 'showcase_settings'];
+const COLLECTIONS = [
+  FIRESTORE_COLLECTIONS.MEMBERS,
+  FIRESTORE_COLLECTIONS.HORSES,
+  FIRESTORE_COLLECTIONS.STOCKS,
+  FIRESTORE_COLLECTIONS.LESSONS,
+  FIRESTORE_COLLECTIONS.TRANSACTIONS,
+  FIRESTORE_COLLECTIONS.NEWS,
+  FIRESTORE_COLLECTIONS.SHOWCASE_SETTINGS
+];
 
 export interface PaginatedResult<T> {
   items: T[];

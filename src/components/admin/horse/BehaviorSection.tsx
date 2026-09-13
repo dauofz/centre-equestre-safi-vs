@@ -13,12 +13,17 @@ interface BehaviorSectionProps {
 export const BehaviorSection: React.FC<BehaviorSectionProps> = ({ horseId, notes, onAddNote }) => {
   const { t } = useTranslation();
 
+  const NOTE_TYPE_LABELS: Record<string, string> = {
+    positive: t('positive'),
+    negative: t('negative'),
+  };
+
   return (
     <div className="space-y-8">
       <div className="flex justify-between items-center">
         <h4 className="text-2xl font-serif italic text-olive">{t('behavior')}</h4>
         <Button onClick={onAddNote} size="sm">
-          <Plus className="w-4 h-4 mr-2" /> {t('addNote') || 'Nouvelle Note'}
+          <Plus className="w-4 h-4 mr-2" /> {t('admin:newNote')}
         </Button>
       </div>
 
@@ -29,12 +34,12 @@ export const BehaviorSection: React.FC<BehaviorSectionProps> = ({ horseId, notes
               <Shield className="w-6 h-6 text-gold" />
             </div>
             <div>
-              <h5 className="font-bold text-olive">{t('temperament') || 'Caractère Général'}</h5>
-              <p className="text-xs text-olive/40">Évaluation globale de l'animal</p>
+              <h5 className="font-bold text-olive">{t('admin:generalTemperament')}</h5>
+              <p className="text-xs text-olive/40">{t('admin:globalEvaluation')}</p>
             </div>
           </div>
           <div className="space-y-4">
-             {['Sociable', 'Calme', 'Attentif'].map(trait => (
+             {[t('admin:sociable'), t('admin:calm'), t('admin:attentive')].map(trait => (
                <div key={trait} className="flex items-center justify-between p-3 bg-olive/[0.02] rounded-2xl border border-olive/5">
                  <span className="text-sm text-olive">{trait}</span>
                  <CheckCircle className="w-4 h-4 text-emerald-500" />
@@ -49,8 +54,8 @@ export const BehaviorSection: React.FC<BehaviorSectionProps> = ({ horseId, notes
               <AlertTriangle className="w-6 h-6 text-rose-500" />
             </div>
             <div>
-              <h5 className="font-bold text-olive">{t('pointsOfAttention') || 'Points de Vigilance'}</h5>
-              <p className="text-xs text-olive/40">Comportements spécifiques</p>
+              <h5 className="font-bold text-olive">{t('admin:attentionPoints')}</h5>
+              <p className="text-xs text-olive/40">{t('admin:specificBehaviors')}</p>
             </div>
           </div>
           <div className="p-4 bg-rose-50 rounded-2xl border border-rose-100 text-sm text-rose-700 italic">
@@ -61,7 +66,7 @@ export const BehaviorSection: React.FC<BehaviorSectionProps> = ({ horseId, notes
 
       <div className="bg-white rounded-[40px] border border-olive/5 shadow-sm overflow-hidden">
         <div className="p-8 border-b border-olive/5 bg-olive/[0.02]">
-          <h5 className="text-[10px] font-black uppercase tracking-widest text-olive">{t('recentNotes') || 'Notes Récentes'}</h5>
+          <h5 className="text-[10px] font-black uppercase tracking-widest text-olive">{t('admin:recentNotes')}</h5>
         </div>
         <div className="divide-y divide-olive/5">
           {notes.length > 0 ? notes.map((note) => (
@@ -76,7 +81,7 @@ export const BehaviorSection: React.FC<BehaviorSectionProps> = ({ horseId, notes
                        "px-1.5 py-0.5 rounded-md text-[7px] font-black uppercase tracking-widest",
                        note.type === 'positive' ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"
                      )}>
-                       {note.type}
+                       {NOTE_TYPE_LABELS[note.type] || '—'}
                      </span>
                      <span className="text-xs text-olive/20 font-bold">{note.date?.toDate().toLocaleDateString()}</span>
                    </div>
@@ -86,7 +91,7 @@ export const BehaviorSection: React.FC<BehaviorSectionProps> = ({ horseId, notes
             </div>
           )) : (
             <div className="p-12 text-center text-olive/20 uppercase font-black text-[10px] tracking-widest">
-              Aucune note saisie
+              {t('admin:noNoteEntered')}
             </div>
           )}
         </div>
