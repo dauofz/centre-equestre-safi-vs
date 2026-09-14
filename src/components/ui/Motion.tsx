@@ -1,27 +1,31 @@
 import React, { Suspense, lazy } from 'react';
 import type { PropsWithChildren } from 'react';
 
-const MotionComponents: Record<string, any> = {};
+const MotionInner = lazy(() =>
+  import('motion/react').then((module) => {
+    const motionObj = module.default ?? module;
 
-const getMotionComponent = (componentName: string) => {
-  if (!MotionComponents[componentName]) {
-    MotionComponents[componentName] = lazy(() =>
-      import('motion/react').then(module => ({ default: (module as any)[componentName] }))
-    );
-  }
-  return MotionComponents[componentName];
-};
+    return ({ component, children, ...props }) => {
+      const Comp: any = (module as any)[component] ?? motionObj[component];
+
+      if (Comp === undefined) {
+        console.error('Motion: component undefined for', component);
+        return <>{children}</>;
+      }
+
+      return <Comp {...props}>{children}</Comp>;
+    };
+  })
+);
 
 const Motion = ({ component, children, ...props }: {
   component: string;
 } & PropsWithChildren<any>) => {
-  const MotionComponent = getMotionComponent(component);
-
   return (
     <Suspense fallback={<span>{children}</span>}>
-      <MotionComponent {...props}>
+      <MotionInner component={component} {...props}>
         {children}
-      </MotionComponent>
+      </MotionInner>
     </Suspense>
   );
 };

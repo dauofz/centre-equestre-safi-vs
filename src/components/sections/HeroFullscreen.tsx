@@ -23,10 +23,12 @@ const HeroFullscreen: React.FC<{ section: ResolvedHeroSection; isPreview?: boole
 
   // ── Carousel ─────────────────────────────────────────────────────────────────
   const [currentSlide, setCurrentSlide] = useState(0);
-  const slides = useMemo(
-    () => (media?.urls && media.urls.length > 0 ? media.urls : media?.url ? [media.url] : []),
-    [media?.url, media?.urls],
-  );
+  const slides =
+    media?.urls && media.urls.length > 0
+      ? media.urls
+      : media?.url
+        ? [media.url]
+        : [];
 
   const [slideDirection, setSlideDirection] = useState<'forward' | 'backward'>('forward');
 

@@ -897,7 +897,7 @@ test.describe('Showcase — SectionTypeModal (filtre, ouverture, fermeture, sél
     }
     await page.waitForTimeout(100);
     // Last button should be focused
-    let lastSelected = await typeButtons.nth(totalButtons - 1).getAttribute('aria-selected');
+    const lastSelected = await typeButtons.nth(totalButtons - 1).getAttribute('aria-selected');
     expect(lastSelected).toBe('true');
 
     // One more ArrowDown should wrap to first
@@ -928,7 +928,7 @@ test.describe('Showcase — SectionTypeModal (filtre, ouverture, fermeture, sél
     await page.keyboard.press('ArrowDown');
     await page.waitForTimeout(100);
 
-    let secondSelected = await typeButtons.nth(1).getAttribute('aria-selected');
+    const secondSelected = await typeButtons.nth(1).getAttribute('aria-selected');
     expect(secondSelected).toBe('true');
 
     // ArrowUp should go back to index 0

@@ -37,7 +37,7 @@ export const Marquee: React.FC<MarqueeProps> = ({ section, isPreview }) => {
     rawList = section.content.items;
   }
 
-  let items = rawList
+  const items = rawList
     .map((it: any) => {
       const label = resolveText(it.label || it.title);
       const description = resolveText(it.description);
