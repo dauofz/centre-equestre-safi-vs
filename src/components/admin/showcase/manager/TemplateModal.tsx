@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Plus, Layout, List, Zap, RefreshCw } from 'lucide-react';
-import { Button } from '../../../../ui/Button';
+import { Button } from '../../../ui/Button';
 import { useTranslation } from 'react-i18next';
 import { cn } from '../../../../lib/utils';
 import { ShowcaseSection, SectionType } from '../../../../types/showcase';

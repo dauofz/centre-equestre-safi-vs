@@ -216,6 +216,7 @@ vi.mock('lucide-react', () => {
   const icons = [
     'Layout', 'Layers', 'ImageIcon', 'Sparkles', 'MousePointer2',
     'List', 'ListOrdered', 'Newspaper', 'Plus', 'Upload', 'Loader2',
+    'Zap', 'RefreshCw',
     'GripVertical', 'MoreVertical', 'X', 'Image', 'Video', 'Grid3X3',
     'Eye', 'EyeOff', 'Save', 'Trash2', 'Edit2', 'Copy', 'Check',
   ];
