@@ -16,6 +16,7 @@ import { COLLECTIONS } from '../../constants/showcase';
 import { ShowcaseSection } from '../../types/showcase';
 import { OperationType } from '../../types';
 import type { Unsubscribe } from 'firebase/firestore';
+import { sanitizeSectionForFirestore } from './sectionMediaNormalizer';
 
 /**
  * Repository encapsulating all Firestore access for the showcase module.
@@ -70,8 +71,9 @@ export const showcaseRepository = {
    */
   async saveSection(section: ShowcaseSection): Promise<void> {
     try {
+      const sanitized = sanitizeSectionForFirestore(section);
       const sectionData: any = {
-        ...section,
+        ...sanitized,
         metadata: {
           createdAt: section.metadata?.createdAt || serverTimestamp(),
           updatedAt: serverTimestamp(),
@@ -152,8 +154,9 @@ export const showcaseRepository = {
           return;
         }
 
+        const sanitized = sanitizeSectionForFirestore(section);
         const sectionData: Record<string, any> = {
-          ...section,
+          ...sanitized,
           metadata: {
             createdAt: section.metadata?.createdAt || serverTimestamp(),
             updatedAt: serverTimestamp(),

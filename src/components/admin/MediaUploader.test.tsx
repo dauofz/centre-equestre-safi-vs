@@ -15,10 +15,14 @@ vi.mock('../../services/storageService', () => ({
   uploadAsset: vi.fn(),
 }));
 
-// Mock compressImage
-vi.mock('../../lib/imageUtils', () => ({
-  compressImage: vi.fn().mockResolvedValue('data:image/jpeg;base64,mockCompressedImageData'),
-}));
+// Mock compressImage while retaining actual validation functions
+vi.mock('../../lib/imageUtils', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../lib/imageUtils')>();
+  return {
+    ...actual,
+    compressImage: vi.fn().mockResolvedValue('data:image/jpeg;base64,mockCompressedImageData'),
+  };
+});
 
 describe('MediaUploader Component', () => {
   beforeEach(() => {
@@ -292,6 +296,87 @@ describe('MediaUploader Component', () => {
 
     // Because resetOnSuccess is true, the dropzone remains open!
     expect(screen.getByText(/sélection multiple/i)).toBeInTheDocument();
+  });
+
+  describe('Client UX Validation & Format Policies (Requirement 3 & 5)', () => {
+    it('rejects image files exceeding 10MB limit and displays error banner', async () => {
+      const handleMediaChange = vi.fn();
+      render(<MediaUploader onMediaChange={handleMediaChange} accept="image" />);
+
+      // Create fake 11MB file
+      const largeFile = new File([new Uint8Array(11 * 1024 * 1024)], 'giant.jpg', { type: 'image/jpeg' });
+      const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+
+      fireEvent.change(input, { target: { files: [largeFile] } });
+
+      await waitFor(() => {
+        expect(screen.getByText(/trop volumineuse/i)).toBeInTheDocument();
+      });
+      expect(handleMediaChange).not.toHaveBeenCalled();
+    });
+
+    it('rejects video files exceeding 50MB limit and displays error banner', async () => {
+      const handleMediaChange = vi.fn();
+      render(<MediaUploader onMediaChange={handleMediaChange} accept="video" />);
+
+      // Create fake 51MB file
+      const largeVideo = new File([new Uint8Array(51 * 1024 * 1024)], 'huge.mp4', { type: 'video/mp4' });
+      const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+
+      fireEvent.change(input, { target: { files: [largeVideo] } });
+
+      await waitFor(() => {
+        expect(screen.getByText(/trop volumineuse/i)).toBeInTheDocument();
+      });
+      expect(handleMediaChange).not.toHaveBeenCalled();
+    });
+
+    it('rejects unsupported file formats based on accept prop', async () => {
+      const handleMediaChange = vi.fn();
+      render(<MediaUploader onMediaChange={handleMediaChange} accept="image" />);
+
+      const textFile = new File(['hello'], 'notes.txt', { type: 'text/plain' });
+      const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+
+      fireEvent.change(input, { target: { files: [textFile] } });
+
+      await waitFor(() => {
+        expect(screen.getByText(/non supporté/i)).toBeInTheDocument();
+      });
+      expect(handleMediaChange).not.toHaveBeenCalled();
+    });
+
+    it('rejects invalid URL protocols (e.g. ftp:// or arbitrary strings)', async () => {
+      const handleMediaChange = vi.fn();
+      render(<MediaUploader onMediaChange={handleMediaChange} />);
+
+      fireEvent.click(screen.getByText(/Lien direct \(URL\)/i));
+      const input = screen.getByRole('textbox');
+      fireEvent.change(input, { target: { value: 'ftp://insecure-site.com/photo.jpg' } });
+      fireEvent.click(screen.getByRole('button', { name: /Appliquer/i }));
+
+      expect(screen.getByText(/doit commencer par http:\/\/ ou https:\/\//i)).toBeInTheDocument();
+      expect(handleMediaChange).not.toHaveBeenCalled();
+    });
+
+    it('resets error message on successful removal or closing error banner', async () => {
+      const handleMediaChange = vi.fn();
+      render(<MediaUploader onMediaChange={handleMediaChange} />);
+
+      // Trigger URL error
+      fireEvent.click(screen.getByText(/Lien direct \(URL\)/i));
+      const input = screen.getByRole('textbox');
+      fireEvent.change(input, { target: { value: 'not-a-url' } });
+      fireEvent.click(screen.getByRole('button', { name: /Appliquer/i }));
+
+      expect(screen.getByText(/doit commencer par http:\/\/ ou https:\/\//i)).toBeInTheDocument();
+
+      // Close error banner
+      const closeBtn = screen.getByRole('button', { name: '' });
+      fireEvent.click(closeBtn);
+
+      expect(screen.queryByText(/doit commencer par http:\/\/ ou https:\/\//i)).not.toBeInTheDocument();
+    });
   });
 });
 

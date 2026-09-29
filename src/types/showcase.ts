@@ -66,13 +66,67 @@ export type MediaFit = 'cover' | 'contain' | 'smart';
 export type MediaPosition = 'center' | 'top' | 'bottom' | 'left' | 'right';
 export type CarouselTransition = 'fade' | 'slide' | 'zoom' | 'blur' | 'vertical' | 'flip';
 
-export interface SectionMedia {
-  type: 'image' | 'video' | 'carousel';
+export interface BaseSectionMedia {
+  alt?: MultilingualContent;
+  credit?: MultilingualContent;
+  /** Format d'image strictement typé (sans | string) */
+  aspectRatio?: 'square' | '4/5' | '3/4' | '16/9';
+  overlay?: boolean;
+  overlayOpacity?: number;
+  icon?: string;
+  fit?: MediaFit;
+  position?: MediaPosition;
+}
+
+export interface ImageSectionMedia extends BaseSectionMedia {
+  type: 'image';
+  /** Source de vérité unique pour le mode image */
+  url: string;
+  urls?: never;
+  autoPlay?: never;
+  autoPlayDelay?: never;
+  transition?: never;
+}
+
+export interface VideoSectionMedia extends BaseSectionMedia {
+  type: 'video';
+  /** Source de vérité unique pour le mode vidéo */
+  url: string;
+  urls?: never;
+  autoPlay?: boolean;
+  autoPlayDelay?: never;
+  transition?: never;
+}
+
+export interface CarouselSectionMedia extends BaseSectionMedia {
+  type: 'carousel';
+  url?: never;
+  /** Source de vérité exclusive pour le mode carrousel */
+  urls: string[];
+  autoPlay?: boolean;
+  autoPlayDelay?: number;
+  transition?: CarouselTransition;
+}
+
+/**
+ * Contrat média unidirectionnel avec union discriminée stricte :
+ * - Mode 'image' : media.url est la source unique et exclusive de vérité (urls est interdit)
+ * - Mode 'video' : media.url est la source unique et exclusive de vérité (urls est interdit)
+ * - Mode 'carousel' : media.urls est la source unique et exclusive de vérité (url est interdit)
+ * - Mode 'gallery' : géré de manière autonome dans content.items
+ */
+export type SectionMedia = ImageSectionMedia | VideoSectionMedia | CarouselSectionMedia;
+
+/**
+ * Entrée brute / non normalisée (formulaires d'édition ou données Firestore préexistantes)
+ */
+export interface RawSectionMedia {
+  type?: 'image' | 'video' | 'carousel';
   url?: string;
   urls?: string[];
   alt?: MultilingualContent;
   credit?: MultilingualContent;
-  aspectRatio?: 'square' | '4/5' | '3/4' | '16/9' | string;
+  aspectRatio?: 'square' | '4/5' | '3/4' | '16/9';
   overlay?: boolean;
   overlayOpacity?: number;
   autoPlay?: boolean;

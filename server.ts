@@ -6,7 +6,7 @@ import { GoogleGenAI } from "@google/genai";
 
 async function startServer() {
   const app = express();
-  const PORT = 3080;
+  const PORT = Number(process.env.PORT) || 3000;
 
   // Load environment variables from .env files
   const env = loadEnv(process.env.NODE_ENV || "development", process.cwd(), "");
@@ -237,7 +237,7 @@ async function startServer() {
   // Vite middleware for development
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, allowedHosts: true },
       appType: "spa",
     });
     app.use(vite.middlewares);
@@ -250,7 +250,7 @@ async function startServer() {
   }
 
   app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Server running on http://${PORT}`);
+    console.log(`Server running on http://0.0.0.0:${PORT}`);
   }).on('error', (err) => {
     console.error('Server error:', err);
   });

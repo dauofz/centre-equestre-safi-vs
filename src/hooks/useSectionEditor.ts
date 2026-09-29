@@ -4,6 +4,7 @@ import { useAvailableLanguages } from './useAvailableLanguages';
 import { initMultilingualContent, stripInactiveLanguages } from '../utils/multilingual';
 import { mlFields, getSectionMlFields } from '../constants/showcase';
 import { vitrineLangCodes } from '../config/vitrineLanguages';
+import { normalizeSectionMedia, hasUnfinalizedMedia } from '../services/showcase/sectionMediaNormalizer';
 
 export function useSectionEditor(
   section: Partial<ShowcaseSection>,
@@ -208,11 +209,15 @@ export function useSectionEditor(
       }
       cleaned.content = c;
     }
+    if (cleaned.media) {
+      cleaned.media = normalizeSectionMedia(cleaned.media as any, { allowLocalPreview: false });
+    }
     return cleaned;
   }, [stripInactiveLanguages]);
 
   const [isLiveSyncEnabled, setIsLiveSyncEnabled] = useState(true);
   const [justSaved, setJustSaved] = useState(false);
+  const isMediaUploadPending = hasUnfinalizedMedia(editedSection);
 
   // Live update effect with debounce to propagate real-time changes
   useEffect(() => {
@@ -227,6 +232,10 @@ export function useSectionEditor(
   }, [editedSection, isLiveSyncEnabled, onLiveUpdate, cleanSectionForSave]);
 
   const handleSaveKeepOpen = useCallback(async (onSaveKeepOpen?: (section: ShowcaseSection) => Promise<void> | void) => {
+    if (hasUnfinalizedMedia(editedSection)) {
+      console.warn('[useSectionEditor] Sauvegarde bloquée: présence de Data URL non finalisée');
+      return;
+    }
     setIsSaving(true);
     try {
       if (!editedSection) return;
@@ -244,6 +253,10 @@ export function useSectionEditor(
   }, [editedSection, cleanSectionForSave]);
 
   const handleSave = useCallback(async (onSave: (section: ShowcaseSection) => void) => {
+    if (hasUnfinalizedMedia(editedSection)) {
+      console.warn('[useSectionEditor] Sauvegarde bloquée: présence de Data URL non finalisée');
+      return;
+    }
     setIsSaving(true);
     try {
       if (!editedSection) return;
@@ -269,6 +282,7 @@ export function useSectionEditor(
     isLiveSyncEnabled,
     setIsLiveSyncEnabled,
     justSaved,
+    isMediaUploadPending,
     editedSection,
     setEditedSection,
     handleContentChange,

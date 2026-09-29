@@ -67,8 +67,8 @@ export const MediaTab: React.FC<MediaTabProps> = ({
           media: {
             ...prevMedia,
             type: mode,
-            url: prevMedia.url || (prevMedia.urls && prevMedia.urls[0]) || '',
-          } as any
+            url: prevMedia.url || '',
+          }
         };
       }
     });
@@ -89,8 +89,7 @@ export const MediaTab: React.FC<MediaTabProps> = ({
           ...prev.media,
           type: 'carousel',
           urls: updatedUrls,
-          url: updatedUrls[0] || '',
-        } as any
+        }
       };
     });
   };
@@ -107,8 +106,7 @@ export const MediaTab: React.FC<MediaTabProps> = ({
           ...prev.media,
           type: 'carousel',
           urls: updatedUrls,
-          url: updatedUrls[0] || '',
-        } as any
+        }
       };
     });
   };
@@ -121,9 +119,9 @@ export const MediaTab: React.FC<MediaTabProps> = ({
         ...prev,
         media: {
           ...prev.media,
+          type: 'carousel',
           urls: currentUrls,
-          url: currentUrls[0] || '',
-        } as any
+        }
       };
     });
   };
@@ -138,9 +136,9 @@ export const MediaTab: React.FC<MediaTabProps> = ({
         ...prev,
         media: {
           ...prev.media,
+          type: 'carousel',
           urls: currentUrls,
-          url: currentUrls[0] || '',
-        } as any
+        }
       };
     });
   };

@@ -495,4 +495,164 @@ describe('MediaTab Component', () => {
       expect(state.content?.items?.[0].imageUrl).toBe('');
     });
   });
+
+  describe('Unidirectional media contract per mode (Requirement 1)', () => {
+    it('mode image uses media.url exclusively and does not touch media.urls', () => {
+      let state: Partial<ShowcaseSection> = {
+        type: 'hero_fullscreen',
+        media: { type: 'image', url: 'https://example.com/initial.jpg', urls: ['https://example.com/old-slide.jpg'] },
+      };
+      const setEditedSection = vi.fn((updater) => {
+        state = typeof updater === 'function' ? updater(state) : updater;
+      });
+
+      render(
+        <MediaTab
+          editedSection={state}
+          setEditedSection={setEditedSection}
+          activeLang="fr"
+        />
+      );
+
+      const mockImageBtn = screen.getByTestId('mock-upload-image-btn');
+      fireEvent.click(mockImageBtn);
+
+      expect(setEditedSection).toHaveBeenCalled();
+      expect(state.media?.type).toBe('image');
+      expect(state.media?.url).toBe('https://example.com/new-photo.jpg');
+      // urls is untouched
+      expect(state.media?.urls).toEqual(['https://example.com/old-slide.jpg']);
+    });
+
+    it('mode video uses media.url exclusively and does not touch media.urls', () => {
+      let state: Partial<ShowcaseSection> = {
+        type: 'hero_fullscreen',
+        media: { type: 'video', url: 'https://example.com/initial.mp4', urls: ['https://example.com/old-slide.jpg'] },
+      };
+      const setEditedSection = vi.fn((updater) => {
+        state = typeof updater === 'function' ? updater(state) : updater;
+      });
+
+      render(
+        <MediaTab
+          editedSection={state}
+          setEditedSection={setEditedSection}
+          activeLang="fr"
+        />
+      );
+
+      const mockVideoBtn = screen.getByTestId('mock-upload-video-btn');
+      fireEvent.click(mockVideoBtn);
+
+      expect(setEditedSection).toHaveBeenCalled();
+      expect(state.media?.type).toBe('video');
+      expect(state.media?.url).toBe('https://example.com/new-clip.mp4');
+      // urls is untouched
+      expect(state.media?.urls).toEqual(['https://example.com/old-slide.jpg']);
+    });
+
+    it('mode carousel uses media.urls exclusively and does NOT mirror to media.url', () => {
+      let state: Partial<ShowcaseSection> = {
+        type: 'hero_fullscreen',
+        media: {
+          type: 'carousel',
+          url: 'https://example.com/legacy-url.jpg',
+          urls: ['https://example.com/slide-a.jpg', 'https://example.com/slide-b.jpg'],
+        },
+      };
+      const setEditedSection = vi.fn((updater) => {
+        state = typeof updater === 'function' ? updater(state) : updater;
+      });
+
+      render(
+        <MediaTab
+          editedSection={state}
+          setEditedSection={setEditedSection}
+          activeLang="fr"
+        />
+      );
+
+      // Add a slide in carousel mode
+      const addSlideBtn = screen.getByTestId('mock-upload-image-btn');
+      fireEvent.click(addSlideBtn);
+
+      expect(setEditedSection).toHaveBeenCalled();
+      expect(state.media?.type).toBe('carousel');
+      expect(state.media?.urls).toEqual([
+        'https://example.com/slide-a.jpg',
+        'https://example.com/slide-b.jpg',
+        'https://example.com/new-photo.jpg'
+      ]);
+      // media.url must NOT be overwritten with updatedUrls[0]
+      expect(state.media?.url).toBe('https://example.com/legacy-url.jpg');
+    });
+
+    it('mode carousel reads media.url as passive backward compatibility fallback if urls is missing', () => {
+      let state: Partial<ShowcaseSection> = {
+        type: 'hero_fullscreen',
+        media: {
+          type: 'carousel',
+          url: 'https://example.com/legacy-single.jpg',
+          // urls is undefined
+        },
+      };
+      const setEditedSection = vi.fn((updater) => {
+        state = typeof updater === 'function' ? updater(state) : updater;
+      });
+
+      render(
+        <MediaTab
+          editedSection={state}
+          setEditedSection={setEditedSection}
+          activeLang="fr"
+        />
+      );
+
+      // Carousel preview shows 1 slide derived from media.url
+      expect(screen.getByText(/Diapositives du carrousel \(1\)/i)).toBeInTheDocument();
+
+      // Adding a slide creates media.urls without touching media.url
+      const addSlideBtn = screen.getByTestId('mock-upload-image-btn');
+      fireEvent.click(addSlideBtn);
+
+      expect(state.media?.urls).toEqual([
+        'https://example.com/legacy-single.jpg',
+        'https://example.com/new-photo.jpg'
+      ]);
+      expect(state.media?.url).toBe('https://example.com/legacy-single.jpg');
+    });
+
+    it('mode masonry_gallery operates on content.items and never touches section.media', () => {
+      let state: Partial<ShowcaseSection> = {
+        type: 'masonry_gallery',
+        media: { type: 'image', url: 'https://example.com/hero-never-touch.jpg' },
+        content: {
+          items: [
+            { imageUrl: 'https://example.com/item1.jpg', type: 'image', order: 10 },
+          ],
+        },
+      };
+      const setEditedSection = vi.fn((updater) => {
+        state = typeof updater === 'function' ? updater(state) : updater;
+      });
+
+      render(
+        <MediaTab
+          editedSection={state}
+          setEditedSection={setEditedSection}
+          activeLang="fr"
+        />
+      );
+
+      // Add item to gallery
+      const addGalleryBtn = screen.getByTestId('mock-upload-image-btn');
+      fireEvent.click(addGalleryBtn);
+
+      expect(setEditedSection).toHaveBeenCalled();
+      expect(state.content?.items?.length).toBe(2);
+      expect(state.content?.items?.[1].imageUrl).toBe('https://example.com/new-photo.jpg');
+      // section.media remains pristine and isolated
+      expect(state.media).toEqual({ type: 'image', url: 'https://example.com/hero-never-touch.jpg' });
+    });
+  });
 });

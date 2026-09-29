@@ -38,10 +38,11 @@ export function useAdminAlerts() {
 
     // 2. Alertes Stocks
     stock.filter(s => s.quantity <= s.threshold || s.quantity < 50).forEach(s => {
-      let dailyConsumption = 0;
-      if (s.category === 'feed') dailyConsumption = horses.length * 0.5;
-      else if (s.category === 'equipment') dailyConsumption = 2;
-      else dailyConsumption = 0.5;
+      const dailyConsumption = s.category === 'feed'
+        ? horses.length * 0.5
+        : s.category === 'equipment'
+          ? 2
+          : 0.5;
 
       const daysLeft = dailyConsumption > 0 ? Math.floor(s.quantity / dailyConsumption) : 99;
       

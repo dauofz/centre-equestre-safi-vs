@@ -104,6 +104,6 @@ export async function uploadAsset(
 
   } catch (error: any) {
     console.error('[Storage] CLOUDINARY ERROR:', error);
-    throw new Error(`UPLOAD_FAILED: ${error.message || 'Erreur de connexion à Cloudinary'}`);
+    throw new Error(`UPLOAD_FAILED: ${error.message || 'Erreur de connexion à Cloudinary'}`, { cause: error });
   }
 }

@@ -763,7 +763,7 @@ const DEFAULT_CAROUSEL_IMAGES = [
                             ref={(el) => { slideVideosRef.current[idx % slides.length] = el; }}
                             src={url}
                             autoPlay
-                            muted={(currentSlideRef.current % slides.length) === (idx % slides.length) ? isHeroMuted : true}
+                            muted={(currentSlide % slides.length) === (idx % slides.length) ? isHeroMuted : true}
                             loop
                             playsInline
                             className={cn('w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105', positionClass)}

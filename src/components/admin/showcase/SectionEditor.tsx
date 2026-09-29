@@ -43,6 +43,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
     isSaving,
     isLiveSyncEnabled, setIsLiveSyncEnabled,
     justSaved,
+    isMediaUploadPending,
     editedSection, setEditedSection,
     handleContentChange,
     handleNestedContentChange,
@@ -132,12 +133,13 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                 onClick={() => {
                   handleSaveKeepOpen(onSaveAndKeepOpen || (async (s) => onSave(s)));
                 }}
-                disabled={isSaving}
+                disabled={isSaving || isMediaUploadPending}
                 className={cn(
                   "rounded-2xl border-stone-200 font-bold transition-all px-4",
-                  justSaved ? "bg-emerald-50 text-emerald-700 border-emerald-300 shadow-sm" : "hover:bg-stone-50 text-stone-800"
+                  justSaved ? "bg-emerald-50 text-emerald-700 border-emerald-300 shadow-sm" : "hover:bg-stone-50 text-stone-800",
+                  isMediaUploadPending && "opacity-50 cursor-not-allowed"
                 )}
-                title="Enregistrer les modifications sans fermer le formulaire"
+                title={isMediaUploadPending ? "Enregistrement désactivé : finalisez l'upload média d'abord" : "Enregistrer les modifications sans fermer le formulaire"}
               >
                 {justSaved ? (
                   <>
@@ -163,9 +165,12 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                 onClick={() => {
                   handleSave(onSave);
                 }}
-                disabled={isSaving}
-                className="bg-stone-900 text-white border-none rounded-2xl px-6 shadow-xl shadow-stone-900 hover:bg-stone-800"
-                title="Enregistrer et quitter le formulaire"
+                disabled={isSaving || isMediaUploadPending}
+                className={cn(
+                  "bg-stone-900 text-white border-none rounded-2xl px-6 shadow-xl shadow-stone-900 hover:bg-stone-800 transition-all",
+                  isMediaUploadPending && "opacity-50 cursor-not-allowed"
+                )}
+                title={isMediaUploadPending ? "Enregistrement désactivé : finalisez l'upload média d'abord" : "Enregistrer et quitter le formulaire"}
               >
                 {isSaving ? (
                   <Icon name="Globe" className="w-4 h-4 mr-2 animate-spin" />
@@ -177,6 +182,21 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
             </div>
           </div>
         </div>
+
+        {/* Bannière d'avertissement upload non finalisé */}
+        {isMediaUploadPending && (
+          <div className="bg-amber-50 border-b border-amber-200 px-8 py-2.5 flex items-center justify-between text-amber-900 animate-in slide-in-from-top-1 duration-200">
+            <div className="flex items-center gap-2.5 text-xs font-semibold">
+              <Icon name="AlertCircle" className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>
+                <strong>Aperçu temporaire uniquement :</strong> Un média local (Data URL) est en cours de prévisualisation. La sauvegarde Firestore est bloquée pour éviter les surcharges. Veuillez finaliser le téléversement ou utiliser une URL externe avant publication.
+              </span>
+            </div>
+            <span className="text-[9px] font-black uppercase tracking-wider bg-amber-200/70 text-amber-900 px-2 py-0.5 rounded-full shrink-0">
+              Upload non finalisé
+            </span>
+          </div>
+        )}
         <div className="flex-1 flex overflow-hidden">
           <div className="w-24 border-r border-stone-50 flex flex-col items-center py-12 gap-8 bg-stone-50">
             {(() => {

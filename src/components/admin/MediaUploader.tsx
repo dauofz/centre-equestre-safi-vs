@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { uploadAsset } from '../../services/storageService';
-import { compressImage } from '../../lib/imageUtils';
-import { Loader2, Link2, Upload, Trash2, RefreshCw, Film, Image as ImageIcon, X } from 'lucide-react';
+import { compressImage, validateMediaFile, validateMediaUrl } from '../../lib/imageUtils';
+import { Loader2, Link2, Upload, Trash2, RefreshCw, Film, Image as ImageIcon, X, AlertCircle } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { isLocalPreviewUrl } from '../../services/showcase/sectionMediaNormalizer';
 
 export interface MediaUploaderProps {
   onMediaChange: (media: { type: 'image' | 'video' | null; url: string | null }) => void;
@@ -49,6 +50,7 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
   const [showUrlEdit, setShowUrlEdit] = useState(false);
   const [editUrlValue, setEditUrlValue] = useState('');
   const [previewFit, setPreviewFit] = useState<'cover' | 'contain'>('cover');
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Synchronisation avec initialMedia
   useEffect(() => {
@@ -58,10 +60,12 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
       setMedia({ type: detectedType, url: initialMedia.url });
       setSelectedType(detectedType);
       setUrlInput(initialMedia.url);
+      setErrorMessage(null);
       prevInitialUrl.current = initialMedia.url;
     } else if (!initialMedia?.url && prevInitialUrl.current) {
       setMedia({ type: null, url: null });
       setUrlInput('');
+      setErrorMessage(null);
       prevInitialUrl.current = undefined;
     }
   }, [initialMedia?.url, initialMedia?.type]);
@@ -75,12 +79,20 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
     const fileArray = Array.from(files);
     if (fileArray.length === 0) return;
 
+    setErrorMessage(null);
     setUploading(true);
     const results: { type: 'image' | 'video'; url: string }[] = [];
 
     try {
       for (const file of fileArray) {
-        const isVideo = file.type.startsWith('video/');
+        // Validation client UX (MIME, extension, taille)
+        const validation = validateMediaFile(file, accept);
+        if (!validation.valid) {
+          setErrorMessage(validation.error || 'Fichier média non valide.');
+          continue;
+        }
+
+        const isVideo = file.type.startsWith('video/') || isVideoUrl(file.name);
         const newType: 'image' | 'video' = isVideo ? 'video' : 'image';
         setSelectedType(newType);
 
@@ -91,7 +103,7 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
           finalUrl = result.url;
         } catch (uploadErr) {
           console.warn('[MediaUploader] Téléversement distant indisponible, utilisation du fallback local:', uploadErr);
-          // Fallback local fiable : conversion Data URL
+          // Fallback local fiable : conversion Data URL selon format (respect GIF / SVG / PNG alpha)
           if (isVideo) {
             finalUrl = await new Promise<string>((resolve, reject) => {
               const reader = new FileReader();
@@ -181,6 +193,13 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
     const cleanUrl = urlInput.trim();
     if (!cleanUrl) return;
 
+    const validation = validateMediaUrl(cleanUrl);
+    if (!validation.valid) {
+      setErrorMessage(validation.error || "L'URL renseignée est invalide.");
+      return;
+    }
+
+    setErrorMessage(null);
     const isVideo = selectedType === 'video' || isVideoUrl(cleanUrl);
     const newType: 'image' | 'video' = isVideo ? 'video' : 'image';
     const newMedia = { type: newType, url: cleanUrl };
@@ -197,12 +216,21 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
   };
 
   const handleReplaceFileClick = () => {
+    setErrorMessage(null);
     replaceFileInputRef.current?.click();
   };
 
   const handleEditUrlApply = () => {
     const clean = editUrlValue.trim();
     if (!clean) return;
+
+    const validation = validateMediaUrl(clean);
+    if (!validation.valid) {
+      setErrorMessage(validation.error || "L'URL renseignée est invalide.");
+      return;
+    }
+
+    setErrorMessage(null);
     const isVideo = selectedType === 'video' || isVideoUrl(clean);
     const newType: 'image' | 'video' = isVideo ? 'video' : 'image';
     const newMedia = { type: newType, url: clean };
@@ -216,11 +244,13 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
     setMedia({ type: null, url: null });
     setUrlInput('');
     setShowUrlEdit(false);
+    setErrorMessage(null);
     onMediaChange({ type: null, url: null });
     setUploadKey(Date.now());
   };
 
   const handleApplySample = (sampleType: 'image' | 'video') => {
+    setErrorMessage(null);
     const url = SAMPLE_MEDIA[sampleType];
     setUrlInput(url);
     setSelectedType(sampleType);
@@ -235,6 +265,23 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
         <div className="flex items-center justify-between">
           <label className="text-[10px] font-black uppercase tracking-widest text-gold">{label}</label>
           {helperText && <span className="text-[9px] text-stone-400 font-medium">{helperText}</span>}
+        </div>
+      )}
+
+      {/* ── Bannière d'erreur de validation UX ─────────────────────────────── */}
+      {errorMessage && (
+        <div className="flex items-center justify-between gap-2 p-2.5 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs animate-in fade-in">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
+            <span className="font-medium text-[11px]">{errorMessage}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setErrorMessage(null)}
+            className="p-1 text-rose-400 hover:text-rose-700 rounded-lg"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 
@@ -436,11 +483,22 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
             </div>
           )}
 
-          {/* Badge de type et bouton mode d'ajustement */}
+          {/* Badge de type, avertissement upload non finalisé et bouton mode d'ajustement */}
           <div className="absolute top-3 left-3 right-3 z-20 flex items-center justify-between pointer-events-none">
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-stone-900/80 backdrop-blur-md border border-white/10 text-white text-[9px] font-black uppercase tracking-wider pointer-events-auto">
-              {media.type === 'video' ? <Film className="w-3 h-3 text-gold" /> : <ImageIcon className="w-3 h-3 text-gold" />}
-              {media.type === 'video' ? 'Vidéo' : 'Image'}
+            <div className="flex items-center gap-2 pointer-events-auto">
+              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-stone-900/80 backdrop-blur-md border border-white/10 text-white text-[9px] font-black uppercase tracking-wider">
+                {media.type === 'video' ? <Film className="w-3 h-3 text-gold" /> : <ImageIcon className="w-3 h-3 text-gold" />}
+                {media.type === 'video' ? 'Vidéo' : 'Image'}
+              </div>
+              {isLocalPreviewUrl(media.url) && (
+                <div 
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500 text-stone-950 text-[9px] font-black uppercase tracking-wider shadow-md animate-pulse"
+                  title="Aperçu local temporaire : ce média ne sera pas persisté dans Firestore"
+                >
+                  <AlertCircle className="w-3 h-3 text-stone-950" />
+                  <span>Upload non finalisé</span>
+                </div>
+              )}
             </div>
             <button
               type="button"
@@ -478,6 +536,16 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
               />
             )}
           </div>
+
+          {/* Notice explicite si aperçu Data URL locale non finalisée */}
+          {isLocalPreviewUrl(media.url) && (
+            <div className="bg-amber-950/90 border-t border-amber-500/40 p-2.5 text-center flex items-center justify-center gap-2">
+              <AlertCircle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              <p className="text-[10px] text-amber-200 leading-tight">
+                <strong className="text-amber-300 uppercase">Aperçu temporaire uniquement :</strong> Cette image locale ne sera jamais persistée dans Firestore. Veuillez finaliser l'upload ou utiliser une URL externe avant publication.
+              </p>
+            </div>
+          )}
 
           {/* Hidden file input for replacing media */}
           <input
