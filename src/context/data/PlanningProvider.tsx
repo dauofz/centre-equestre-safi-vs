@@ -1,9 +1,10 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { collection, onSnapshot, query, orderBy, where } from 'firebase/firestore';
+import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db, handleFirestoreError } from '../../lib/firebase';
 import { Horse, Lesson, OperationType } from '../../types';
 import { useAuth } from '../AuthContext';
 import { useLoading } from './LoadingProvider';
+import { normalizeLesson } from '../../services/planning/lessonAdapter';
 
 interface PlanningContextType {
   lessons: Lesson[];
@@ -30,16 +31,10 @@ export const PlanningProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return;
     }
 
-    const unsubLessons = onSnapshot(query(collection(db, 'lessons'), orderBy('start')), (snap) => {
-      setLessons(snap.docs.map(d => {
-        const data = d.data();
-        return {
-          id: d.id,
-          ...data,
-          start: data.start?.toDate?.() || data.start,
-          end: data.end?.toDate?.() || data.end
-        } as Lesson;
-      }));
+    const unsubLessons = onSnapshot(collection(db, 'lessons'), (snap) => {
+      const list = snap.docs.map(d => normalizeLesson(d.data(), d.id));
+      list.sort((a, b) => a.start.getTime() - b.start.getTime());
+      setLessons(list);
       markLoaded('lessons');
     }, (e) => {
       markLoaded('lessons');

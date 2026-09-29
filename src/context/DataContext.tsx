@@ -4,6 +4,7 @@ import { db, handleFirestoreError } from '../lib/firebase';
 import { Lesson, ClubSettings, OperationType } from '../types';
 import { useAuth } from './AuthContext';
 import { COLLECTIONS, DOC_PATHS } from '../constants/firestore';
+import { normalizeLesson } from '../services/planning/lessonAdapter';
 
 interface DataContextType {
   lessons: Lesson[];
@@ -234,16 +235,10 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
 
-    const unsubLessons = onSnapshot(query(collection(db, COLLECTIONS.LESSONS), orderBy('start')), (snap) => {
-      setLessons(snap.docs.map(d => {
-        const data = d.data();
-        return { 
-          id: d.id, 
-          ...data,
-          start: data.start?.toDate?.() || data.start,
-          end: data.end?.toDate?.() || data.end
-        } as Lesson;
-      }));
+    const unsubLessons = onSnapshot(collection(db, COLLECTIONS.LESSONS), (snap) => {
+      const list = snap.docs.map(d => normalizeLesson(d.data(), d.id));
+      list.sort((a, b) => a.start.getTime() - b.start.getTime());
+      setLessons(list);
       markLoaded('lessons');
     }, (e) => {
       markLoaded('lessons');
@@ -252,10 +247,12 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const bookingsQuery = isStaff 
       ? collection(db, COLLECTIONS.LESSONS) 
-      : query(collection(db, COLLECTIONS.LESSONS), where('riderId', '==', user.uid));
+      : query(collection(db, COLLECTIONS.LESSONS), where('riderIds', 'array-contains', user.uid));
     
     const unsubBookings = onSnapshot(bookingsQuery, (snap) => {
-      setBookings(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      const list = snap.docs.map(d => normalizeLesson(d.data(), d.id));
+      list.sort((a, b) => a.start.getTime() - b.start.getTime());
+      setBookings(list);
       markLoaded('bookings');
     }, (e) => {
       markLoaded('bookings');
