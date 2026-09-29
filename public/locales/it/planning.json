@@ -4,11 +4,20 @@
   "modals": {
     "durationPlaceholder": "Duration Placeholder",
     "levelRequired": "Level Required",
-    "maxRidersPlaceholder": "Max Riders Placeholder"
+    "maxRidersPlaceholder": "Max Riders Placeholder",
+    "allLevels": "All levels (Beginners included)"
   },
   "nextSessionTitle": "Next Session Title",
   "noUpcomingSessions": "No Upcoming Sessions",
   "places": "Places",
   "viewOnSchedule": "View On Schedule",
-  "viewSchedule": "View Schedule"
+  "viewSchedule": "View Schedule",
+  "planning": {
+    "modals": {
+      "durationPlaceholder": "Duration Placeholder",
+      "levelRequired": "Level Required",
+      "maxRidersPlaceholder": "Max Riders Placeholder",
+      "allLevels": "All levels (Beginners included)"
+    }
+  }
 }

@@ -4,7 +4,7 @@ import { ActiveSection, ShowcaseSection } from '../../types/showcase';
 import { MotionLazy } from '../ui/MotionLazy';
 import { Icon } from '../ui/Icon';
 import { cn } from '../../lib/utils';
-import { SECTION_TYPE_LABELS } from '../../constants/showcase';
+import { SECTION_TYPE_LABELS, DEFAULT_SECTION_ANCHORS } from '../../constants/showcase';
 import { SectionEditOverlay } from '../admin/LiveEditOverlay';
 import type { DragEndEvent } from '@dnd-kit/core';
 import {
@@ -133,7 +133,9 @@ const DraggableSection: React.FC<{
   onDuplicate?: (section: ShowcaseSection) => void;
   onDelete?: (sectionId: string) => void;
   onToggleActive?: (section: ShowcaseSection) => void;
-}> = ({ sectionId, children, ...overlayProps }) => {
+  anchorId?: string;
+  sectionType?: string;
+}> = ({ sectionId, children, anchorId, sectionType, ...overlayProps }) => {
   const {
     attributes,
     listeners,
@@ -157,6 +159,9 @@ const DraggableSection: React.FC<{
 
   return (
     <MotionLazy component="motion.div"
+      id={anchorId || sectionId}
+      data-section-type={sectionType}
+      data-anchor={anchorId}
       ref={setNodeRef}
       style={style}
       className={cn(
@@ -332,11 +337,14 @@ export const DynamicSectionRenderer: React.FC<DynamicSectionRendererProps> = ({
                 const activeSection = sections.find((s) => s.id === id) || sec as unknown as ActiveSection;
                 const rawSection = rawSections.find((r) => r.id === id);
                 const sectionContent = buildSectionContent(activeSection);
+                const canonicalAnchor = activeSection.anchorId?.trim() || DEFAULT_SECTION_ANCHORS[activeSection.type] || id;
 
                 return rawSection ? (
                   <DraggableSection
                     key={id}
                     sectionId={id}
+                    anchorId={canonicalAnchor}
+                    sectionType={activeSection.type}
                     section={rawSection}
                     isEditMode={true}
                     isDirty={dirtySections?.has(id) ?? false}
@@ -355,7 +363,9 @@ export const DynamicSectionRenderer: React.FC<DynamicSectionRendererProps> = ({
                   return (
                     <MotionLazy component="motion.div"
                       key={id}
-                      id={activeSection.anchorId || id}
+                      id={canonicalAnchor}
+                      data-section-type={activeSection.type}
+                      data-anchor={canonicalAnchor}
                       initial={isHero ? false : { opacity: 0, y: 20 }}
                       animate={isHero ? { opacity: 1, y: 0 } : undefined}
                       whileInView={isHero ? undefined : { opacity: 1, y: 0 }}
@@ -378,10 +388,13 @@ export const DynamicSectionRenderer: React.FC<DynamicSectionRendererProps> = ({
         <MotionLazy component="AnimatePresence" mode="popLayout">
           {sections.map((section: ActiveSection, index: number) => {
             const isHero = section.type === 'hero_fullscreen' || index === 0;
+            const canonicalAnchor = section.anchorId?.trim() || DEFAULT_SECTION_ANCHORS[section.type] || section.id;
             return (
               <MotionLazy component="motion.div"
                 key={section.id}
-                id={section.anchorId || section.id}
+                id={canonicalAnchor}
+                data-section-type={section.type}
+                data-anchor={canonicalAnchor}
                 initial={isHero ? false : { opacity: 0, y: 20 }}
                 animate={isHero ? { opacity: 1, y: 0 } : undefined}
                 whileInView={isHero ? undefined : { opacity: 1, y: 0 }}

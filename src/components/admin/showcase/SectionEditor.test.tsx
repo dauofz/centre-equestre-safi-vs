@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { SectionEditor } from './SectionEditor';
 import type { ShowcaseSection } from '../../../types/showcase';
 
@@ -196,7 +196,7 @@ vi.mock('lucide-react', () => {
     'X', 'Save', 'Globe', 'Layout', 'Settings2', 'Eye', 'EyeOff',
     'Type', 'Image', 'ImageIcon', 'Video', 'Layers', 'MousePointer2', 'AlertCircle',
     'Palette', 'Move', 'AlignLeft', 'AlignCenter', 'AlignRight',
-    'Gauge', 'Clock', 'Plus', 'Trash2', 'GripVertical',
+    'Gauge', 'Clock', 'Plus', 'Trash2', 'GripVertical', 'Check',
   ];
   const iconMap: Record<string, any> = {};
   icons.forEach(name => { iconMap[name] = createIcon(name); });
@@ -948,4 +948,43 @@ describe('SectionEditor', () => {
       expect(screen.getByTestId('content-tab').getAttribute('data-lang')).toBe('de');
     });
   });
+
+  // ── Live Preview & Save Keep Open ───────────────────────────────────────
+
+  describe('Live Preview & Save Keep Open', () => {
+    it('renders the Appliquer button', () => {
+      renderEditor();
+      expect(screen.getByText('Appliquer')).toBeTruthy();
+    });
+
+    it('renders the real-time sync toggle badge', () => {
+      renderEditor();
+      expect(screen.getByText('Temps réel')).toBeTruthy();
+    });
+
+    it('calls onSaveAndKeepOpen when clicking Appliquer', async () => {
+      const onSaveAndKeepOpen = vi.fn();
+      renderEditor({ onSaveAndKeepOpen });
+      const applyBtn = screen.getByText('Appliquer').closest('button')!;
+      fireEvent.click(applyBtn);
+      expect(onSaveAndKeepOpen).toHaveBeenCalledTimes(1);
+    });
+
+    it('triggers onLiveUpdate when content changes', async () => {
+      vi.useFakeTimers();
+      const onLiveUpdate = vi.fn();
+      renderEditor({ onLiveUpdate });
+      const input = screen.getByTestId('content-title-input');
+      fireEvent.change(input, { target: { value: 'Nouveau Titre Live' } });
+
+      // Fast-forward debounce timer (120ms)
+      act(() => {
+        vi.advanceTimersByTime(200);
+      });
+
+      expect(onLiveUpdate).toHaveBeenCalled();
+      vi.useRealTimers();
+    });
+  });
 });
+

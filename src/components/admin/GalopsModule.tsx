@@ -252,7 +252,7 @@ export const GalopsModule: React.FC<NotificationCallbacks> = ({ showNotification
                       value={formData.label || ''}
                       onChange={e => setFormData({ ...formData, label: e.target.value })}
                       className="w-full bg-white rounded-2xl border-none focus:ring-2 focus:ring-gold py-4 px-6 font-bold text-olive shadow-sm"
-                      placeholder={t('admin:levelNamePlaceholder')}
+                      placeholder={t('admin:levelNamePlaceholder') || 'Ex : Galop 5'}
                     />
                   </div>
                   <div className="space-y-2">
@@ -263,7 +263,7 @@ export const GalopsModule: React.FC<NotificationCallbacks> = ({ showNotification
                       value={formData.shortLabel || ''}
                       onChange={e => setFormData({ ...formData, shortLabel: e.target.value })}
                       className="w-full bg-white rounded-2xl border-none focus:ring-2 focus:ring-gold py-4 px-6 font-bold text-olive shadow-sm uppercase"
-                      placeholder={t('admin:abbreviationPlaceholder')}
+                      placeholder={t('admin:abbreviationPlaceholder') || 'Ex : G5'}
                     />
                   </div>
                   <div className="space-y-2">
@@ -273,7 +273,7 @@ export const GalopsModule: React.FC<NotificationCallbacks> = ({ showNotification
                       value={formData.description || ''}
                       onChange={e => setFormData({ ...formData, description: e.target.value })}
                       className="w-full bg-white rounded-2xl border-none focus:ring-2 focus:ring-gold py-4 px-6 font-bold text-olive shadow-sm resize-none"
-                      placeholder={t('admin:descriptionPlaceholder')}
+                      placeholder={t('admin:descriptionPlaceholder') || 'Décrivez ce niveau équestre...'}
                     />
                   </div>
                   <div className="flex items-center gap-4 ml-4">

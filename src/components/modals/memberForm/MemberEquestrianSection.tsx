@@ -64,20 +64,20 @@ export const MemberEquestrianSection: React.FC<EquestrianSectionProps> = ({ form
             <select className="w-full bg-white rounded-2xl border-none focus:ring-2 focus:ring-gold py-4 px-5 font-bold text-olive shadow-sm"
               value={formData.discipline || ''}
               onChange={e => onChange({ ...formData, discipline: e.target.value })}>
-              <option value="">{t('modals.selectDiscipline')}</option>
-              <option value="plat">{t('modals.disciplinePlat')}</option>
-              <option value="cso">{t('modals.disciplineCSO')}</option>
-              <option value="poney_club">{t('modals.disciplinePoney')}</option>
-              <option value="loisir">{t('modals.disciplineLoisir')}</option>
+              <option value="">{t('modals.selectDiscipline') || 'Sélectionner une discipline...'}</option>
+              <option value="plat">{t('modals.disciplinePlat') || 'Dressage / Plat'}</option>
+              <option value="cso">{t('modals.disciplineCSO') || 'CSO / Saut d\'obstacles'}</option>
+              <option value="poney_club">{t('modals.disciplinePoney') || 'Poney Club'}</option>
+              <option value="loisir">{t('modals.disciplineLoisir') || 'Équitation de loisir / Balade'}</option>
             </select>
           </div>
         </div>
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('modals.observations')}</label>
-            <HelpIcon text={t('modals.observationsHelp')} />
+            <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('modals.observations') || 'Observations'}</label>
+            <HelpIcon text={t('modals.observationsHelp') || 'Notes sur le tempérament, points de vigilance ou objectifs...'} />
           </div>
-          <textarea rows={4} placeholder={t('modals.observationsHelp')}
+          <textarea rows={4} placeholder={t('modals.observationsHelp') || 'Notes sur le tempérament, points de vigilance ou objectifs...'}
             className="w-full bg-white rounded-2xl border-none focus:ring-2 focus:ring-gold py-4 px-5 font-bold text-olive shadow-sm resize-none"
             value={formData.observations || ''}
             onChange={e => onChange({ ...formData, observations: e.target.value })} />

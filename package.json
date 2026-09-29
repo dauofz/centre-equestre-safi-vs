@@ -19,12 +19,15 @@
     "analyze:vite": "vite build --mode analyzer --config vite.config.analyzer.ts"
   },
   "dependencies": {
+    "@ark-ui/react": "^5.39.2",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/modifiers": "^9.0.0",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
+    "@glidejs/glide": "^3.7.1",
     "@google/genai": "^1.29.0",
     "@hookform/resolvers": "^5.4.0",
+    "@radix-ui/themes": "^3.3.0",
     "@tailwindcss/vite": "^4.1.14",
     "@tanstack/react-query": "^5.101.0",
     "@types/express": "^5.0.6",
@@ -61,7 +64,9 @@
   },
   "devDependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
+    "@firebase/rules-unit-testing": "^5.0.2",
     "@playwright/test": "^1.60.0",
+    "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",
@@ -72,6 +77,7 @@
     "@vitest/ui": "^4.1.6",
     "autoprefixer": "^10.4.21",
     "eslint-plugin-react": "^7.37.5",
+    "firebase-admin": "^14.5.0",
     "husky": "^9.1.7",
     "jsdom": "^29.1.1",
     "rollup-plugin-visualizer": "^7.0.1",

@@ -1,5 +1,11 @@
 {
   "modals": {
-    "identity": "Identity"
+    "identity": "الهوية والمعلومات العامة",
+    "identityTitle": "الهوية والمعلومات العامة",
+    "sirePlaceholder": "اسم الأب...",
+    "damPlaceholder": "اسم الأم...",
+    "statusActive": "نشط",
+    "retired": "متقاعد",
+    "injured": "Under care / Injured"
   }
 }

@@ -41,7 +41,7 @@ export const TransactionHeader: React.FC<{
             )}
             value={title || ''}
             onChange={e => onTitleChange(e.target.value)}
-            placeholder={t('modals.titlePlaceholder')}
+            placeholder={t('modals.titlePlaceholder') || "Ex : Pension Février - Voltige"}
           />
         </div>
 

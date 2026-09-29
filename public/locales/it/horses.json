@@ -1,5 +1,11 @@
 {
   "modals": {
-    "identity": "Identity"
+    "identity": "Identità & Informazioni Generali",
+    "identityTitle": "Identità & Informazioni Generali",
+    "sirePlaceholder": "Nome del padre...",
+    "damPlaceholder": "Nome della madre...",
+    "statusActive": "Attivo",
+    "retired": "Ritirato",
+    "injured": "Under care / Injured"
   }
 }

@@ -5,7 +5,7 @@ import { X, Save, User as UserIcon, Trophy as HorseIcon, Package, Calendar, Doll
 import { Button } from './ui/Button';
 import { cn } from '../lib/utils';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { doc, setDoc, addDoc, collection, getDocs, query, orderBy, limit, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, setDoc, addDoc, collection, getDocs, query, orderBy, limit, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { db, handleFirestoreError } from '../lib/firebase';
 import { OperationType, Horse } from '../types';
 import { ModalHeader } from './admin/shared/ModalHeader';
@@ -21,6 +21,7 @@ import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationContext';
 import { useData } from '../context/DataContext';
 import { invitationService } from '../services/invitationService';
+import { HorseOwnershipService } from '../services/horseOwnershipService';
 
 interface ManagementModalsProps {
   type: 'member' | 'horse' | 'transaction' | 'stock' | 'lesson';
@@ -38,6 +39,8 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
   const [loading, setLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isAddingHorse, setIsAddingHorse] = useState(false);
+  const [memberFormBackup, setMemberFormBackup] = useState<any>(null);
   const queryClient = useQueryClient();
   const isMemberOrLesson = type === 'member' || type === 'lesson';
   const needsHorses = type === 'member' || type === 'lesson' || type === 'transaction';
@@ -48,7 +51,7 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
   });
   const { data: membersData = [] } = useQuery<any[]>({
     queryKey: ['members'],
-    enabled: isOpen && (type === 'transaction' || type === 'lesson'),
+    enabled: isOpen && (type === 'transaction' || type === 'lesson' || type === 'horse' || isAddingHorse),
   });
 
   const { data: nextOrderNumber } = useQuery({
@@ -75,8 +78,6 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
 
   const [modalTab, setModalTab] = useState<'identity' | 'modules' | 'alerts'>('identity');
   const [isDirty, setIsDirty] = useState(false);
-  const [isAddingHorse, setIsAddingHorse] = useState(false);
-  const [memberFormBackup, setMemberFormBackup] = useState<any>(null);
   
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const idDocInputRef = React.useRef<HTMLInputElement>(null);
@@ -180,8 +181,13 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
     // Sub-form logic: if we are adding a horse from a member form
     if (isAddingHorse) {
       try {
+        const ownerUid = memberFormBackup?.uid || memberFormBackup?.id || null;
+        const ownerName = memberFormBackup?.displayName || null;
         const horseData = { 
           ...formData, 
+          ownerType: 'Private',
+          ownerId: ownerUid,
+          owner: ownerName,
           updatedAt: serverTimestamp(),
           status: formData.status || 'Active'
         };
@@ -189,15 +195,21 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
         const newHorseId = docRef.id;
         
         queryClient.invalidateQueries({ queryKey: ['horses'] });
+        queryClient.invalidateQueries({ queryKey: ['members'] });
         
         // Go back to member form
+        const prevOwned = memberFormBackup?.ownedHorses || [];
+        const nextOwned = [...prevOwned, newHorseId];
+        const nextStatus = nextOwned.length > 1 ? 'many' : 'one';
+
         setFormData({
           ...memberFormBackup,
-          ownedHorses: [...(memberFormBackup.ownedHorses || []), newHorseId]
+          ownershipStatus: memberFormBackup?.ownershipStatus === 'none' ? nextStatus : (memberFormBackup?.ownershipStatus || nextStatus),
+          ownedHorses: nextOwned
         });
         setIsAddingHorse(false);
         setMemberFormBackup(null);
-        showNotification({ message: t('modals.saveSuccess') || 'Cheval ajouté' });
+        showNotification({ message: t('modals.saveSuccess') || 'Cheval ajouté et rattaché' });
       } catch (err) {
         console.error(err);
         setError("Erreur lors de la création du cheval.");
@@ -261,47 +273,35 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
           age
         };
         
-        if (data?.uid || formData.uid) {
-          const uid = data?.uid || formData.uid;
-          await setDoc(doc(db, 'members', uid), memberData, { merge: true });
-          
-          if (formData.createMemberAccess) {
-            const recipient = isMinor ? {
-              name: formData.tutor1?.name || formData.tutor1Name || '',
-              email: formData.tutor1?.email || formData.tutor1Email || '',
-              phone: formData.tutor1?.phone || formData.tutor1Phone || ''
-            } : {
-              name: formData.displayName || '',
-              email: formData.email || '',
-              phone: formData.phone || ''
-            };
+        const memberIdToSave = data?.uid || formData.uid;
+        const savedMemberId = await HorseOwnershipService.saveMember(
+          db,
+          memberIdToSave,
+          memberData,
+          data?.ownedHorses || []
+        );
 
-            if (recipient.email) {
-              await invitationService.createInvitation(uid, recipient, formData.roles || ['rider']);
-              showNotification({ message: "Invitation d'activation envoyée." });
-            } else {
-              showNotification({ message: "Email manquant pour l'activation.", type: 'error' });
-            }
-          }
-        } else {
-          const docRef = await addDoc(collection(db, 'members'), memberData);
-          if (formData.createMemberAccess) {
-            const recipient = isMinor ? {
-              name: formData.tutor1?.name || formData.tutor1Name || '',
-              email: formData.tutor1?.email || formData.tutor1Email || '',
-              phone: formData.tutor1?.phone || formData.tutor1Phone || ''
-            } : {
-              name: formData.displayName || '',
-              email: formData.email || '',
-              phone: formData.phone || ''
-            };
+        if (formData.createMemberAccess) {
+          const recipient = isMinor ? {
+            name: formData.tutor1?.name || formData.tutor1Name || '',
+            email: formData.tutor1?.email || formData.tutor1Email || '',
+            phone: formData.tutor1?.phone || formData.tutor1Phone || ''
+          } : {
+            name: formData.displayName || '',
+            email: formData.email || '',
+            phone: formData.phone || ''
+          };
 
-            if (recipient.email) {
-              await invitationService.createInvitation(docRef.id, recipient, formData.roles || ['rider']);
-              showNotification({ message: "Invitation d'activation envoyée." });
-            }
+          if (recipient.email) {
+            await invitationService.createInvitation(savedMemberId, recipient, formData.roles || ['rider']);
+            showNotification({ message: "Invitation d'activation envoyée." });
+          } else {
+            showNotification({ message: "Email manquant pour l'activation.", type: 'error' });
           }
         }
+
+        queryClient.invalidateQueries({ queryKey: ['horses'] });
+        queryClient.invalidateQueries({ queryKey: ['members'] });
       } else if (type === 'transaction') {
         const parseDate = (val: any) => {
           if (!val) return new Date();
@@ -368,9 +368,16 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
         if (data?.id) await setDoc(doc(db, 'lessons', data.id), lessonData, { merge: true });
         else await addDoc(collection(db, 'lessons'), lessonData);
       } else if (type === 'horse') {
-        const horseData = { ...formData, updatedAt: serverTimestamp(), status: formData.status || 'Active' };
-        if (data?.id) await setDoc(doc(db, 'horses', data.id), horseData, { merge: true });
-        else await addDoc(collection(db, 'horses'), { ...horseData, createdAt: serverTimestamp() });
+        const horseData = { ...formData, status: formData.status || 'Active' };
+        await HorseOwnershipService.saveHorse(
+          db,
+          data?.id,
+          horseData,
+          data?.ownerId
+        );
+
+        queryClient.invalidateQueries({ queryKey: ['horses'] });
+        queryClient.invalidateQueries({ queryKey: ['members'] });
       }
       setIsSuccess(true);
       setTimeout(() => { onClose(); setIsSuccess(false); }, 1000);
@@ -405,8 +412,16 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
       onConfirm: async () => {
         setLoading(true);
         try {
-          const coll = type === 'member' ? 'members' : type === 'horse' ? 'horses' : type === 'stock' ? 'stocks' : type === 'transaction' ? 'transactions' : 'lessons';
-          await deleteDoc(doc(db, coll, data.id || data.uid));
+          if (type === 'horse') {
+            await HorseOwnershipService.deleteHorse(db, data.id || data.uid);
+          } else if (type === 'member') {
+            await HorseOwnershipService.deleteMemberWithHorses(db, data.id || data.uid);
+          } else {
+            const coll = type === 'stock' ? 'stocks' : type === 'transaction' ? 'transactions' : 'lessons';
+            await deleteDoc(doc(db, coll, data.id || data.uid));
+          }
+          queryClient.invalidateQueries({ queryKey: ['horses'] });
+          queryClient.invalidateQueries({ queryKey: ['members'] });
           showNotification({ message: t('deleteSuccess') });
           onClose();
         } catch (err) { handleFirestoreError(err, OperationType.DELETE, type); }
@@ -424,10 +439,10 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
     );
     
     const formContent = (() => {
-      if (isAddingHorse) return <HorseForm {...commonProps} fileInputRef={fileInputRef as React.RefObject<HTMLInputElement>} handleFileChange={handleFileChange} />;
+      if (isAddingHorse) return <HorseForm {...commonProps} members={members} fileInputRef={fileInputRef as React.RefObject<HTMLInputElement>} handleFileChange={handleFileChange} />;
       switch (type) {
-        case 'member': return <MemberForm {...commonProps} modalTab={modalTab} error={error} handleFileChange={handleFileChange} fileInputRef={fileInputRef as React.RefObject<HTMLInputElement>} idDocInputRef={idDocInputRef as React.RefObject<HTMLInputElement>} customRoles={customRoles} onOpenHorseForm={() => { setMemberFormBackup(formData); setFormData({ status: 'Active' }); setIsAddingHorse(true); setError(null); }} />;
-        case 'horse': return <HorseForm {...commonProps} fileInputRef={fileInputRef as React.RefObject<HTMLInputElement>} handleFileChange={handleFileChange} />;
+        case 'member': return <MemberForm {...commonProps} modalTab={modalTab} error={error} handleFileChange={handleFileChange} fileInputRef={fileInputRef as React.RefObject<HTMLInputElement>} idDocInputRef={idDocInputRef as React.RefObject<HTMLInputElement>} customRoles={customRoles} onOpenHorseForm={() => { setMemberFormBackup(formData); setFormData({ status: 'Active', ownerType: 'Private' }); setIsAddingHorse(true); setError(null); }} />;
+        case 'horse': return <HorseForm {...commonProps} members={members} fileInputRef={fileInputRef as React.RefObject<HTMLInputElement>} handleFileChange={handleFileChange} />;
         case 'stock': return <StockForm {...commonProps} />;
         case 'transaction': return <TransactionForm {...commonProps} members={members} horses={availableHorses} />;
         case 'lesson': return <LessonForm {...commonProps} instructors={instructors} />;

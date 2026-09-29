@@ -1,5 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&family=Inter:wght@300;400;500;600;700&family=Montserrat:wght@300;400;500;600;700&family=Noto+Sans+Arabic:wght@300;400;500;600;700&display=swap');
 @import "tailwindcss";
+@import "@glidejs/glide/dist/css/glide.core.min.css";
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
@@ -185,4 +186,24 @@
   .custom-cursor-dot {
     @apply hidden lg:block fixed top-0 left-0 w-1.5 h-1.5 bg-gold rounded-full pointer-events-none z-[9999] -translate-x-1/2 -translate-y-1/2 transition-transform duration-100 ease-out;
   }
+
+  /* Glide.js 3D Coverflow Styles (Official glidejs.com specification) */
+  .glide-3d-frame {
+    transform-style: preserve-3d;
+    transition: transform 0.75s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.75s ease, filter 0.75s ease;
+    will-change: transform, opacity, filter;
+  }
+  .glide-3d-track,
+  .glide-3d-track .glide__slides {
+    overflow: visible !important;
+  }
+  .glide-3d-card {
+    border-radius: 1rem !important;
+    transition: border-color 0.5s ease, box-shadow 0.5s ease;
+  }
+  .glide-3d-item {
+    perspective: 1500px;
+    flex-shrink: 0;
+  }
 }
+

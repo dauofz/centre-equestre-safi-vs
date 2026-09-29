@@ -1302,11 +1302,11 @@
     "idDocHelp": "Id Doc Help",
     "identite": "Identite",
     "identityDocument": "Identity Document",
-    "identityTitle": "Identity Title",
+    "identityTitle": "Identity & General Information",
     "identityVerification": "Identity Verification",
     "immediatePayment": "Immediate Payment",
     "impayesCritiques": "Impayes Critiques",
-    "injured": "Injured",
+    "injured": "Under care / Injured",
     "internalNotes": "Internal Notes",
     "internalNotesHelp": "Internal Notes Help",
     "internalNotesPlaceholder": "Internal Notes Placeholder",
@@ -1456,7 +1456,7 @@
     "levelRequired": "Level Required",
     "maxRidersPlaceholder": "Max Riders Placeholder",
     "memberStatusHelp": "Indicate the current status of the member's account (Active, Suspended, etc.).",
-    "identity": "Identity",
+    "identity": "Identity & General Information",
     "staffQualifs": "Qualifications & DiplÃ´mes",
     "riderQualifs": "Niveau & Certificats",
     "staffName": "IdentitÃ© du Staff",
@@ -1535,7 +1535,16 @@
     "typePaymentHelp": "Record a payment received.",
     "typeCreditNoteHelp": "Issue a credit note to cancel or correct a transaction.",
     "typeExpenseHelp": "Record an expense or purchase.",
-    "helloUser": "Bonjour {{name}}"
+    "helloUser": "Bonjour {{name}}",
+    "sirePlaceholder": "Sire's name...",
+    "damPlaceholder": "Dam's name...",
+    "statusActive": "Active",
+    "retired": "Retired",
+    "designationPlaceholder": "Ex: Group lesson, Boarding, Jumping session...",
+    "referencePlaceholder": "Ex: CHQ-10492, TRF-88392...",
+    "registrationNumber": "Registration / Tax ID",
+    "registrationNumberPlaceholder": "Tax ID / Registration...",
+    "phone": "Phone"
   },
   "stockCat": {
     "alimentation": "Feeding",
@@ -1578,7 +1587,7 @@
   "staffAccounts": "Access & Staff",
   "financeModule": "Finances & Invoices",
   "planningModule": "Planning & Lessons",
-  "stocksModule": "Stock & Equipment",
+  "stocksModule": "Stocks & Equipment",
   "showcaseConfig": "Showcase Config",
   "newsLabel": "News & Updates",
   "settingsLabel": "System Configuration",
@@ -1712,7 +1721,6 @@
   "qrBox": "QR BOX",
   "uploadError": "Upload Error",
   "sortBy": "Sort by",
-    "stocksModule": "Stocks & Equipment",
   "common": {
     "close": "Fermer",
     "confirm_delete": "Confirm delete",
@@ -1749,6 +1757,7 @@
     "status_valid": "Valid",
     "upload": "Upload"
   },
+  "stocks": {
     "addItem": "Add item",
     "editItem": "Edit item",
     "searchStock": "Search inventory...",
@@ -1836,7 +1845,16 @@
       "practitioner": "Practitioner / Service Provider",
       "quantity": "Actual quantity available",
       "quantityHelp": "Enter the number actually present in stock. Do not enter the theoretical or ordered quantity, only what is available now.",
-      "quantityAide": "Quantity physically available at the time of entry."
+      "quantityAide": "Quantity physically available at the time of entry.",
+      "fastRotation": "Fast rotation",
+      "asset": "Asset / Durable",
+      "itemNamePlaceholder": "Ex: Hay, Feed 25kg, Leather Saddle...",
+      "inventoryPlaceholder": "Ex: INV-2024-001",
+      "batchPlaceholder": "Ex: LOT-2024-A",
+      "horseAssignmentPlaceholder": "Horse name...",
+      "locationPlaceholder": "Ex: Shed A, Tack Room 1...",
+      "supplierPlaceholder": "Ex: EquiStore, Central Pharmacy...",
+      "notesPlaceholder": "Add any instructions or notes..."
     },
     "criticalThreshold": "Alert Threshold",
     "availableQuantity": "Available Quantity",
@@ -3191,5 +3209,9 @@
   "admin:vitrine.fieldCenterAddress": "Full Address",
   "admin:vitrine.fieldCenterPhone": "Phone",
   "admin:vitrine.fieldWhatsApp": "WhatsApp",
-  "admin:vitrine.fieldWebsite": "Website"
+  "admin:vitrine.fieldWebsite": "Website",
+  "activateSound": "Enable sound",
+  "muteSound": "Mute sound",
+  "soundActivated": "Sound on",
+  "watchVideo": "Watch video"
 }

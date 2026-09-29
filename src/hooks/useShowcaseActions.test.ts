@@ -184,20 +184,66 @@ describe('useShowcaseActions', () => {
   // ── handleSelectType ─────────────────────────────────────────────────────
 
   describe('handleSelectType', () => {
-    it('creates a new section with the selected type', () => {
+    it('creates a new section with the selected type and section-specific content structure', () => {
       const { result } = renderHookResult();
 
       act(() => result.current.handleSelectType('hero_fullscreen'));
 
-      expect(result.current.editingSection).toMatchObject({
+      const sec = result.current.editingSection!;
+      expect(sec).toMatchObject({
         type: 'hero_fullscreen',
         isActive: true,
         order: (sectionsMock.length + 1) * 10, // 30
-        content: {
-          title: { fr: '' },
-          subtitle: { fr: '' },
-        },
       });
+      // Multilingual fields specific to hero_fullscreen
+      expect(sec.content?.title).toEqual({ fr: '', en: '', es: '', ar: '' });
+      expect(sec.content?.subtitle).toEqual({ fr: '', en: '', es: '', ar: '' });
+      expect(sec.content?.badge).toEqual({ fr: '', en: '', es: '', ar: '' });
+      expect(sec.content?.ctaLabel).toEqual({ fr: '', en: '', es: '', ar: '' });
+      expect(sec.content?.cta2Label).toEqual({ fr: '', en: '', es: '', ar: '' });
+      // Non-multilingual structural links initialized
+      expect(sec.content?.ctaLink).toBe('');
+      expect(sec.content?.cta2Link).toBe('');
+      // Irrelevant fields are NOT present
+      expect('body' in (sec.content || {})).toBe(false);
+      expect('items' in (sec.content || {})).toBe(false);
+    });
+
+    it('creates a values_marquee section with only title in content and default data initialized', () => {
+      const { result } = renderHookResult();
+
+      act(() => result.current.handleSelectType('values_marquee'));
+
+      const sec = result.current.editingSection!;
+      expect(sec.type).toBe('values_marquee');
+      // Only title is multilingual for values_marquee
+      expect(sec.content?.title).toEqual({ fr: '', en: '', es: '', ar: '' });
+      expect('subtitle' in (sec.content || {})).toBe(false);
+      expect('badge' in (sec.content || {})).toBe(false);
+      expect('body' in (sec.content || {})).toBe(false);
+      expect(sec.content?.items).toEqual([]);
+      // Data object initialized
+      expect((sec as any).data).toEqual({
+        items: [],
+        speed: 40,
+        direction: 'left',
+        pauseOnHover: true,
+      });
+    });
+
+    it('creates a bento_services section with items: [] and only title/subtitle/badge', () => {
+      const { result } = renderHookResult();
+
+      act(() => result.current.handleSelectType('bento_services'));
+
+      const sec = result.current.editingSection!;
+      expect(sec.type).toBe('bento_services');
+      expect(sec.content?.items).toEqual([]);
+      expect(sec.content?.title).toEqual({ fr: '', en: '', es: '', ar: '' });
+      expect(sec.content?.subtitle).toEqual({ fr: '', en: '', es: '', ar: '' });
+      expect(sec.content?.badge).toEqual({ fr: '', en: '', es: '', ar: '' });
+      expect('ctaLabel' in (sec.content || {})).toBe(false);
+      expect('body' in (sec.content || {})).toBe(false);
     });
 
     it('calculates order based on sections length + 1', () => {

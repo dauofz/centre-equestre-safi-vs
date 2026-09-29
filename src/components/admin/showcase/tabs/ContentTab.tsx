@@ -40,7 +40,7 @@ export const ContentTab: React.FC<ContentTabProps> = ({
               value={(editedSection.content?.badge as any)?.[activeLang] || ''}
               onChange={(e) => handleContentChange('badge', e.target.value)}
               className="w-full bg-stone-50 rounded-2xl border border-stone-100 py-3 px-5 text-olive font-bold text-xs"
-              placeholder={t('admin:vitrine.placeholderBadge')}
+              placeholder={t('admin:vitrine.placeholderBadge') || "Ex : NOUVEAUTÉ"}
             />
           </div>
           <div className="space-y-2">
@@ -49,7 +49,7 @@ export const ContentTab: React.FC<ContentTabProps> = ({
               value={editedSection.anchorId || ''}
               onChange={(e) => setEditedSection(p => ({ ...p, anchorId: e.target.value }))}
               className="w-full bg-stone-50 rounded-2xl border border-stone-100 py-3 px-5 text-olive font-mono text-xs"
-              placeholder={t('admin:vitrine.placeholderAnchorId')}
+              placeholder={t('admin:vitrine.placeholderAnchorId') || "ex: club, contact"}
             />
           </div>
         </div>
@@ -60,7 +60,7 @@ export const ContentTab: React.FC<ContentTabProps> = ({
             value={(editedSection.content?.title as any)?.[activeLang] || ''}
             onChange={(e) => handleContentChange('title', e.target.value)}
             className="w-full bg-stone-50 rounded-3xl border border-stone-100 py-6 px-8 text-olive text-2xl font-serif italic focus:ring-4 focus:ring-gold/5 outline-none transition-all"
-            placeholder={t('admin:vitrine.placeholderTitle')}
+            placeholder={t('admin:vitrine.placeholderTitle') || "Titre principal de la section..."}
           />
         </div>
 
@@ -70,7 +70,7 @@ export const ContentTab: React.FC<ContentTabProps> = ({
             value={(editedSection.content?.subtitle as any)?.[activeLang] || ''}
             onChange={(e) => handleContentChange('subtitle', e.target.value)}
             className="w-full bg-stone-50 rounded-3xl border border-stone-100 py-4 px-6 text-olive text-sm min-h-[80px]"
-            placeholder={t('admin:vitrine.placeholderSubtitle')}
+            placeholder={t('admin:vitrine.placeholderSubtitle') || "Sous-titre ou phrase d'accroche..."}
           />
         </div>
 
@@ -80,7 +80,7 @@ export const ContentTab: React.FC<ContentTabProps> = ({
             value={(editedSection.content?.body as any)?.[activeLang] || ''}
             onChange={(e) => handleContentChange('body', e.target.value)}
             className="w-full bg-stone-50 rounded-3xl border border-stone-100 py-6 px-8 text-olive text-sm min-h-[200px] leading-relaxed"
-            placeholder={t('admin:vitrine.placeholderBody')}
+            placeholder={t('admin:vitrine.placeholderBody') || "Texte de présentation détaillé..."}
           />
         </div>
 
@@ -95,7 +95,7 @@ export const ContentTab: React.FC<ContentTabProps> = ({
                 value={(editedSection.content?.ctaLabel as any)?.[activeLang] || ''}
                 onChange={(e) => handleContentChange('ctaLabel', e.target.value)}
                 className="w-full bg-white rounded-2xl border border-stone-200 py-3 px-5 text-olive font-bold text-xs shadow-sm"
-                placeholder={t('admin:vitrine.placeholderPrimaryCta')}
+                placeholder={t('admin:vitrine.placeholderPrimaryCta') || "En savoir plus"}
               />
             </div>
             <div className="space-y-2">
@@ -104,7 +104,7 @@ export const ContentTab: React.FC<ContentTabProps> = ({
                 value={(editedSection.content?.ctaLink as any)?.[activeLang] || ''}
                 onChange={(e) => handleContentChange('ctaLink', e.target.value)}
                 className="w-full bg-white rounded-2xl border border-stone-200 py-3 px-5 text-olive font-mono text-xs shadow-sm"
-                placeholder={t('admin:vitrine.imageUrlPlaceholder')}
+                placeholder={t('admin:vitrine.linkUrlPlaceholder') || 'https://... ou #contact'}
               />
             </div>
           </div>
@@ -116,7 +116,7 @@ export const ContentTab: React.FC<ContentTabProps> = ({
                 value={(editedSection.content?.cta2Label as any)?.[activeLang] || ''}
                 onChange={(e) => handleContentChange('cta2Label', e.target.value)}
                 className="w-full bg-white rounded-2xl border border-stone-200 py-3 px-5 text-olive font-bold text-xs shadow-sm"
-                placeholder={t('admin:vitrine.placeholderSecondaryCta')}
+                placeholder={t('admin:vitrine.placeholderSecondaryCta') || "Nous contacter"}
               />
             </div>
             <div className="space-y-2">
@@ -125,7 +125,7 @@ export const ContentTab: React.FC<ContentTabProps> = ({
                 value={(editedSection.content?.cta2Link as any)?.[activeLang] || ''}
                 onChange={(e) => handleContentChange('cta2Link', e.target.value)}
                 className="w-full bg-white rounded-2xl border border-stone-200 py-3 px-5 text-olive font-mono text-xs shadow-sm"
-                placeholder={t('admin:vitrine.imageUrlPlaceholder')}
+                placeholder={t('admin:vitrine.linkUrlPlaceholder') || 'https://... ou #tarifs'}
               />
             </div>
           </div>
@@ -154,7 +154,7 @@ export const ContentTab: React.FC<ContentTabProps> = ({
                       value={(editedSection.content?.title as any)?.[activeLang] || ''}
                       onChange={(e) => handleContentChange('title', e.target.value)}
                       className="w-full bg-stone-50 rounded-2xl border border-stone-100 py-3 px-5 text-olive text-xs font-serif italic"
-                      placeholder={t('admin:vitrine.placeholderCenterName')}
+                      placeholder={t('admin:vitrine.placeholderCenterName') || "Ex : Centre Équestre de Safi"}
                      />
                   </div>
                   <div className="space-y-2">

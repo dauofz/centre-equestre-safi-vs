@@ -28,13 +28,13 @@ export function adaptOldHero(old: ShowcaseSection): HeroSection {
     primaryCta: c.ctaLabel
       ? {
           label: c.ctaLabel as any,
-          link: c.ctaLink || { fr: '', en: '', es: '', ar: '' },
+          link: c.ctaLink || '#services',
         }
       : undefined,
     secondaryCta: c.cta2Label
       ? {
           label: c.cta2Label as any,
-          link: c.cta2Link || { fr: '', en: '', es: '', ar: '' },
+          link: c.cta2Link || '#contact',
         }
       : undefined,
 

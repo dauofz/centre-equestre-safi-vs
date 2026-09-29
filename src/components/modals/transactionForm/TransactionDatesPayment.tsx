@@ -145,7 +145,7 @@ function ReferenceField({ value, disabled, onChange, t }: { value: string; disab
       </label>
       <input
         className="w-full bg-[#FAFAF8] rounded-xl border-none h-14 px-4 font-bold text-olive text-sm"
-        placeholder={t('modals.internalNotesPlaceholder')}
+        placeholder={t('modals.referencePlaceholder') || "Ex : FAC-2024-001"}
         value={value}
         onChange={e => onChange(e.target.value)}
         disabled={disabled}

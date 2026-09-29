@@ -84,7 +84,7 @@ export const FinancesListView: React.FC<FinancesListViewProps> = ({
       <ModuleControls 
         title={t('financeModule')} viewMode={viewMode} setViewMode={setViewMode} search={search} setSearch={setSearch} sortBy={sortBy} setSortBy={setSortBy} 
         sortOptions={[{ id: 'date', label: t('sort_date') }, { id: 'amount', label: t('sort_amount') }, { id: 'status', label: t('sort_status') }]}
-        placeholder={t('searchTransaction')} count={filtered.length} countLabel={t('activeTransactions')}
+        placeholder={t('searchTransaction') || 'Rechercher une transaction...'} count={filtered.length} countLabel={t('activeTransactions')}
         actions={
           <div className="flex gap-2 w-full sm:w-auto">
             <Button variant="outline" onClick={() => fileInputRef.current?.click()} className="px-4 py-2 text-[10px] items-center"><Upload className="w-3 h-3 mr-2" /> {t('importData')}</Button>

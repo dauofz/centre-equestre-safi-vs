@@ -111,7 +111,7 @@ export const MembersModule: React.FC<MembersModuleProps> = ({
         sortBy={sortBy}
         setSortBy={setSortBy}
         sortOptions={sortOptions}
-        placeholder={t('searchMember')}
+        placeholder={t('searchMember') || 'Rechercher un membre ou cavalier...'}
         count={filtered.length}
         countLabel={t('membersCount')}
         actions={
@@ -162,7 +162,7 @@ export const MembersModule: React.FC<MembersModuleProps> = ({
               type="text" 
               value={searchMember}
               onChange={(e) => setSearchMember(e.target.value)}
-              placeholder={t('searchMember')} 
+              placeholder={t('searchMember') || 'Rechercher un membre ou cavalier...'} 
               className="bg-transparent border-none focus:ring-0 text-sm font-medium placeholder:text-olive/20 w-full"
             />
           </div>

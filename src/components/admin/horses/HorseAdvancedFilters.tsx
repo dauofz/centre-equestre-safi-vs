@@ -56,7 +56,7 @@ export const HorseAdvancedFilters: React.FC<HorseAdvancedFiltersProps> = ({
             type="text" 
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder={t('searchHorse')} 
+            placeholder={t('searchHorse') || 'Rechercher un cheval...'} 
             className="bg-transparent border-none focus:ring-0 text-sm font-medium placeholder:text-olive/20 w-full"
           />
         </div>

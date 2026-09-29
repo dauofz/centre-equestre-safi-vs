@@ -10,8 +10,17 @@ export function useProfileUpdate() {
     if (!user) return;
     try {
       const memberRef = doc(db, COLLECTIONS.MEMBERS, user.uid);
+      const {
+        role,
+        roles,
+        status,
+        isUnpaid,
+        ownedHorses,
+        ownershipStatus,
+        ...safeData
+      } = data || {};
       await updateDoc(memberRef, {
-        ...data,
+        ...safeData,
         updatedAt: serverTimestamp()
       });
     } catch (e) {

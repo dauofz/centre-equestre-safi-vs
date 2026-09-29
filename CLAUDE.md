@@ -1,21 +1,163 @@
-1. Travailler strictement par une seule étape ou un seul micro-lot à la fois.
-2. Avant toute modification, produire un diagnostic factuel.
-3. Ne modifier que les fichiers explicitement autorisés pour l’étape.
-4. Ne jamais supprimer, renommer ou reformater massivement des fichiers sans autorisation.
-5. Avant chaque correction, indiquer les fichiers et fonctions concernés.
-6. Après chaque correction, exécuter les tests réels appropriés.
-7. Ne jamais déclarer une étape terminée sans preuve de test.
-8. Vérifier git diff et git status après chaque modification.
-9. Ne jamais inclure de secrets, tokens, mots de passe ou clés privées.
-10. Toutes les chaînes visibles doivent passer par i18n.
-11. Aucun slug technique, identifiant Firestore ou clé de traduction ne doit apparaître dans l’interface.
-12. Ne pas modifier Firebase ou les règles Firestore sans validation explicite.
-13. Utiliser Plan mode avant toute modification touchant plusieurs fichiers.
-14. Demander confirmation avant d’appliquer un plan.
-15. Fournir à la fin de chaque étape :
-    - les fichiers modifiés ;
-    - les changements exacts ;
-    - les tests exécutés ;
-    - les résultats complets ;
-    - les erreurs restantes ;
-    - git status.
+# Instructions du projet
+
+## Identité du projet
+
+- Nom :
+- Objectif :
+- Type d'application :
+- Environnement :
+- Branche principale :
+- Statut du projet :
+
+## Commandes disponibles
+
+### Installation
+
+```text
+À compléter après vérification.
+```
+
+### Développement
+
+```text
+À compléter après vérification.
+```
+
+### Tests
+
+```text
+À compléter après vérification.
+```
+
+### Lint
+
+```text
+À compléter après vérification.
+```
+
+### Build
+
+```text
+À compléter après vérification.
+```
+
+### Déploiement
+
+```text
+À compléter après vérification.
+```
+
+Ne jamais inventer une commande.
+
+## Structure du projet
+
+```text
+À compléter après exploration.
+```
+
+## Architecture
+
+### Entrée principale
+
+À compléter.
+
+### Modules principaux
+
+À compléter.
+
+### Flux de données
+
+À compléter.
+
+### Authentification et autorisation
+
+À compléter.
+
+### Stockage et base de données
+
+À compléter.
+
+### Services externes
+
+À compléter.
+
+## Conventions
+
+### Nommage
+
+À compléter.
+
+### Composants
+
+À compléter.
+
+### Hooks ou services
+
+À compléter.
+
+### Gestion des erreurs
+
+À compléter.
+
+### i18n
+
+À compléter.
+
+### Accessibilité
+
+À compléter.
+
+## Tests
+
+- Framework :
+- Emplacement :
+- Commandes :
+- Mocks :
+- Environnement :
+- Couverture attendue :
+
+## Données
+
+- Moteur :
+- Version :
+- Schéma :
+- Migrations :
+- Environnement de test :
+- Procédure de sauvegarde :
+- Procédure de retour arrière :
+
+## OpenSpec
+
+- OpenSpec configuré : oui/non
+- Répertoire :
+- Commandes disponibles :
+- Artefacts attendus :
+- Procédure d'archivage :
+
+## Fichiers sensibles
+
+Lister uniquement les catégories et chemins, jamais les secrets.
+
+## Contraintes du projet
+
+À compléter.
+
+## Décisions importantes
+
+Référencer les décisions dans `docs/decisions/`.
+
+## Règles spécifiques
+
+Ajouter uniquement les règles qui ne sont pas déjà dans les instructions
+globales.
+
+## À ne pas modifier
+
+Lister les fichiers, dossiers ou systèmes exclus par défaut.
+
+## Dernière vérification
+
+- Date :
+- Commandes vérifiées :
+- Tests vérifiés :
+- Points restant à confirmer :

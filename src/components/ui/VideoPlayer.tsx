@@ -1,5 +1,5 @@
 import React from 'react';
-import { Play, Pause, RotateCcw, FastForward } from 'lucide-react';
+import { Play, Pause, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
 interface VideoPlayerProps {
@@ -32,8 +32,21 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
 }) => {
   const videoRef = React.useRef<HTMLVideoElement>(null);
   const containerRef = React.useRef<HTMLDivElement>(null);
+  const userPausedRef = React.useRef(false);
   const [isPlaying, setIsPlaying] = React.useState(false);
+  const [isMuted, setIsMuted] = React.useState(muted);
   const [progress, setProgress] = React.useState(0);
+
+  const toggleMute = (e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    setIsMuted(prev => {
+      const next = !prev;
+      if (videoRef.current) {
+        videoRef.current.muted = next;
+      }
+      return next;
+    });
+  };
 
   React.useEffect(() => {
     const video = videoRef.current;
@@ -43,8 +56,10 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            video.play().catch(() => {});
-            setIsPlaying(true);
+            if (!userPausedRef.current) {
+              video.play().catch(() => {});
+              setIsPlaying(true);
+            }
           } else {
             video.pause();
             if (resetOnExit) {
@@ -69,6 +84,21 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     };
   }, [resetOnExit, src]);
 
+  // Clean up playback and audio on component unmount
+  React.useEffect(() => {
+    return () => {
+      if (videoRef.current) {
+        try {
+          videoRef.current.pause();
+          videoRef.current.muted = true;
+          videoRef.current.currentTime = 0;
+        } catch {
+          // ignore
+        }
+      }
+    };
+  }, []);
+
   React.useEffect(() => {
     if (videoRef.current) {
       videoRef.current.playbackRate = playbackSpeed;
@@ -76,13 +106,17 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   }, [playbackSpeed]);
 
   const togglePlay = () => {
-    if (videoRef.current) {
-      if (isPlaying) {
-        videoRef.current.pause();
-      } else {
-        videoRef.current.play();
-      }
-      setIsPlaying(!isPlaying);
+    const video = videoRef.current;
+    if (!video) return;
+
+    if (!video.paused) {
+      video.pause();
+      setIsPlaying(false);
+      userPausedRef.current = true;
+    } else {
+      video.play().catch(() => {});
+      setIsPlaying(true);
+      userPausedRef.current = false;
     }
   };
 
@@ -98,6 +132,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       videoRef.current.currentTime = 0;
       videoRef.current.play();
       setIsPlaying(true);
+      userPausedRef.current = false;
     }
   };
 
@@ -116,13 +151,40 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           "w-full h-full",
           metadata?.fit === 'contain' ? "object-contain" : "object-cover"
         )}
-        muted={muted}
+        muted={isMuted}
         loop={loop}
         playsInline
         onTimeUpdate={handleTimeUpdate}
+        onPlay={() => setIsPlaying(true)}
+        onPause={() => setIsPlaying(false)}
+        onEnded={() => {
+          setIsPlaying(false);
+          if (onFinished) onFinished();
+        }}
       />
 
-      {/* Simplified Overlay Controls - No speed control here per user request */}
+      {/* Quick unmute pill on hover */}
+      <button
+        type="button"
+        onClick={toggleMute}
+        className="absolute top-3 right-3 z-20 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/70 hover:bg-black/90 backdrop-blur-md text-white text-[10px] font-bold border border-white/20 hover:border-gold/50 transition-all opacity-0 group-hover:opacity-100 shadow-xl cursor-pointer"
+        title={isMuted ? "Activer le son" : "Couper le son"}
+        aria-label={isMuted ? "Activer le son" : "Couper le son"}
+      >
+        {isMuted ? (
+          <>
+            <VolumeX className="w-3.5 h-3.5 text-white/80" />
+            <span>Activer le son</span>
+          </>
+        ) : (
+          <>
+            <Volume2 className="w-3.5 h-3.5 text-gold animate-pulse" />
+            <span className="text-gold">Son activé</span>
+          </>
+        )}
+      </button>
+
+      {/* Simplified Overlay Controls */}
       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 p-4">
         <div className="space-y-3">
           {/* Progress Bar */}
@@ -136,6 +198,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <button 
+                type="button"
                 onClick={(e) => { e.stopPropagation(); togglePlay(); }}
                 className="w-8 h-8 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center text-white hover:bg-white/20 transition-colors"
                 title={isPlaying ? "Pause" : "Play"}
@@ -143,11 +206,24 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
               </button>
               <button 
+                type="button"
                 onClick={(e) => { e.stopPropagation(); reset(); }}
                 className="w-8 h-8 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center text-white hover:bg-white/20 transition-colors"
                 title="Reset"
               >
                 <RotateCcw className="w-4 h-4" />
+              </button>
+              <button 
+                type="button"
+                onClick={toggleMute}
+                className={cn(
+                  "w-8 h-8 rounded-full backdrop-blur-md flex items-center justify-center transition-all duration-300",
+                  isMuted ? "bg-white/10 text-white hover:bg-white/20" : "bg-gold/25 text-gold border border-gold/40 shadow-sm shadow-gold/20"
+                )}
+                title={isMuted ? "Activer le son" : "Couper le son"}
+                aria-label={isMuted ? "Activer le son" : "Couper le son"}
+              >
+                {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 animate-pulse" />}
               </button>
             </div>
             

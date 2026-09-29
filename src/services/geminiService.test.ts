@@ -11,7 +11,7 @@ vi.mock('../lib/i18n', () => ({
 const mockFetch = vi.fn();
 vi.stubGlobal('fetch', mockFetch);
 
-import { translateConfig, summarizeHorseHealth } from './geminiService';
+import { translateConfig, summarizeHorseHealth, getSmartClubFallback } from './geminiService';
 
 describe('geminiService', () => {
   beforeEach(() => {
@@ -43,7 +43,7 @@ describe('geminiService', () => {
 
       expect(mockFetch).toHaveBeenCalledWith('/api/gemini', expect.objectContaining({
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: expect.objectContaining({ 'Content-Type': 'application/json' }),
       }));
 
       expect(result.heroTitle_en).toBe('Welcome');
@@ -126,4 +126,34 @@ describe('geminiService', () => {
       expect(result).toBe('gemini.summaryError');
     });
   });
+
+  describe('getSmartClubFallback', () => {
+    it('should return pricing details for pricing queries', () => {
+      const result = getSmartClubFallback('Quels sont vos tarifs ?');
+      expect(result).toBeTruthy();
+      expect(result).toContain('300 MAD');
+      expect(result).toContain('1 200 MAD');
+      expect(result).toContain('3 500 MAD');
+    });
+
+    it('should return opening hours for schedule queries', () => {
+      const result = getSmartClubFallback('Quels sont vos horaires ?');
+      expect(result).toBeTruthy();
+      expect(result).toContain('08h30 à 18h30');
+      expect(result).toContain('Lundi');
+    });
+
+    it('should return horses info for cavalerie queries', () => {
+      const result = getSmartClubFallback('Parlez-moi des chevaux');
+      expect(result).toBeTruthy();
+      expect(result).toContain('Pur-sang Arabes');
+      expect(result).toContain('Barbes');
+    });
+
+    it('should return null for unrelated queries', () => {
+      const result = getSmartClubFallback('Quelle est la météo à Tokyo ?');
+      expect(result).toBeNull();
+    });
+  });
 });
+

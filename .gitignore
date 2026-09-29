@@ -38,6 +38,11 @@ coverage/
 stats.html
 audit_keys.txt
 
+# Migration artifacts & data backups
+migrations/backups/
+migrations/reports/
+migrations/state/
+
 # Backups & scratch
 *.backup
 *.bak*

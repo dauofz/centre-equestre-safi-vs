@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MotionLazy } from '../../ui/MotionLazy';
 import {
@@ -51,6 +51,7 @@ export const ShowcaseManager: React.FC = () => {
     handleDragEnd,
     handleSelectType,
     handleSaveSection,
+    handleSaveSectionKeepOpen,
     handleDeleteSection,
     handleMoveUp,
     handleMoveDown,
@@ -58,6 +59,13 @@ export const ShowcaseManager: React.FC = () => {
     handleToggleActive,
     handlePublishAll
   } = useShowcaseActions(rawSections);
+
+  const handleLiveUpdate = useCallback((updated: ShowcaseSection) => {
+    setRawSections((prev) =>
+      prev.map((s) => (s.id === updated.id ? updated : s))
+    );
+    setPageDirtySections((prev) => new Set(prev).add(updated.id));
+  }, [setRawSections]);
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -445,6 +453,8 @@ export const ShowcaseManager: React.FC = () => {
           <SectionEditor
             section={editingSection}
             onSave={handleSaveSection}
+            onSaveAndKeepOpen={handleSaveSectionKeepOpen}
+            onLiveUpdate={handleLiveUpdate}
             onCancel={() => setEditingSection(null)}
           />
         )}

@@ -236,22 +236,28 @@ export function AssetUpload({
             </div>
           </div>
         ) : (
-          <div className="flex flex-col items-center gap-3 text-center">
+          <div className="flex flex-col items-center justify-center p-3 text-center h-full w-full">
             {isProcessing ? (
               <div className="flex flex-col items-center gap-2">
-                <Loader2 className="w-10 h-10 text-gold animate-spin" />
-                <p className="text-[9px] font-black uppercase tracking-widest text-gold">{t('processing')}</p>
+                <Loader2 className="w-8 h-8 text-gold animate-spin" />
+                <p className="text-[9px] font-black uppercase tracking-widest text-gold">{t('processing') || "Traitement..."}</p>
               </div>
             ) : (
-              <>
-                <div className="w-16 h-16 rounded-[40%] bg-gold/10 flex items-center justify-center text-gold group-hover:scale-110 transition-transform duration-500">
-                  {type === 'video' ? <FileVideo className="w-7 h-7" /> : <Upload className="w-7 h-7" />}
+              <div className="flex flex-col items-center justify-center gap-2 max-w-full">
+                <div className="w-12 h-12 rounded-[36%] bg-gold/10 flex items-center justify-center text-gold group-hover:scale-110 transition-transform duration-300 shrink-0">
+                  {type === 'video' ? <FileVideo className="w-5 h-5" /> : <Upload className="w-5 h-5" />}
                 </div>
-                <div className="space-y-1">
-                  <p className="text-xs font-black text-olive">{t('clickOrDrop')}</p>
-                  <p className="text-[9px] font-medium text-olive/40 uppercase tracking-tight">{type === 'image' ? t('formatPhotoAccepted') : type === 'video' ? t('formatVideoAccepted') : t('formatPhotoVideoAccepted')}</p>
+                <div className="space-y-0.5 max-w-full px-2">
+                  <p className="text-xs font-black text-olive leading-tight">{t('clickOrDrop') || "Cliquez ou déposez"}</p>
+                  <p className="text-[8px] font-bold text-olive/40 uppercase tracking-tight leading-tight line-clamp-1">
+                    {type === 'image' 
+                      ? (t('formatPhotoAccepted') || "Format photo accepté") 
+                      : type === 'video' 
+                      ? (t('formatVideoAccepted') || "Format vidéo accepté") 
+                      : (t('formatPhotoVideoAccepted') || "Format accepté")}
+                  </p>
                 </div>
-              </>
+              </div>
             )}
           </div>
         )}

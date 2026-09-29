@@ -1,11 +1,30 @@
 import express from "express";
 import path from "path";
-import { createServer as createViteServer } from "vite";
+import fs from "fs";
+import { createServer as createViteServer, loadEnv } from "vite";
 import { GoogleGenAI } from "@google/genai";
 
 async function startServer() {
   const app = express();
   const PORT = 3080;
+
+  // Load environment variables from .env files
+  const env = loadEnv(process.env.NODE_ENV || "development", process.cwd(), "");
+  for (const [key, value] of Object.entries(env)) {
+    if (!process.env[key]) {
+      process.env[key] = value;
+    }
+  }
+
+  function getGeminiApiKey(req?: express.Request): string | undefined {
+    const headerKey = req?.headers["x-gemini-key"] as string | undefined;
+    const bodyKey = req?.body?.apiKey as string | undefined;
+    const key = headerKey || bodyKey || process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY || env.GEMINI_API_KEY || env.VITE_GEMINI_API_KEY;
+    if (!key || key.trim() === '' || key === 'votre_gemini_api_key_ici') {
+      return undefined;
+    }
+    return key.trim();
+  }
 
   app.use(express.json());
 
@@ -20,6 +39,77 @@ async function startServer() {
     res.setHeader("X-Frame-Options", "SAMEORIGIN");
     res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
     next();
+  });
+
+  // Check Gemini Status
+  app.get("/api/gemini/status", (req, res) => {
+    const key = getGeminiApiKey(req);
+    res.json({
+      configured: Boolean(key && key.length > 15),
+      model: "gemini-flash-lite-latest",
+    });
+  });
+
+  // Configure & Validate Gemini API Key
+  app.post("/api/gemini/config", async (req, res) => {
+    try {
+      const { apiKey } = req.body;
+      if (!apiKey || typeof apiKey !== "string" || apiKey.trim().length < 15) {
+        return res.status(400).json({ error: "Clé API manquante ou trop courte. Fournissez une clé Google Gemini valide." });
+      }
+
+      const trimmedKey = apiKey.trim();
+
+      // Test key validity with Google Gemini API directly
+      const testRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key=${trimmedKey}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: 'ping' }] }]
+        }),
+        signal: AbortSignal.timeout(8000),
+      });
+
+      if (!testRes.ok) {
+        const errJson = await testRes.json().catch(() => ({}));
+        const msg = errJson?.error?.message || `Erreur Google (${testRes.status})`;
+        return res.status(400).json({ error: `La clé API Google n'est pas valide : ${msg}` });
+      }
+
+      // Update runtime memory
+      process.env.GEMINI_API_KEY = trimmedKey;
+      process.env.VITE_GEMINI_API_KEY = trimmedKey;
+      env.GEMINI_API_KEY = trimmedKey;
+      env.VITE_GEMINI_API_KEY = trimmedKey;
+
+      // Persist to .env file
+      const envPath = path.join(process.cwd(), '.env');
+      let envContent = '';
+      if (fs.existsSync(envPath)) {
+        envContent = fs.readFileSync(envPath, 'utf-8');
+      }
+
+      if (envContent.includes('VITE_GEMINI_API_KEY=')) {
+        envContent = envContent.replace(/VITE_GEMINI_API_KEY=.*/g, `VITE_GEMINI_API_KEY=${trimmedKey}`);
+      } else {
+        envContent += `\nVITE_GEMINI_API_KEY=${trimmedKey}\n`;
+      }
+
+      if (envContent.includes('GEMINI_API_KEY=')) {
+        envContent = envContent.replace(/GEMINI_API_KEY=.*/g, `GEMINI_API_KEY=${trimmedKey}`);
+      } else {
+        envContent += `GEMINI_API_KEY=${trimmedKey}\n`;
+      }
+
+      fs.writeFileSync(envPath, envContent, 'utf-8');
+
+      res.json({ success: true, message: "Clé Google Gemini validée et activée avec succès !" });
+    } catch (err: any) {
+      console.error("Gemini Key Validation Error:", err);
+      res.status(400).json({ 
+        error: `La clé API Google n'est pas valide : ${err.message || 'Erreur d\'authentification auprès de Google'}` 
+      });
+    }
   });
 
   // Gemini API Proxy (Secured & Rate-limited)
@@ -58,32 +148,81 @@ async function startServer() {
         return res.status(400).json({ error: "Le contenu dépasse la taille maximale autorisée (50 KB)" });
       }
 
-      // 3. Model whitelisting
-      const ALLOWED_MODELS = ["gemini-2.0-flash", "gemini-1.5-flash", "gemini-1.5-pro"];
-      const targetModel = model && ALLOWED_MODELS.includes(model) ? model : "gemini-2.0-flash";
+      // 3. Model whitelisting - prioritizing ultra-fast flash-lite
+      const ALLOWED_MODELS = [
+        "gemini-flash-lite-latest",
+        "gemini-flash-latest",
+        "gemini-3.8-flash",
+        "gemini-3.1-flash-lite",
+        "gemini-2.5-flash",
+      ];
+      const targetModel = model && ALLOWED_MODELS.includes(model) ? model : "gemini-flash-lite-latest";
 
-      if (!process.env.GEMINI_API_KEY) {
-        return res.status(500).json({ error: "GEMINI_API_KEY is not configured" });
+      const apiKey = getGeminiApiKey(req);
+      if (!apiKey) {
+        return res.status(503).json({ 
+          error: "Clé Google Gemini non configurée. Veuillez renseigner votre clé API Google Gemini pour obtenir des réponses réelles et logiques." 
+        });
       }
 
-      const ai = new GoogleGenAI({ 
-        apiKey: process.env.GEMINI_API_KEY,
-        httpOptions: {
-          headers: {
-            'User-Agent': 'aistudio-build',
+      // Format payload for Google REST API
+      const formattedContents = typeof contents === 'string'
+        ? [{ role: 'user', parts: [{ text: contents }] }]
+        : (Array.isArray(contents) ? contents.map((c: any) => ({
+            role: c.role === 'assistant' || c.role === 'model' ? 'model' : 'user',
+            parts: Array.isArray(c.parts) ? c.parts : [{ text: c.content || c.parts?.text || String(c) }]
+          })) : [{ role: 'user', parts: [{ text: String(contents) }] }]);
+
+      const reqBody: any = {
+        contents: formattedContents,
+      };
+
+      if (systemInstruction) {
+        reqBody.system_instruction = {
+          parts: [{ text: String(systemInstruction).slice(0, 5000) }]
+        };
+      }
+
+      const MODELS_TO_TRY = [
+        targetModel,
+        "gemini-flash-lite-latest",
+        "gemini-3.8-flash",
+        "gemini-flash-latest",
+      ];
+      const uniqueModels = [...new Set(MODELS_TO_TRY)];
+      let lastErr: any = null;
+      let responseText = "";
+
+      for (const m of uniqueModels) {
+        try {
+          const apiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${apiKey}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(reqBody),
+            signal: AbortSignal.timeout(10000),
+          });
+
+          if (apiRes.ok) {
+            const data: any = await apiRes.json();
+            const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (text) {
+              responseText = text;
+              break;
+            }
+          } else {
+            const errData: any = await apiRes.json().catch(() => ({}));
+            lastErr = new Error(errData?.error?.message || `Google API error ${apiRes.status}`);
           }
+        } catch (err: any) {
+          lastErr = err;
         }
-      });
+      }
 
-      const response = await ai.models.generateContent({
-        model: targetModel,
-        contents,
-        config: {
-          systemInstruction: systemInstruction ? String(systemInstruction).slice(0, 5000) : undefined
-        }
-      });
+      if (!responseText && lastErr) {
+        throw lastErr;
+      }
 
-      res.json({ text: response.text });
+      res.json({ text: responseText });
     } catch (error: unknown) {
       console.error("Gemini API Error:", error);
       res.status(500).json({ error: error instanceof Error ? error.message : "Internal Server Error" });

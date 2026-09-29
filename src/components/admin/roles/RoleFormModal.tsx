@@ -107,7 +107,7 @@ export const RoleFormModal: React.FC<RoleFormModalProps> = ({
                 required
                 value={editingRole?.name || ''}
                 onChange={e => onChange({ ...editingRole, name: e.target.value })}
-                placeholder={t('roleNamePlaceholder')}
+                placeholder={t('roleNamePlaceholder') || 'Ex : Comptable, Moniteur Senior...'}
                 className="w-full bg-white rounded-3xl border-none focus:ring-2 focus:ring-gold py-4 px-6 text-olive font-bold"
               />
             </div>

@@ -94,7 +94,7 @@ export const HorseList: React.FC<HorseListProps> = ({
         sortBy={sortBy}
         setSortBy={setSortBy}
         sortOptions={sortOptions}
-        placeholder={t('searchHorse')}
+        placeholder={t('searchHorse') || t('horses.searchHorse') || "Rechercher un cheval..."}
         count={filteredHorses.length}
         countLabel={t('horsesCount')}
         actions={
@@ -145,7 +145,7 @@ export const HorseList: React.FC<HorseListProps> = ({
               type="text" 
               value={search}
               onChange={(e) => onSearchChange ? onSearchChange(e.target.value) : setLocalSearch(e.target.value)}
-              placeholder={t('searchHorse')} 
+              placeholder={t('searchHorse') || t('horses.searchHorse') || "Rechercher un cheval..."} 
               className="bg-transparent border-none focus:ring-0 text-sm font-medium placeholder:text-olive/20 w-full"
             />
           </div>

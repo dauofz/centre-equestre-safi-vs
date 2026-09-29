@@ -43,7 +43,7 @@
     "healthStatusHelp": "Un indicateur visuel pour l'équipe sur le terrain.",
     "healthy": "En pleine forme",
     "resting": "Au repos",
-    "injured": "En soins",
+    "injured": "En soins / Blessé",
     "treatment": "En traitement",
     "critical": "Urgent / Alerte",
     "addHorseAction": "Ajouter un Cheval",
@@ -60,7 +60,12 @@
       "passportFormat": "Le numéro de passeport n'est pas valide",
       "heightPositive": "La taille doit être un nombre positif"
     },
-    "identity": "Identity"
+    "identity": "Identité & Informations Générales",
+    "identityTitle": "Identité & Informations Générales",
+    "sirePlaceholder": "Nom du père...",
+    "damPlaceholder": "Nom de la mère...",
+    "statusActive": "Actif / En activité",
+    "retired": "Retraité"
   },
   "health": "Santé",
   "hoofCare": "Ferrure & Sabots",
@@ -204,5 +209,12 @@
   "card_feeding_title": "Alimentation & Régime",
   "card_work_title": "Travail & Séances",
   "card_skills_title": "Compétences",
-  "card_behavior_title": "Comportement & Notes"
+  "card_behavior_title": "Comportement & Notes",
+  "feedNotes": "Notes sur la ration",
+  "criticalNotes": "Points de vigilance",
+  "healthNotes": "Notes de santé",
+  "nextVaccine": "Prochain vaccin",
+  "nextDeworming": "Prochain vermifuge",
+  "owner": "Propriétaire",
+  "comportement": "Comportement"
 }

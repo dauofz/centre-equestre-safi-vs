@@ -58,8 +58,11 @@ export function getHorseValidationSchema(t: TFunction) {
       }),
 
     ownerType: z
-      .string()
-      .min(1, { message: t('modals.validation.ownerTypeRequired') || 'Le type de propriété est obligatoire' }),
+      .preprocess((val) => (val === 'Club' ? 'CES' : val), z.enum(['CES', 'Private']))
+      .default('CES'),
+
+    ownerId: z.string().nullable().optional(),
+    owner: z.string().nullable().optional(),
 
     // === SANTÉ ===
     healthStatus: z

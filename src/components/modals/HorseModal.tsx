@@ -9,6 +9,7 @@ import { HorseForm } from './HorseForm';
 import { ModalShell } from './ModalShell';
 import { useNotifications } from '../../context/NotificationContext';
 import { getHorseValidationSchema, type HorseFormValues } from '../../lib/validation';
+import { HorseOwnershipService } from '../../services/horseOwnershipService';
 
 interface HorseModalProps {
   isOpen: boolean;
@@ -116,15 +117,12 @@ export function HorseModal({ isOpen, onClose, data }: HorseModalProps) {
     setLoading(true);
     setError(null);
     try {
-      const horseData = {
-        ...formValues,
-        updatedAt: serverTimestamp(),
-      };
-      if (data?.id) {
-        await setDoc(doc(db, 'horses', data.id), horseData, { merge: true });
-      } else {
-        await addDoc(collection(db, 'horses'), { ...horseData, createdAt: serverTimestamp() });
-      }
+      await HorseOwnershipService.saveHorse(
+        db,
+        data?.id,
+        formValues,
+        data?.ownerId
+      );
       setIsSuccess(true);
       setTimeout(() => {
         onClose();
@@ -163,7 +161,7 @@ export function HorseModal({ isOpen, onClose, data }: HorseModalProps) {
       onConfirm: async () => {
         setLoading(true);
         try {
-          await deleteDoc(doc(db, 'horses', data.id));
+          await HorseOwnershipService.deleteHorse(db, data.id);
           showNotification({ message: t('deleteSuccess') });
           onClose();
         } catch (err) {

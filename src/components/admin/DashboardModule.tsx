@@ -141,7 +141,7 @@ export const DashboardModule: React.FC<any> = ({
         sortBy=""
         setSortBy={() => {}}
         sortOptions={[]}
-        placeholder={t('dashboard.searchCockpit')}
+        placeholder={t('dashboard.searchCockpit') || 'Rechercher un module, action ou raccourci...'}
       />
       
       <MotionLazy component="AnimatePresence">

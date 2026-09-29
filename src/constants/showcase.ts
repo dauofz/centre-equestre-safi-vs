@@ -25,33 +25,6 @@ export const DEFAULT_MEDIA = {
 };
 
 /**
- * User-facing labels for section types (French/métier, no technical slugs).
- * These match the i18n keys in public/locales/fr/showcase.json → admin.vitrine.typeXxx
- */
-export const SECTION_TYPE_LABELS: Record<string, string> = {
-  hero_fullscreen: "Carte d'en-tête (Hero Plein Écran)",
-  values_marquee: 'Défilement Valeurs',
-  bento_services: 'Services Bento',
-  heritage_split: 'Héritage Divisé',
-  masonry_gallery: 'Galerie Masonry',
-  pricing_tiers: 'Niveaux de Tarifs',
-  testimonial_carousel: 'Carrousel Témoignages',
-  cta_dark: 'CTA Sombre',
-  footer_modular: 'Pied de Page Modulaire',
-  news_section: 'Section Actualités',
-};
-
-/**
- * User-facing labels for container widths (French/métier).
- */
-export const WIDTH_PRESETS: Array<{ key: string; label: string }> = [
-  { key: 'narrow', label: 'Étroit' },
-  { key: 'standard', label: 'Standard' },
-  { key: 'wide', label: 'Large' },
-  { key: 'full', label: 'Pleine largeur' },
-];
-
-/**
  * Database Collection Names
  * Centralized to prevent hardcoded collection name leaks throughout the app
  */
@@ -60,18 +33,84 @@ export const COLLECTIONS = {
 } as const;
 
 /**
- * List of fields in the showcase section `content` that are multilingual.
- * Used for initialization and cleaning of language objects.
+ * Multilingual Fields
+ * Fields that require translation in multilingual content
  */
 export const mlFields = [
   'title',
   'subtitle',
-  'body',
   'badge',
+  'body',
   'ctaLabel',
-  'ctaLink',
   'cta2Label',
-  'cta2Link',
-  'brandSlogan',
-  'copyright',
 ] as const;
+
+import type { SectionType } from '../types/showcase';
+
+/**
+ * Per-section multilingual fields mapping
+ * Avoids injecting empty/irrelevant multilingual keys into cards
+ */
+export const SECTION_ML_FIELDS: Record<SectionType, readonly string[]> = {
+  hero_fullscreen: ['title', 'subtitle', 'badge', 'ctaLabel', 'cta2Label'],
+  values_marquee: ['title'],
+  bento_services: ['title', 'subtitle', 'badge'],
+  heritage_split: ['title', 'subtitle', 'badge', 'body', 'ctaLabel'],
+  masonry_gallery: ['title', 'subtitle', 'badge'],
+  pricing_tiers: ['title', 'subtitle', 'badge'],
+  testimonial_carousel: ['title', 'subtitle', 'badge'],
+  cta_dark: ['title', 'subtitle', 'badge', 'ctaLabel', 'cta2Label'],
+  footer_modular: ['title', 'subtitle', 'body'],
+  news_section: ['title', 'subtitle', 'badge'],
+} as const;
+
+export function getSectionMlFields(type?: SectionType | string): readonly string[] {
+  if (type && type in SECTION_ML_FIELDS) {
+    return SECTION_ML_FIELDS[type as SectionType];
+  }
+  return mlFields;
+}
+
+/**
+ * Width Presets
+ * Available container width options for sections
+ */
+export const WIDTH_PRESETS = [
+  { key: 'narrow', label: 'Étroit' },
+  { key: 'standard', label: 'Standard' },
+  { key: 'wide', label: 'Large' },
+  { key: 'full', label: 'Plein écran' },
+] as const;
+
+/**
+ * Section Type Labels
+ * Display names for each section type in the admin interface
+ */
+export const SECTION_TYPE_LABELS = {
+  hero_fullscreen: 'Hero plein écran',
+  values_marquee: 'Valeurs défilantes',
+  bento_services: 'Services Bento',
+  heritage_split: 'Héritage dividido',
+  masonry_gallery: 'Galerie en maçonnerie',
+  pricing_tiers: 'Formules & Tarifs',
+  testimonial_carousel: 'Témoignages défilants',
+  cta_dark: 'Appel à l\'action',
+  footer_modular: 'Pied de page modulaire',
+  news_section: 'Actualités',
+} as const;
+
+/** Default fallback anchor IDs for each section type */
+export const DEFAULT_SECTION_ANCHORS: Record<string, string> = {
+  hero_fullscreen: 'hero',
+  values_marquee: 'valeurs',
+  bento_services: 'services',
+  heritage_split: 'heritage',
+  masonry_gallery: 'galerie',
+  pricing_tiers: 'tarifs',
+  testimonial_carousel: 'avis',
+  news_section: 'actualites',
+  cta_dark: 'contact',
+  footer_modular: 'pied-de-page',
+};
+
+

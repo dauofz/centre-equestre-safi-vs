@@ -113,7 +113,7 @@ export const PaymentSection: React.FC<PaymentSectionProps> = ({
             </div>
             <input 
               className="w-full bg-[#FAFAF8] rounded-xl border-none h-14 px-4 font-bold text-olive text-sm"
-              placeholder={t('modals.internalNotesPlaceholder')}
+              placeholder={t('modals.referencePlaceholder') || "Ex : REF-2024-001"}
               value={formData.payment?.reference || ''}
               onChange={e => setFormData({
                 ...formData, 

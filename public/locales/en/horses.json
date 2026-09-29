@@ -1,6 +1,12 @@
 {
   "modals": {
-    "identity": "Identity"
+    "identity": "Identity & General Information",
+    "identityTitle": "Identity & General Information",
+    "sirePlaceholder": "Sire's name...",
+    "damPlaceholder": "Dam's name...",
+    "statusActive": "Active",
+    "retired": "Retired",
+    "injured": "Under care / Injured"
   },
   "health": "Health",
   "hoofCare": "Hoof Care",

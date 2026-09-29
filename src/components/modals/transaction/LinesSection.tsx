@@ -113,7 +113,7 @@ export const LinesSection: React.FC<LinesSectionProps> = ({
                   </div>
                   <input 
                     required
-                    placeholder={t('modals.designation')}
+                    placeholder={t('modals.designationPlaceholder') || t('modals.designation') || "Ex : Pension mensuelle, Stage voltige..."}
                     className="w-full bg-transparent border-0 p-0 font-bold text-sm text-olive placeholder:text-olive/20 focus:ring-0"
                     value={line.designation}
                     onChange={e => updateLine(line.id, { designation: e.target.value })}

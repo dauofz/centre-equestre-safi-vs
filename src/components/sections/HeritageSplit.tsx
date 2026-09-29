@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { ActiveSection, MultilingualContent } from '../../types/showcase';
 import { motion, useScroll, useTransform, useReducedMotion } from 'motion/react';
 import { Button } from '../ui/Button';
@@ -13,6 +13,34 @@ const HeritageSplit: React.FC<{ section: ActiveSection; isPreview?: boolean }> =
   const prefersReducedMotion = useReducedMotion();
   const containerRef = useRef<HTMLDivElement>(null);
   const [errorCount, setErrorCount] = useState(0);
+  const [isMuted, setIsMuted] = useState(true);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  const toggleSound = useCallback(() => {
+    setIsMuted((prev) => {
+      const next = !prev;
+      if (videoRef.current) {
+        videoRef.current.muted = next;
+        videoRef.current.volume = next ? 0 : 1;
+      }
+      return next;
+    });
+  }, []);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (videoRef.current) {
+        try {
+          videoRef.current.pause();
+          videoRef.current.muted = true;
+          videoRef.current.currentTime = 0;
+        } catch {
+          // ignore
+        }
+      }
+    };
+  }, []);
 
   // Parallax logic for image
   const { scrollYProgress } = useScroll({
@@ -144,21 +172,47 @@ const HeritageSplit: React.FC<{ section: ActiveSection; isPreview?: boolean }> =
 
                 if (media?.type === 'video' && media?.url) {
                   return (
-                    <video
-                      key={media.url}
-                      src={media.url}
-                      autoPlay
-                      muted
-                      loop
-                      playsInline
-                      onLoadedData={() => setIsLoaded(true)}
-                      className={cn(
-                        "w-full h-full transition-all duration-1000 ease-out",
-                        fitMode === 'contain' ? "object-contain" : "object-cover",
-                        positionClass,
-                        isLoaded ? "opacity-100 scale-100" : "opacity-0 scale-110"
-                      )}
-                    />
+                    <div className="relative w-full h-full group overflow-hidden">
+                      <video
+                        ref={videoRef}
+                        key={media.url}
+                        src={media.url}
+                        autoPlay
+                        muted={isMuted}
+                        loop
+                        playsInline
+                        onLoadedData={() => setIsLoaded(true)}
+                        className={cn(
+                          "w-full h-full transition-all duration-1000 ease-out",
+                          fitMode === 'contain' ? "object-contain" : "object-cover",
+                          positionClass,
+                          isLoaded ? "opacity-100 scale-100" : "opacity-0 scale-110"
+                        )}
+                      />
+                      {/* Sound toggle button */}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleSound();
+                        }}
+                        className="absolute bottom-4 right-4 z-20 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/70 hover:bg-black/90 backdrop-blur-md border border-white/20 hover:border-gold text-white text-xs font-semibold tracking-wider transition-all duration-300 shadow-lg cursor-pointer"
+                        title={isMuted ? "Activer le son" : "Couper le son"}
+                        aria-label={isMuted ? "Activer le son" : "Couper le son"}
+                      >
+                        {isMuted ? (
+                          <>
+                            <LucideIcons.VolumeX className="w-3.5 h-3.5 text-white/80" />
+                            <span className="text-[11px]">Activer le son</span>
+                          </>
+                        ) : (
+                          <>
+                            <LucideIcons.Volume2 className="w-3.5 h-3.5 text-gold animate-pulse" />
+                            <span className="text-[11px] text-gold">Son activé</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
                   );
                 }
 

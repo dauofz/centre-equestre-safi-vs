@@ -92,7 +92,7 @@ export const StaffModule: React.FC<StaffModuleProps> = ({
         sortBy={sortBy}
         setSortBy={setSortBy}
         sortOptions={sortOptions}
-        placeholder={t('searchStaff')}
+        placeholder={t('searchStaff') || t('admin.searchStaff') || "Rechercher un membre du staff..."}
         count={filtered.length}
         countLabel={t('staffAccountsCount')}
         actions={
@@ -143,7 +143,7 @@ export const StaffModule: React.FC<StaffModuleProps> = ({
               type="text" 
               value={searchStaff}
               onChange={(e) => setSearchStaff(e.target.value)}
-              placeholder={t('searchStaff')} 
+              placeholder={t('searchStaff') || t('admin.searchStaff') || "Rechercher un membre du staff..."} 
               className="bg-transparent border-none focus:ring-0 text-sm font-medium placeholder:text-olive/20 w-full"
             />
           </div>

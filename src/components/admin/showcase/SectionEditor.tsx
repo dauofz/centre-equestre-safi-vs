@@ -19,11 +19,19 @@ import { ValuesMarqueeTab } from './tabs/ValuesMarqueeTab';
 interface SectionEditorProps {
   section: Partial<ShowcaseSection>;
   onSave: (section: ShowcaseSection) => void;
+  onSaveAndKeepOpen?: (section: ShowcaseSection) => Promise<void> | void;
+  onLiveUpdate?: (section: ShowcaseSection) => void;
   onCancel: () => void;
   isAdmin?: boolean;
 }
 
-export const SectionEditor: React.FC<SectionEditorProps> = ({ section, onSave, onCancel }) => {
+export const SectionEditor: React.FC<SectionEditorProps> = ({
+  section,
+  onSave,
+  onSaveAndKeepOpen,
+  onLiveUpdate,
+  onCancel
+}) => {
   const { t } = useTranslation('showcase');
   const { t: tc } = useTranslation('common');
   const { vitrineLangs } = useAvailableLanguages();
@@ -33,6 +41,8 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ section, onSave, o
     activeTab, setActiveTab,
     showLivePreview, setShowLivePreview,
     isSaving,
+    isLiveSyncEnabled, setIsLiveSyncEnabled,
+    justSaved,
     editedSection, setEditedSection,
     handleContentChange,
     handleNestedContentChange,
@@ -42,10 +52,11 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ section, onSave, o
     handleRemoveItem,
     handleItemChange,
     handleSave,
-  } = useSectionEditor(section);
+    handleSaveKeepOpen,
+  } = useSectionEditor(section, onLiveUpdate);
 
   return (
-    <div className="fixed inset-y-0 left-0 z-[100] flex flex-col w-480 bg-white">
+    <div className="fixed inset-0 z-[100] flex flex-col bg-white">
         <div className="h-20 border-b border-stone-100 px-8 flex items-center justify-between bg-white backdrop-blur-xl">
           <div className="flex items-center gap-6">
             <div className="flex flex-col">
@@ -75,6 +86,22 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ section, onSave, o
             </div>
           </div>
           <div className="flex items-center gap-3">
+            {/* Real-time sync badge / toggle */}
+            <button
+              type="button"
+              onClick={() => setIsLiveSyncEnabled(!isLiveSyncEnabled)}
+              title={isLiveSyncEnabled ? "Synchronisation en temps réel activée (modifications immédiates)" : "Activer la synchronisation en temps réel"}
+              className={cn(
+                "flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-[9px] font-black uppercase tracking-wider transition-all border",
+                isLiveSyncEnabled
+                  ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                  : "bg-stone-50 text-stone-400 border-stone-200 hover:bg-stone-100"
+              )}
+            >
+              <span className={cn("w-2 h-2 rounded-full", isLiveSyncEnabled ? "bg-emerald-500 animate-pulse" : "bg-stone-400")} />
+              <span>{isLiveSyncEnabled ? t('admin:vitrine.realTimeSync', { defaultValue: 'Temps réel' }) : t('admin:vitrine.pausedSync', { defaultValue: 'En pause' })}</span>
+            </button>
+
             <Button
               variant="ghost"
               size="sm"
@@ -84,27 +111,62 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ section, onSave, o
               {showLivePreview ? <Icon name="EyeOff" className="w-4 h-4 mr-2" /> : <Icon name="Eye" className="w-4 h-4 mr-2" />}
               {showLivePreview ? t('admin:vitrine.hidePreview') : t('admin:vitrine.showPreview')}
             </Button>
+
             <Button variant="ghost" size="sm" onClick={onCancel} className="rounded-2xl">
               <Icon name="X" className="w-4 h-4 mr-2" /> {tc('cancel')}
             </Button>
-            <div className="flex items-center gap-3">
-                            {JSON.stringify(section) !== JSON.stringify(editedSection) && (
+
+            <div className="flex items-center gap-2">
+              {JSON.stringify(section) !== JSON.stringify(editedSection) && (
                 <div className="flex items-center gap-1.5 px-2.5 py-1 bg-amber-50 border border-amber-200 rounded-full">
                   <div className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                   <span className="text-[7px] font-black uppercase tracking-widest text-amber-600">{t('admin:vitrine.unsavedChanges', { defaultValue: 'Non sauvegardé' })}</span>
                 </div>
               )}
-              {/* Indicateur passif de modifications — non cliquable, non flottant */}
-              <Button size="sm" onClick={() => {
-                // console.log('🔍 [PIPELINE:SECTION_EDITOR] section avant sauvegarde:', JSON.stringify({
-                //   id: (editedSection as any)?.id,
-                //   type: editedSection.type,
-                //   data: (editedSection as any)?.data,
-                //   dataItems: (editedSection as any)?.data?.items?.map((i: any) => i.label) || [],
-                //   hasDataField: (editedSection as any)?.data !== undefined,
-                // }, null, 2));
-                handleSave(onSave);
-              }} disabled={isSaving} className="bg-stone-900 text-white border-none rounded-2xl px-8 shadow-xl shadow-stone-900">
+
+              {/* Bouton Appliquer (Enregistrer sans quitter le formulaire) */}
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  handleSaveKeepOpen(onSaveAndKeepOpen || (async (s) => onSave(s)));
+                }}
+                disabled={isSaving}
+                className={cn(
+                  "rounded-2xl border-stone-200 font-bold transition-all px-4",
+                  justSaved ? "bg-emerald-50 text-emerald-700 border-emerald-300 shadow-sm" : "hover:bg-stone-50 text-stone-800"
+                )}
+                title="Enregistrer les modifications sans fermer le formulaire"
+              >
+                {justSaved ? (
+                  <>
+                    <Icon name="Check" className="w-4 h-4 mr-1.5 text-emerald-600" />
+                    <span className="text-emerald-700">{t('admin:vitrine.applied', { defaultValue: 'Appliqué !' })}</span>
+                  </>
+                ) : isSaving ? (
+                  <>
+                    <Icon name="Globe" className="w-4 h-4 mr-1.5 animate-spin" />
+                    <span>{t('admin:vitrine.saving', { defaultValue: 'Enregistrement…' })}</span>
+                  </>
+                ) : (
+                  <>
+                    <Icon name="Check" className="w-4 h-4 mr-1.5 text-gold" />
+                    <span>{t('admin:vitrine.apply', { defaultValue: 'Appliquer' })}</span>
+                  </>
+                )}
+              </Button>
+
+              {/* Bouton Enregistrer (enregistrer et fermer) */}
+              <Button
+                size="sm"
+                onClick={() => {
+                  handleSave(onSave);
+                }}
+                disabled={isSaving}
+                className="bg-stone-900 text-white border-none rounded-2xl px-6 shadow-xl shadow-stone-900 hover:bg-stone-800"
+                title="Enregistrer et quitter le formulaire"
+              >
                 {isSaving ? (
                   <Icon name="Globe" className="w-4 h-4 mr-2 animate-spin" />
                 ) : (
@@ -112,9 +174,9 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ section, onSave, o
                 )}
                 {tc('save')}
               </Button>
-              </div>
             </div>
           </div>
+        </div>
         <div className="flex-1 flex overflow-hidden">
           <div className="w-24 border-r border-stone-50 flex flex-col items-center py-12 gap-8 bg-stone-50">
             {(() => {

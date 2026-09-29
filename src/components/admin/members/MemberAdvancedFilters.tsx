@@ -57,7 +57,7 @@ export const MemberAdvancedFilters: React.FC<MemberAdvancedFiltersProps> = ({
             type="text" 
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder={t('searchMember')} 
+            placeholder={t('searchMember') || 'Rechercher un membre ou cavalier...'} 
             className="bg-transparent border-none focus:ring-0 text-sm font-medium placeholder:text-olive/20 w-full"
           />
         </div>

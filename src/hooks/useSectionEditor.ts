@@ -2,16 +2,20 @@ import { useState, useEffect, useCallback } from 'react';
 import { ShowcaseSection } from '../types/showcase';
 import { useAvailableLanguages } from './useAvailableLanguages';
 import { initMultilingualContent, stripInactiveLanguages } from '../utils/multilingual';
-import { mlFields } from '../constants/showcase';
+import { mlFields, getSectionMlFields } from '../constants/showcase';
 import { vitrineLangCodes } from '../config/vitrineLanguages';
 
-export function useSectionEditor(section: Partial<ShowcaseSection>) {
+export function useSectionEditor(
+  section: Partial<ShowcaseSection>,
+  onLiveUpdate?: (section: ShowcaseSection) => void
+) {
   const { vitrineLangs } = useAvailableLanguages();
+  const fields = section?.type ? getSectionMlFields(section.type) : mlFields;
 
   const [editedSection, setEditedSection] = useState<Partial<ShowcaseSection> | null | undefined>(() => {
     const content = section && section.content
-      ? { ...section.content, ...initMultilingualContent(mlFields, section.content as any) }
-      : initMultilingualContent(mlFields);
+      ? { ...section.content, ...initMultilingualContent(fields, section.content as any) }
+      : initMultilingualContent(fields);
     return {
       ...(section ?? {}),
       content: content as any,
@@ -34,7 +38,7 @@ export function useSectionEditor(section: Partial<ShowcaseSection>) {
       const currentFieldVal = prevContent[field];
 
       if (
-        mlFields.includes(field as any) ||
+        fields.includes(field as any) ||
         (typeof currentFieldVal === 'object' && currentFieldVal !== null && !Array.isArray(currentFieldVal))
       ) {
         prevContent[field] = {
@@ -50,7 +54,7 @@ export function useSectionEditor(section: Partial<ShowcaseSection>) {
         content: prevContent,
       };
     });
-  }, [activeLang]);
+  }, [activeLang, fields]);
 
   const handleNestedContentChange = useCallback(
     (parentField: string, arg2: any, arg3: any, arg4?: any) => {
@@ -177,7 +181,8 @@ export function useSectionEditor(section: Partial<ShowcaseSection>) {
     const cleaned = { ...section };
     if (cleaned.content) {
       const c = { ...cleaned.content };
-      for (const field of mlFields) {
+      const sectionFields = section.type ? getSectionMlFields(section.type) : mlFields;
+      for (const field of sectionFields) {
         if (c[field] && typeof c[field] === 'object') {
           (c as any)[field] = stripInactiveLanguages(c[field]);
         }
@@ -206,6 +211,38 @@ export function useSectionEditor(section: Partial<ShowcaseSection>) {
     return cleaned;
   }, [stripInactiveLanguages]);
 
+  const [isLiveSyncEnabled, setIsLiveSyncEnabled] = useState(true);
+  const [justSaved, setJustSaved] = useState(false);
+
+  // Live update effect with debounce to propagate real-time changes
+  useEffect(() => {
+    if (!isLiveSyncEnabled || !onLiveUpdate || !editedSection) return;
+    const timer = setTimeout(() => {
+      const cleaned = cleanSectionForSave(editedSection);
+      if (cleaned && cleaned.id) {
+        onLiveUpdate(cleaned as ShowcaseSection);
+      }
+    }, 120);
+    return () => clearTimeout(timer);
+  }, [editedSection, isLiveSyncEnabled, onLiveUpdate, cleanSectionForSave]);
+
+  const handleSaveKeepOpen = useCallback(async (onSaveKeepOpen?: (section: ShowcaseSection) => Promise<void> | void) => {
+    setIsSaving(true);
+    try {
+      if (!editedSection) return;
+      const cleaned = cleanSectionForSave(editedSection);
+      if (cleaned) {
+        if (onSaveKeepOpen) {
+          await onSaveKeepOpen(cleaned as ShowcaseSection);
+        }
+        setJustSaved(true);
+        setTimeout(() => setJustSaved(false), 2500);
+      }
+    } finally {
+      setIsSaving(false);
+    }
+  }, [editedSection, cleanSectionForSave]);
+
   const handleSave = useCallback(async (onSave: (section: ShowcaseSection) => void) => {
     setIsSaving(true);
     try {
@@ -229,6 +266,9 @@ export function useSectionEditor(section: Partial<ShowcaseSection>) {
     showLivePreview,
     setShowLivePreview,
     isSaving,
+    isLiveSyncEnabled,
+    setIsLiveSyncEnabled,
+    justSaved,
     editedSection,
     setEditedSection,
     handleContentChange,
@@ -239,5 +279,6 @@ export function useSectionEditor(section: Partial<ShowcaseSection>) {
     handleRemoveItem,
     handleItemChange,
     handleSave,
+    handleSaveKeepOpen,
   };
 }

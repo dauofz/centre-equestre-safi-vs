@@ -1,3 +1,5 @@
+import type { HorseOwnerType } from './ownership';
+
 export interface Horse {
   id: string;
   uid?: string;
@@ -11,9 +13,9 @@ export interface Horse {
   sex?: 'M' | 'F' | 'G';
   height?: number;
   coatColor?: string;
-  ownerType?: 'CES' | 'Private' | string;
-  owner?: string;
-  ownerId?: string;
+  ownerType?: HorseOwnerType;
+  owner?: string | null;
+  ownerId?: string | null;
   usage?: string;
   healthStatus?: 'healthy' | 'treatment' | 'critical' | string;
   notes?: string;

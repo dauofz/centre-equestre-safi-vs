@@ -141,7 +141,7 @@ export const MemberDocuments = () => {
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-olive/20 group-hover:text-gold transition-colors" />
             <input 
               type="text" 
-              placeholder={t('common.search')}
+              placeholder={t('common.search') || "Rechercher un document..."}
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               className="w-full bg-white border border-olive/5 rounded-2xl py-4 pl-12 pr-6 text-xs font-bold text-olive focus:ring-2 focus:ring-gold/20 focus:border-gold transition-all shadow-xl shadow-olive/5"
@@ -308,7 +308,7 @@ export const MemberDocuments = () => {
                     type="text" 
                     value={newDoc.title}
                     onChange={e => setNewDoc({...newDoc, title: e.target.value})}
-                    placeholder={t('modals.documentTitlePlaceholder')}
+                    placeholder={t('modals.documentTitlePlaceholder') || "Ex : Assurance RC 2024, Certificat médical..."}
                     className="w-full bg-cream rounded-2xl px-6 py-4 border-none focus:ring-2 focus:ring-olive/10"
                   />
                 </div>

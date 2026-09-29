@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ActiveSection } from '../../types/showcase';
 import { motion, useReducedMotion } from 'motion/react';
 import { Button } from '../ui/Button';
 import { useTranslation } from 'react-i18next';
-import { cn } from '../../lib/utils';
+import { cn, scrollToId, handlePhoneCall } from '../../lib/utils';
 import * as LucideIcons from 'lucide-react';
 import { MOTION_EASINGS } from '../../constants/showcase';
 
@@ -11,6 +11,7 @@ const CTADark: React.FC<{ section: ActiveSection; isPreview?: boolean }> = ({ se
   const { content, effects, layout, media } = section;
   const { t, i18n } = useTranslation();
   const prefersReducedMotion = useReducedMotion();
+  const [callFeedback, setCallFeedback] = useState<string | null>(null);
 
   const isRTL = i18n.language === 'ar';
   const easing = MOTION_EASINGS.includes(effects.easing || '') ? effects.easing : 'easeOut';
@@ -126,36 +127,73 @@ const CTADark: React.FC<{ section: ActiveSection; isPreview?: boolean }> = ({ se
 
           <motion.div 
             variants={itemVariants}
-            className="flex flex-wrap items-center justify-center gap-6 pt-4"
+            className="flex flex-col items-center gap-4 pt-4"
           >
-            {content.ctaLabel && (
-              <motion.div
-                animate={effects.pulse && !prefersReducedMotion ? {
-                  scale: [1, 1.05, 1],
-                  transition: { repeat: Infinity, duration: 2, ease: "easeInOut" }
-                } : {}}
-              >
-                <Button 
-                  onClick={() => content.ctaLink && (window.location.href = content.ctaLink)}
-                  className={cn(
-                    "bg-gold text-olive hover:bg-white hover:text-olive transition-all text-xs font-black uppercase tracking-widest px-12 py-6 rounded-full shadow-2xl",
-                    effects.hoverEffect === 'lift' ? "hover:-translate-y-2" : 
-                    effects.hoverEffect === 'scale' ? "hover:scale-110" : ""
-                  )}
+            <div className="flex flex-wrap items-center justify-center gap-6">
+              {content.ctaLabel && (
+                <motion.div
+                  animate={effects.pulse && !prefersReducedMotion ? {
+                    scale: [1, 1.05, 1],
+                    transition: { repeat: Infinity, duration: 2, ease: "easeInOut" }
+                  } : {}}
                 >
-                  {content.ctaLabel}
-                </Button>
-              </motion.div>
-            )}
+                  <Button 
+                    type="button"
+                    onClick={async () => {
+                      const link = content.ctaLink?.trim() || 'tel:+212524621020';
+                      if (link.startsWith('tel:')) {
+                        const { phone } = await handlePhoneCall(link);
+                        setCallFeedback(`Appel au ${phone} (numéro copié)`);
+                        setTimeout(() => setCallFeedback(null), 4500);
+                      } else if (link.startsWith('#')) {
+                        scrollToId(link);
+                      } else {
+                        window.location.href = link;
+                      }
+                    }}
+                    className={cn(
+                      "bg-gold text-olive hover:bg-white hover:text-olive transition-all text-xs font-black uppercase tracking-widest px-12 py-6 rounded-full shadow-2xl cursor-pointer",
+                      effects.hoverEffect === 'lift' ? "hover:-translate-y-2" : 
+                      effects.hoverEffect === 'scale' ? "hover:scale-110" : ""
+                    )}
+                  >
+                    <LucideIcons.Phone className="w-4 h-4 mr-2" />
+                    {content.ctaLabel}
+                  </Button>
+                </motion.div>
+              )}
 
-            {content.cta2Label && (
-              <Button 
-                variant="outline"
-                onClick={() => content.cta2Link && (window.location.href = content.cta2Link)}
-                className="border-white/20 text-white hover:bg-white hover:text-olive transition-all text-xs font-black uppercase tracking-widest px-12 py-6 rounded-full"
+              {content.cta2Label && (
+                <Button 
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    const link = content.cta2Link?.trim() || '#tarifs';
+                    if (link.startsWith('#') || ['tarifs', 'pricing', 'prix', 'formules'].includes(link.toLowerCase())) {
+                      scrollToId(link);
+                    } else if (link.startsWith('http')) {
+                      window.open(link, '_blank', 'noopener,noreferrer');
+                    } else {
+                      window.location.href = link;
+                    }
+                  }}
+                  className="border-white/20 text-white hover:bg-white hover:text-olive transition-all text-xs font-black uppercase tracking-widest px-12 py-6 rounded-full cursor-pointer"
+                >
+                  {content.cta2Label}
+                </Button>
+              )}
+            </div>
+
+            {callFeedback && (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-gold/20 border border-gold/40 text-gold text-xs font-semibold backdrop-blur-md shadow-lg"
               >
-                {content.cta2Label}
-              </Button>
+                <LucideIcons.PhoneCall className="w-3.5 h-3.5 animate-pulse" />
+                <span>{callFeedback}</span>
+              </motion.div>
             )}
           </motion.div>
         </motion.div>

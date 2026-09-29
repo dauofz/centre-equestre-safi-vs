@@ -62,7 +62,7 @@ export const ClientCompanySection: React.FC<ClientCompanySectionProps> = ({
               "w-full bg-white rounded-2xl border-none p-4 text-sm font-bold shadow-sm focus:ring-2 focus:ring-gold transition-all",
               !formData.companyName ? "ring-2 ring-rose-500/20 bg-rose-50/10 placeholder:text-rose-300" : "bg-white"
             )}
-            placeholder={t('modals.companyNamePlaceholder')}
+            placeholder={t('modals.companyNamePlaceholder') || "Ex : SARL Équestre, Fournisseur Alimentation..."}
             value={formData.companyName || ''}
             onChange={e => {
               const name = e.target.value;
@@ -82,7 +82,7 @@ export const ClientCompanySection: React.FC<ClientCompanySectionProps> = ({
           <label className="text-[9px] uppercase font-black text-olive/40 tracking-[0.1em]">{t('modals.registrationNumber')}</label>
           <input 
             className="w-full bg-white rounded-2xl border-none p-4 text-sm font-bold shadow-sm focus:ring-2 focus:ring-gold"
-            placeholder={t('modals.registrationNumberPlaceholder')}
+            placeholder={t('modals.registrationNumberPlaceholder') || "ICE / SIREN / RC"}
             value={formData.taxId || ''}
             onChange={e => setFormData({...formData, taxId: e.target.value})}
           />
@@ -133,7 +133,7 @@ export const ClientCompanySection: React.FC<ClientCompanySectionProps> = ({
               <label className="text-[9px] uppercase font-black text-olive/40 tracking-[0.1em]">{t('modals.bankBranch')}</label>
               <input 
                 className="w-full bg-white rounded-2xl border-none p-4 text-sm font-bold shadow-sm focus:ring-2 focus:ring-gold"
-                placeholder={t('modals.bankBranchPlaceholder')}
+                placeholder={t('modals.bankBranchPlaceholder') || "Ex : Agence Safi Médina"}
                 value={formData.companyBank || ''}
                 onChange={e => setFormData({...formData, companyBank: e.target.value})}
               />
@@ -142,7 +142,7 @@ export const ClientCompanySection: React.FC<ClientCompanySectionProps> = ({
               <label className="text-[9px] uppercase font-black text-olive/40 tracking-[0.1em]">{t('modals.ibanLabel')}</label>
               <input 
                 className="w-full bg-white rounded-2xl border-none p-4 text-sm font-mono font-bold shadow-sm focus:ring-2 focus:ring-gold"
-                placeholder={t('modals.ibanPlaceholder')}
+                placeholder={t('modals.ibanPlaceholder') || "RIB (24 chiffres au Maroc)"}
                 value={formData.companyIban || ''}
                 onChange={e => setFormData({...formData, companyIban: e.target.value})}
               />

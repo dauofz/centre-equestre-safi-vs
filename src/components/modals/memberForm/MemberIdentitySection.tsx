@@ -68,7 +68,7 @@ export const MemberIdentitySection: React.FC<IdentitySectionProps> = ({ formData
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
           <div className="space-y-2">
             <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('modals.name')} *</label>
-            <input required placeholder={t('modals.namePlaceholder')}
+            <input required placeholder={t('modals.namePlaceholder') || "Prénom et Nom de l'adhérent"}
               className={cn("w-full bg-white rounded-2xl border-none focus:ring-2 focus:ring-gold py-4 px-5 font-bold text-olive text-sm shadow-sm", error === 'modals.nameRequired' && "ring-2 ring-rose-500")}
               value={formData.displayName || ''}
               onChange={e => onChange({ ...formData, displayName: e.target.value })} />
@@ -97,7 +97,7 @@ export const MemberIdentitySection: React.FC<IdentitySectionProps> = ({ formData
               </div>
               <div className="relative">
                 <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-olive/20" />
-                <input placeholder={t('modals.phonePlaceholder')}
+                <input placeholder={t('modals.phonePlaceholder') || "+212 6..."}
                   className={cn("w-full bg-white rounded-2xl border-none focus:ring-2 focus:ring-gold py-4 pl-12 pr-5 font-bold text-olive shadow-sm", error === 'modals.emailOrPhoneRequired' && "ring-2 ring-rose-500")}
                   value={formData.phone || ''}
                   onChange={e => onChange({ ...formData, phone: e.target.value })} />
@@ -110,7 +110,7 @@ export const MemberIdentitySection: React.FC<IdentitySectionProps> = ({ formData
               </div>
               <div className="relative">
                 <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-olive/20" />
-                <input type="email" placeholder={t('modals.emailPlaceholder')}
+                <input type="email" placeholder={t('modals.emailPlaceholder') || "votre@email.com"}
                   className="w-full bg-white rounded-2xl border-none focus:ring-2 focus:ring-gold py-4 pl-12 pr-5 font-bold text-olive shadow-sm"
                   value={formData.email || ''}
                   onChange={e => onChange({ ...formData, email: e.target.value })} />
@@ -120,7 +120,7 @@ export const MemberIdentitySection: React.FC<IdentitySectionProps> = ({ formData
           <div className="space-y-6">
             <div className="space-y-2">
               <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('modals.address')} *</label>
-              <input placeholder={t('modals.addressPlaceholder')}
+              <input placeholder={t('modals.addressPlaceholder') || "N° et nom de rue, quartier..."}
                 className="w-full bg-white rounded-2xl border-none focus:ring-2 focus:ring-gold py-4 px-5 font-bold text-olive shadow-sm"
                 value={formData.address || ''}
                 onChange={e => onChange({ ...formData, address: e.target.value })} />
@@ -128,14 +128,14 @@ export const MemberIdentitySection: React.FC<IdentitySectionProps> = ({ formData
             <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
               <div className="space-y-2">
                 <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('modals.zipCode')} *</label>
-                <input placeholder={t('modals.zipCodePlaceholder')}
+                <input placeholder={t('modals.zipCodePlaceholder') || "Ex : 46000"}
                   className="w-full bg-white rounded-2xl border-none focus:ring-2 focus:ring-gold py-4 px-5 font-bold text-olive shadow-sm"
                   value={formData.zipCode || ''}
                   onChange={e => handleZipChange(e.target.value)} />
               </div>
               <div className="space-y-2">
                 <label className="text-[10px] uppercase font-black tracking-widest text-olive/40">{t('modals.city')} *</label>
-                <input placeholder={t('modals.cityPlaceholder')}
+                <input placeholder={t('modals.cityPlaceholder') || "Ex : Safi"}
                   className="w-full bg-white rounded-2xl border-none focus:ring-2 focus:ring-gold py-4 px-5 font-bold text-olive shadow-sm"
                   value={formData.city || ''}
                   onChange={e => onChange({ ...formData, city: e.target.value })} />
@@ -237,13 +237,13 @@ function TutorAddress({ tutor, prefix, onChange, formData, handleZipChange, t, e
           className={`w-full bg-white rounded-xl py-3 px-4 font-bold text-olive shadow-sm border-none focus:ring-2 focus:ring-gold ${ringClass}`} />
       </div>
       <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-        <input placeholder={t('modals.zipCode')} value={tutor?.zipCode || ''}
+        <input placeholder={t('modals.zipCode') || "Code postal"} value={tutor?.zipCode || ''}
           onChange={e => handleZipChange(e.target.value, prefix)}
           className={`bg-white rounded-xl py-3 px-4 font-bold text-olive shadow-sm border-none focus:ring-2 focus:ring-gold ${ringClass}`} />
-        <input placeholder={t('modals.city')} value={tutor?.city || ''}
+        <input placeholder={t('modals.city') || "Ville"} value={tutor?.city || ''}
           onChange={e => onChange({ ...formData, [prefix]: { ...tutor, city: e.target.value } })}
           className={`bg-white rounded-xl py-3 px-4 font-bold text-olive shadow-sm border-none focus:ring-2 focus:ring-gold ${ringClass}`} />
-        <input placeholder={t('modals.country')} value={tutor?.country || t('modals.defaultCountry')}
+        <input placeholder={t('modals.country') || t('modals.defaultCountry') || "Maroc"} value={tutor?.country || t('modals.defaultCountry')}
           onChange={e => onChange({ ...formData, [prefix]: { ...tutor, country: e.target.value } })}
           className={`bg-white rounded-xl py-3 px-4 font-bold text-olive shadow-sm border-none focus:ring-2 focus:ring-gold ${ringClass}`} />
       </div>

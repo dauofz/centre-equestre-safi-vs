@@ -52,7 +52,7 @@ export const NewsMediaSection: React.FC<NewsMediaSectionProps> = ({ draft, onCha
               value={draft.videoUrl || ''}
               onChange={(e) => onChange({...draft, videoUrl: e.target.value})}
               className="w-full bg-white rounded-xl py-3 px-4 text-xs font-bold text-olive border-none shadow-sm outline-none ring-2 ring-gold/10 focus:ring-gold/30"
-              placeholder={t('videoUrlPlaceholder')}
+              placeholder={t('videoUrlPlaceholder') || 'https://www.youtube.com/watch?v=...'}
             />
             {draft.videoUrl && getYoutubeId(draft.videoUrl) ? (
               <div className="w-full h-full mt-4 rounded-2xl overflow-hidden bg-black">

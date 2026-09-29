@@ -7,14 +7,17 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.get('email_verified', false) == true;
+    }
+
     function isAdminEmail() {
       return isSignedIn() && (
         request.auth.uid == 'bI2aQeiBYNOCgNL8mCFJNaYFnxr1' ||
-        (request.auth.token.email_verified == true && (
-          request.auth.token.email == 'dauofz@gmail.com' ||
-          request.auth.token.email == 'admin@ces-safi.ma' ||
-          request.auth.token.email == 'contact@ces-safi.ma'
-        ))
+        (
+          isEmailVerified() &&
+          request.auth.token.get('email', '') in ['dauofz@gmail.com', 'admin@ces-safi.ma', 'contact@ces-safi.ma']
+        )
       );
     }
 
@@ -24,7 +27,7 @@ service cloud.firestore {
       return isAdminEmail() || (
         isSignedIn() &&
         exists(/databases/$(database)/documents/members/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/members/$(request.auth.uid)).data.roles.hasAny(['admin', 'manager', 'instructor', 'secretary'])
+        get(/databases/$(database)/documents/members/$(request.auth.uid)).data.get('roles', []).hasAny(['admin', 'manager', 'instructor', 'secretary'])
       );
     }
 
@@ -32,14 +35,14 @@ service cloud.firestore {
       return isAdminEmail() || (
         isSignedIn() &&
         exists(/databases/$(database)/documents/members/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/members/$(request.auth.uid)).data.roles.hasAny(['admin'])
+        get(/databases/$(database)/documents/members/$(request.auth.uid)).data.get('roles', []).hasAny(['admin'])
       );
     }
 
     // Helper to prevent users from self-promoting or altering sensitive fields
     function isNotModifyingPrivilegedFields() {
       return !request.resource.data.diff(resource.data).affectedKeys()
-        .hasAny(['role', 'roles', 'status', 'isUnpaid']);
+        .hasAny(['role', 'roles', 'status', 'isUnpaid', 'ownedHorses', 'ownershipStatus']);
     }
 
     // --- 2. SECURITY POLICIES ---
@@ -69,15 +72,31 @@ service cloud.firestore {
       // Member can update their own data except privileged fields (roles, status, isUnpaid)
       allow update: if isSignedIn() && (
         isStaffOrAdmin() ||
-        (request.auth.uid == memberId && isNotModifyingPrivilegedFields())
+        (request.auth.uid == memberId && isEmailVerified() && isNotModifyingPrivilegedFields())
       );
       allow delete: if isAdminEmail() || isAdmin();
     }
 
-    // Horses & Cavalerie (Full Tracking) - Staff only
+    // Horses & Cavalerie: Staff can manage all; authenticated owner can only get or list their own horse(s)
     match /horses/{id} {
-      allow read: if isStaffOrAdmin();
+      allow get, list: if isStaffOrAdmin() || (
+        isSignedIn() && resource.data.ownerId == request.auth.uid
+      );
       allow write: if isStaffOrAdmin();
+    }
+
+    // Horse Registration Requests: Riders submit requests; Staff validates and approves
+    match /horse_registration_requests/{id} {
+      allow get, list: if isStaffOrAdmin() || (isSignedIn() && resource.data.memberUid == request.auth.uid);
+      allow create: if isStaffOrAdmin() || (
+        isSignedIn() &&
+        isEmailVerified() &&
+        request.resource.data.memberUid == request.auth.uid &&
+        request.resource.data.status == 'pending_review' &&
+        !request.resource.data.keys().hasAny(['approvedBy', 'approvedAt', 'approvedHorseId', 'rejectionReason', 'ownerId', 'ownerType', 'roles']) &&
+        request.resource.data.keys().hasOnly(['id', 'memberUid', 'memberName', 'horseName', 'breed', 'birthDate', 'sex', 'microchip', 'passportNumber', 'pensionType', 'notes', 'status', 'createdAt', 'updatedAt'])
+      );
+      allow update, delete: if isStaffOrAdmin();
     }
     match /horse_health_records/{id} { allow read, write: if isStaffOrAdmin(); }
     match /horse_hoof_care/{id} { allow read, write: if isStaffOrAdmin(); }

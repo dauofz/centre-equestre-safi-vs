@@ -142,7 +142,7 @@ function IndividualTierSelect({ formData, onChange, members, isExpense, t }: any
             const typeLabel = formData.type ? (t(`modals.type${formData.type.charAt(0).toUpperCase() + formData.type.slice(1)}`) || '') : (isExpense ? 'Dépense' : 'Opération');
             onChange({ ...formData, supplier: name, memberUid: '', userId: '', title: `${typeLabel} - ${name || 'Tiers'} - ${dateStr}` });
           }}
-          placeholder={isExpense ? t('modals.supplierPlaceholder') : t('modals.clientPlaceholder')}
+          placeholder={isExpense ? (t('modals.supplierPlaceholder') || "Rechercher un fournisseur ou prestataire...") : (t('modals.clientPlaceholder') || "Rechercher un cavalier ou client...")}
         />
         {!formData.supplier && !formData.memberUid && (
           <button
@@ -233,23 +233,23 @@ function AddressSection({ formData, onChange, handlePostalCodeChange, t }: any) 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
         <div className="md:col-span-3">
           <input className="w-full bg-[#FAFAF8] rounded-xl border-none py-3 px-4 text-sm font-bold"
-            placeholder={t('modals.streetNumber')} value={formData.streetNumber || ''}
+            placeholder={t('modals.streetNumber') || "N°"} value={formData.streetNumber || ''}
             onChange={e => onChange({ ...formData, streetNumber: e.target.value })} />
         </div>
         <div className="md:col-span-9">
           <input className="w-full bg-[#FAFAF8] rounded-xl border-none py-3 px-4 text-sm font-bold"
-            placeholder={t('modals.streetName')} value={formData.streetName || ''}
+            placeholder={t('modals.streetName') || "Rue / Boulevard / Quartier..."} value={formData.streetName || ''}
             onChange={e => onChange({ ...formData, streetName: e.target.value })} />
         </div>
         <div className="md:col-span-4">
           <input className="w-full bg-[#FAFAF8] rounded-xl border-none py-3 px-4 text-sm font-bold"
-            placeholder={t('modals.postalCode') || "Code Postal"} value={formData.postalCode || ''}
+            placeholder={t('modals.postalCode') || "Code postal (Ex: 46000)"} value={formData.postalCode || ''}
             onChange={e => handlePostalCodeChange(e.target.value)} />
         </div>
         <div className="md:col-span-8 relative">
           <input className={cn("w-full bg-[#FAFAF8] rounded-xl border-none py-3 px-4 text-sm font-bold transition-all",
             MOROCCO_CITIES[formData.postalCode || ''] ? "ring-2 ring-gold/20" : "")}
-            placeholder={t('modals.city') || "Ville"} value={formData.city || ''}
+            placeholder={t('modals.city') || "Ville (Ex: Safi)"} value={formData.city || ''}
             onChange={e => onChange({ ...formData, city: e.target.value })} />
           {formData.postalCode && MOROCCO_CITIES[formData.postalCode] && formData.city !== MOROCCO_CITIES[formData.postalCode] && (
             <div className="absolute top-full left-0 right-0 mt-1 z-10 bg-white border border-olive/10 rounded-xl shadow-xl p-1 animate-in slide-in-from-top-2">

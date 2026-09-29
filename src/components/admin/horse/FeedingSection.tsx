@@ -48,7 +48,7 @@ export const FeedingSection: React.FC<FeedingSectionProps> = ({ horseId, feeding
                     type="text" 
                     value={formData.morning || ''} 
                     onChange={e => setFormData({...formData, morning: e.target.value})}
-                    placeholder={t('admin:feedingExample')}
+                    placeholder={t('admin:feedingMorningExample') || 'Ex : 2L granulés + foin'}
                     className="w-full bg-olive/[0.02] border-none focus:ring-2 focus:ring-gold py-4 ps-12 pe-4 rounded-2xl font-bold text-olive transition-all"
                   />
                 </div>
@@ -60,7 +60,7 @@ export const FeedingSection: React.FC<FeedingSectionProps> = ({ horseId, feeding
                   type="text" 
                   value={formData.midday || ''} 
                   onChange={e => setFormData({...formData, midday: e.target.value})}
-                  placeholder={t('admin:feedingExample')}
+                  placeholder={t('admin:feedingMiddayExample') || 'Ex : Foin à volonté'}
                   className="w-full bg-olive/[0.02] border-none focus:ring-2 focus:ring-gold py-4 px-6 rounded-2xl font-bold text-olive transition-all"
                 />
               </div>
@@ -71,7 +71,7 @@ export const FeedingSection: React.FC<FeedingSectionProps> = ({ horseId, feeding
                   type="text" 
                   value={formData.evening || ''} 
                   onChange={e => setFormData({...formData, evening: e.target.value})}
-                  placeholder={t('admin:feedingExample')}
+                  placeholder={t('admin:feedingEveningExample') || 'Ex : 2L granulés + mash le mercredi'}
                   className="w-full bg-olive/[0.02] border-none focus:ring-2 focus:ring-gold py-4 px-6 rounded-2xl font-bold text-olive transition-all"
                 />
               </div>
@@ -81,7 +81,7 @@ export const FeedingSection: React.FC<FeedingSectionProps> = ({ horseId, feeding
                 <textarea 
                   value={formData.supplements || ''} 
                   onChange={e => setFormData({...formData, supplements: e.target.value})}
-                  placeholder={t('admin:feedingExample')}
+                  placeholder={t('admin:feedingSupplementsExample') || 'Ex : Électrolytes, biotine, compléments articulaires...'}
                   className="w-full bg-olive/[0.02] border-none focus:ring-2 focus:ring-gold py-4 px-6 rounded-2xl font-bold text-olive transition-all h-24 no-scrollbar"
                 />
               </div>

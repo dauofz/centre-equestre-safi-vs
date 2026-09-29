@@ -18,7 +18,7 @@ export const NewsContentForm: React.FC<NewsContentFormProps> = ({ draft, onChang
           value={draft.title}
           onChange={(e) => onChange({...draft, title: e.target.value})}
           className="w-full bg-white rounded-2xl border-white/50 py-4 px-6 text-olive font-bold text-lg shadow-inner-sm focus:ring-2 focus:ring-gold/20 outline-none transition-all" 
-          placeholder={t('newsTitle')} 
+          placeholder={t('newsTitle') || 'Titre de l\'actualité...'} 
         />
       </div>
       <div className="space-y-2">
@@ -27,7 +27,7 @@ export const NewsContentForm: React.FC<NewsContentFormProps> = ({ draft, onChang
           value={draft.content}
           onChange={(e) => onChange({...draft, content: e.target.value})}
           className="w-full bg-white rounded-3xl border-white/50 py-4 px-6 text-olive text-sm min-h-[200px] shadow-inner-sm focus:ring-2 focus:ring-gold/20 outline-none transition-all resize-none" 
-          placeholder={t('newsContent')} 
+          placeholder={t('newsContent') || 'Rédigez ici le contenu de l\'actualité...'} 
         />
       </div>
       <div className="space-y-2">

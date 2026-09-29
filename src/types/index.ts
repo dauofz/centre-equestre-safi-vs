@@ -1,4 +1,6 @@
 import { User } from 'firebase/auth';
+export * from './ownership';
+import type { HorseOwnerType, MemberOwnershipStatus } from './ownership';
 
 export interface Member {
   uid: string;
@@ -20,6 +22,7 @@ export interface Member {
   isUnpaid?: boolean;
   rgpdConsent?: boolean;
   ownedHorses?: string[];
+  ownershipStatus?: MemberOwnershipStatus;
   modules?: string[];
   preferredLanguage?: string;
   address?: string;
@@ -51,9 +54,9 @@ export interface Horse {
   sex?: 'M' | 'F' | 'G';
   height?: number;
   coatColor?: string;
-  ownerType?: 'CES' | 'Private' | string;
-  owner?: string;
-  ownerId?: string;
+  ownerType?: HorseOwnerType;
+  owner?: string | null;
+  ownerId?: string | null;
   usage?: string;
   healthStatus?: 'healthy' | 'treatment' | 'critical' | string;
   notes?: string;

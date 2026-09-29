@@ -57,7 +57,7 @@ export const MemberHorseOwnership: React.FC<HorseOwnershipProps> = ({ formData, 
               <div className="absolute left-4 top-1/2 -translate-y-1/2 text-olive/20 group-focus-within:text-gold transition-colors">
                 <Search className="w-4 h-4" />
               </div>
-              <input type="text" placeholder={t('modals.searchHorse')} value={horseSearch}
+              <input type="text" placeholder={t('modals.searchHorse') || "Rechercher un cheval (nom ou race)..."} value={horseSearch}
                 onChange={e => setHorseSearch(e.target.value)}
                 className="w-full bg-white rounded-2xl border-none focus:ring-2 focus:ring-gold py-4 pl-12 pr-6 font-bold text-olive shadow-sm text-sm" />
               {horseSearch && (

@@ -1,25 +1,28 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { doc, setDoc, addDoc, collection, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import type { Horse } from '../../types';
 import { COLLECTIONS } from '../../constants/firestore';
+import { HorseOwnershipService } from '../../services/horseOwnershipService';
 
 const HORSES_QUERY_KEY = [COLLECTIONS.HORSES] as const;
+const MEMBERS_QUERY_KEY = [COLLECTIONS.MEMBERS] as const;
 
 export function useCreateHorse() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (horseData: Partial<Horse>) => {
-      const docRef = await addDoc(collection(db, COLLECTIONS.HORSES), {
-        ...horseData,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-      return { id: docRef.id, ...horseData };
+      const horseId = await HorseOwnershipService.saveHorse(
+        db,
+        undefined,
+        horseData as any
+      );
+      return { id: horseId, ...horseData };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: HORSES_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: MEMBERS_QUERY_KEY });
     },
   });
 }
@@ -29,11 +32,16 @@ export function useUpdateHorse() {
 
   return useMutation({
     mutationFn: async ({ id, ...data }: Partial<Horse> & { id: string }) => {
-      await setDoc(doc(db, COLLECTIONS.HORSES, id), { ...data, updatedAt: serverTimestamp() }, { merge: true });
+      await HorseOwnershipService.saveHorse(
+        db,
+        id,
+        data as any
+      );
       return { id, ...data };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: HORSES_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: MEMBERS_QUERY_KEY });
     },
   });
 }
@@ -57,11 +65,12 @@ export function useDeleteHorse() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      await deleteDoc(doc(db, COLLECTIONS.HORSES, id));
+      await HorseOwnershipService.deleteHorse(db, id);
       return id;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: HORSES_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: MEMBERS_QUERY_KEY });
     },
   });
 }

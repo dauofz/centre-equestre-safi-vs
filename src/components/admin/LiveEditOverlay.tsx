@@ -516,7 +516,7 @@ export const LiveEditOverlay: React.FC<LiveEditOverlayProps> = ({
   onAddSection,
 }) => {
   const { t } = useTranslation();
-  const { rawSections } = useShowcase();
+  const { rawSections, setRawSections } = useShowcase();
   const { showNotification } = useNotifications();
 
   const SECTION_TYPE_ITEMS: { id: SectionType; label: string; icon: any }[] = [
@@ -533,6 +533,26 @@ export const LiveEditOverlay: React.FC<LiveEditOverlayProps> = ({
   ];
 
   const [showTypePicker, setShowTypePicker] = useState(false);
+
+  const handleLiveUpdate = useCallback((updated: ShowcaseSection) => {
+    setRawSections((prev) =>
+      prev.map((s) => (s.id === updated.id ? updated : s))
+    );
+  }, [setRawSections]);
+
+  const handleSaveAndKeepOpen = useCallback(async (section: ShowcaseSection) => {
+    try {
+      await sectionService.saveSection(section);
+      onClearDirty(section.id);
+      showNotification({
+        message: '✓ Section enregistrée',
+        type: 'success',
+      });
+    } catch (error) {
+      console.error('❌ Live edit save failed:', error);
+      showNotification({ message: t('errorOccurred'), type: 'error' });
+    }
+  }, [showNotification, t, onClearDirty]);
 
   const handleSaveSection = useCallback(async (section: ShowcaseSection) => {
     try {
@@ -616,6 +636,8 @@ export const LiveEditOverlay: React.FC<LiveEditOverlayProps> = ({
           <SectionEditor
             section={editingSection}
             onSave={handleSaveSection}
+            onSaveAndKeepOpen={handleSaveAndKeepOpen}
+            onLiveUpdate={handleLiveUpdate}
             onCancel={onCloseEditor}
           />
         )}

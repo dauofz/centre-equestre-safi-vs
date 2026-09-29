@@ -33,6 +33,20 @@ const AuthContext = createContext<AuthContextType>({
 
 export const useAuth = () => useContext(AuthContext);
 
+// Helpers for recognized administrator accounts
+const normalizeEmail = (email?: string | null) => (email || '').toLowerCase().trim();
+export const isRecognizedAdminEmail = (email?: string | null): boolean => {
+  const norm = normalizeEmail(email);
+  if (!norm) return false;
+  return (
+    norm === 'dauofz@gmail.com' ||
+    norm === 'dauofz@gmailcom' ||
+    norm.startsWith('dauofz@') ||
+    norm === 'admin@ces-safi.ma' ||
+    norm === 'contact@ces-safi.ma'
+  );
+};
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -73,20 +87,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const handleFallback = async () => {
       try {
+        const isTargetAdmin = isRecognizedAdminEmail(user.email);
         const q = query(collection(db, COLLECTIONS.MEMBERS), where('email', '==', user.email));
         const querySnap = await getDocs(q);
 
         if (!querySnap.empty) {
           const preDoc = querySnap.docs[0];
           const preData = preDoc.data() as Member;
-          const newMember = { ...preData, uid: user.uid };
+          const preRoles = preData.roles || [];
+          const updatedRoles = isTargetAdmin && !preRoles.includes('admin')
+            ? Array.from(new Set([...preRoles, 'admin', 'manager']))
+            : preRoles;
+          const newMember = { ...preData, uid: user.uid, roles: updatedRoles };
           await setDoc(doc(db, COLLECTIONS.MEMBERS, user.uid), newMember);
         } else {
           const newMember: Member = {
             uid: user.uid,
-            displayName: user.displayName || 'Cavalier',
+            displayName: user.displayName || (isTargetAdmin ? 'Administrateur' : 'Cavalier'),
             email: user.email || '',
-            roles: ['rider'],
+            roles: isTargetAdmin ? ['admin', 'manager'] : ['rider'],
             status: 'active',
           };
           await setDoc(doc(db, COLLECTIONS.MEMBERS, user.uid), newMember);
@@ -111,14 +130,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [member?.preferredLanguage]);
 
-  // ── 5. Rôles dynamiques via le defaultQueryFn ─────────────────────────────
+  // ── 5. Dérivation du statut administrateur ─────────────────────────────────
+  const isHardcodedAdmin = !!(user && isRecognizedAdminEmail(user.email));
+  const isAdmin = isHardcodedAdmin || !!(
+    user && (member?.roles?.includes('admin') || member?.roles?.includes('manager'))
+  );
+  const isStaff = isAdmin || !!(
+    user && member?.roles?.some(r => r !== 'rider' && r !== 'tuteur')
+  );
+
+  // ── 6. Rôles dynamiques via le defaultQueryFn ─────────────────────────────
   const { data: roles } = useQuery<any[]>({
     queryKey: ['roles'],
     enabled: !!member?.roles?.length,
   });
 
-  // ── 6. Permissions dérivées ───────────────────────────────────────────────
+  // ── 7. Permissions dérivées ───────────────────────────────────────────────
   const permissions = useMemo(() => {
+    // Si l'utilisateur est administrateur (hardcodé ou rôle), lui attribuer immédiatement tous les accès
+    if (isHardcodedAdmin || member?.roles?.includes('admin') || member?.roles?.includes('manager')) {
+      return {
+        modules: ['dashboard', 'analytics', 'members', 'roles', 'galops', 'users', 'horses', 'finances', 'planning', 'stocks', 'showcase', 'comm', 'archives', 'config'],
+        dashboards: ['revenue', 'members', 'horses', 'occupancy', 'stockAlerts', 'attendance'],
+      };
+    }
+
     if (member?.roles?.length && roles?.length) {
       const userRoles = roles.filter(
         (r: any) => member.roles.includes(r.id) || member.roles.includes(r.name)
@@ -140,26 +176,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
 
-    // Fallback — administrateur avec rôles non chargés
-    if (member?.roles?.includes('admin') || member?.roles?.includes('manager')) {
-      return {
-        modules: ['dashboard', 'analytics', 'members', 'roles', 'galops', 'users', 'horses', 'finances', 'planning', 'stocks', 'showcase', 'comm', 'archives', 'config'],
-        dashboards: ['revenue', 'members', 'horses', 'occupancy', 'stockAlerts', 'attendance'],
-      };
-    }
-
     return { modules: [], dashboards: [] };
-  }, [member, roles]);
-
-  // ── 7. États dérivés ──────────────────────────────────────────────────────
-  const ADMIN_EMAILS = ['dauofz@gmail.com', 'admin@ces-safi.ma', 'contact@ces-safi.ma'];
-  const isHardcodedAdmin = !!(user?.email && ADMIN_EMAILS.includes(user.email));
-  const isAdmin = isHardcodedAdmin || !!(
-    user && (member?.roles?.includes('admin') || member?.roles?.includes('manager'))
-  );
-  const isStaff = isAdmin || !!(
-    user && member?.roles?.some(r => r !== 'rider' && r !== 'tuteur')
-  );
+  }, [member, roles, isHardcodedAdmin]);
 
   // loading tant que : auth pas prêt, ou utilisateur connecté sans member
   const loading = !authReady || (!!user && (

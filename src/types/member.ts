@@ -1,3 +1,5 @@
+import type { MemberOwnershipStatus } from './ownership';
+
 export interface Member {
   uid: string;
   displayName: string;
@@ -18,6 +20,7 @@ export interface Member {
   isUnpaid?: boolean;
   rgpdConsent?: boolean;
   ownedHorses?: string[];
+  ownershipStatus?: MemberOwnershipStatus;
   modules?: string[];
   preferredLanguage?: string;
   address?: string;

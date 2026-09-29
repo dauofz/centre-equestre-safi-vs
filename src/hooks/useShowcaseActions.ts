@@ -8,7 +8,7 @@ import { SECTION_TYPE_LABELS } from '../constants/showcase';
 import { useNotifications } from '../context/NotificationContext';
 import { sectionService } from '../services/showcase/sectionService';
 import { initMultilingualContent } from '../utils/multilingual';
-import { mlFields } from '../constants/showcase';
+import { getSectionMlFields } from '../constants/showcase';
 
 export function useShowcaseActions(rawSections: ShowcaseSection[]) {
   const { t } = useTranslation();
@@ -62,11 +62,25 @@ export function useShowcaseActions(rawSections: ShowcaseSection[]) {
 
 
   const handleSelectType = (type: SectionType) => {
+    const fields = getSectionMlFields(type);
+    const baseContent: Record<string, unknown> = {
+      ...initMultilingualContent(fields),
+    };
+
+    // Preserve and initialize structural non-multilingual fields based on type
+    if (['hero_fullscreen', 'cta_dark'].includes(type)) {
+      baseContent.ctaLink = '';
+      baseContent.cta2Link = '';
+    }
+    if (['values_marquee', 'bento_services', 'heritage_split', 'masonry_gallery', 'pricing_tiers', 'testimonial_carousel'].includes(type)) {
+      baseContent.items = [];
+    }
+
     const baseSection: Partial<ShowcaseSection> = {
       type,
       isActive: true,
       order: (rawSections.length + 1) * 10,
-      content: initMultilingualContent(mlFields) as any, // only multilingual fields
+      content: baseContent as any,
       layout: {
         bgType: 'light',
         containerWidth: 'standard',
@@ -105,6 +119,21 @@ export function useShowcaseActions(rawSections: ShowcaseSection[]) {
       });
     } catch (error: any) {
       console.error('❌ Save failed:', error);
+      showNotification({ message: t('errorOccurred'), type: 'error' });
+      throw error;
+    }
+  };
+
+  const handleSaveSectionKeepOpen = async (section: ShowcaseSection) => {
+    try {
+      await sectionService.saveSection(section);
+      setEditingSection(section);
+      showNotification({
+        message: section.id ? t('updatedSuccessfully', { defaultValue: 'Section enregistrée' }) : t('createdSuccessfully', { defaultValue: 'Section créée' }),
+        type: 'success',
+      });
+    } catch (error: any) {
+      console.error('❌ Save keep open failed:', error);
       showNotification({ message: t('errorOccurred'), type: 'error' });
       throw error;
     }
@@ -210,6 +239,7 @@ export function useShowcaseActions(rawSections: ShowcaseSection[]) {
     handleDragEnd,
     handleSelectType,
     handleSaveSection,
+    handleSaveSectionKeepOpen,
     handleDeleteSection,
     handleMoveUp,
     handleMoveDown,

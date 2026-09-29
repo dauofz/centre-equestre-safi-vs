@@ -136,7 +136,7 @@ export const MemberLayout: React.FC<MemberLayoutProps> = ({ children }) => {
               <Search className="w-4 h-4 text-olive/20" />
               <input 
                 type="text" 
-                placeholder={t('search')}
+                placeholder={t('search') || t('common.search') || "Rechercher..."}
                 className="bg-transparent border-none focus:ring-0 text-sm font-bold text-olive placeholder:text-olive/20 w-48"
               />
             </div>

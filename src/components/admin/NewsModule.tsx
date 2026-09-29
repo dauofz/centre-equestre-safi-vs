@@ -73,7 +73,7 @@ export const NewsModule: React.FC<NewsModuleProps> = ({
               value={newsDraft.title}
               onChange={(e) => setNewsDraft({...newsDraft, title: e.target.value})}
               className="w-full bg-white rounded-2xl border-white/50 py-4 px-6 text-olive font-bold text-lg shadow-inner-sm focus:ring-2 focus:ring-gold/20 outline-none transition-all" 
-              placeholder={t('newsTitle')} 
+              placeholder={t('newsTitle') || 'Titre de l\'actualité...'} 
             />
           </div>
           <div className="space-y-2">
@@ -82,7 +82,7 @@ export const NewsModule: React.FC<NewsModuleProps> = ({
               value={newsDraft.content}
               onChange={(e) => setNewsDraft({...newsDraft, content: e.target.value})}
               className="w-full bg-white rounded-3xl border-white/50 py-4 px-6 text-olive text-sm min-h-[200px] shadow-inner-sm focus:ring-2 focus:ring-gold/20 outline-none transition-all resize-none" 
-              placeholder={t('newsContent')} 
+              placeholder={t('newsContent') || 'Rédigez ici le contenu de l\'actualité...'} 
             />
           </div>
           <div className="space-y-2">
@@ -135,7 +135,7 @@ export const NewsModule: React.FC<NewsModuleProps> = ({
                     value={newsDraft.videoUrl || ''}
                     onChange={(e) => setNewsDraft({...newsDraft, videoUrl: e.target.value})}
                     className="w-full bg-white rounded-xl py-3 px-4 text-xs font-bold text-olive border-none shadow-sm outline-none ring-2 ring-gold/10 focus:ring-gold/30"
-                    placeholder={t('videoUrlPlaceholder')}
+                    placeholder={t('videoUrlPlaceholder') || 'https://www.youtube.com/watch?v=...'}
                   />
                   {newsDraft.videoUrl && getYoutubeId(newsDraft.videoUrl) ? (
                     <div className="w-full h-full mt-4 rounded-2xl overflow-hidden bg-black">

@@ -20,10 +20,8 @@ import { useNotifications } from './context/NotificationContext';
 import { sectionService } from './services/showcase/sectionService';
 import { ShowcaseSection, SectionType } from './types/showcase';
 import { WIDTH_PRESETS } from './constants/showcase';
-import { HorsesGrid } from './components/HorsesGrid';
-import { ScheduleGrid } from './components/ScheduleGrid';
 import { CustomCursor } from './components/ui/CustomCursor';
-import { cn } from './lib/utils';
+import { cn, scrollToId } from './lib/utils';
 import { Loader2, AlertCircle, Save, RefreshCw, RotateCcw, CheckCircle2 } from 'lucide-react';
 
 // Lazy load member pages
@@ -35,6 +33,7 @@ const MemberFinances = lazy(() => import('./components/member/MemberFinances').t
 const MemberDocuments = lazy(() => import('./components/member/MemberDocuments').then(m => ({ default: m.MemberDocuments })));
 const MemberHorses = lazy(() => import('./components/member/MemberHorses').then(m => ({ default: m.MemberHorses })));
 const MemberSecurity = lazy(() => import('./components/member/MemberSecurity').then(m => ({ default: m.MemberSecurity })));
+const ScheduleGrid = lazy(() => import('./components/ScheduleGrid').then(m => ({ default: m.ScheduleGrid })));
 
 // Lazy load Admin Panel as it's heavy
 const AdminPanel = lazy(() => import('./components/AdminPanel').then(m => ({ default: m.default })));
@@ -166,11 +165,16 @@ export default function App() {
     }
   }, [authLoading, dataLoading]);
 
-  // Auto-redirect removed to allow logged in users to see the landing page
+  // Scroll to hash target smoothly on load or hash change
   useEffect(() => {
-    // If we wanted a button to go back to landing page, we can now.
-    // Redirection only happens if the user specifically needs to be elsewhere.
-  }, [user, location.pathname, navigate]);
+    if (location.hash) {
+      const hash = location.hash.replace(/^#/, '');
+      const timer = setTimeout(() => {
+        scrollToId(hash);
+      }, 150);
+      return () => clearTimeout(timer);
+    }
+  }, [location.hash, location.pathname]);
 
   const { handleBooking, handleCancelBooking } = useBookings(() => setIsLoginModalOpen(true));
 
@@ -551,14 +555,50 @@ export default function App() {
                 ) : <Navigate to="/" />
               } />
 
-              <Route path="/dashboard" element={<Navigate to="/member/dashboard" replace />} />
+              <Route path="/dashboard" element={
+                (isStaff || isAdmin) ? (
+                  <Navigate to="/admin" replace />
+                ) : user ? (
+                  <Navigate to="/member/dashboard" replace />
+                ) : (
+                  <Navigate to="/" replace />
+                )
+              } />
 
               <Route path="/horses" element={
-                user ? <Navigate to="/member/horses" replace /> : <Navigate to="/" />
+                (isStaff || isAdmin) ? (
+                  <Navigate to="/admin/horses" replace />
+                ) : user ? (
+                  <Navigate to="/member/horses" replace />
+                ) : (
+                  <Navigate to="/#galerie" replace />
+                )
               } />
 
               <Route path="/schedule" element={
-                user ? <Navigate to="/member/planning" replace /> : <Navigate to="/" />
+                (isStaff || isAdmin) ? (
+                  <Navigate to="/admin/planning" replace />
+                ) : user ? (
+                  <Navigate to="/member/planning" replace />
+                ) : (
+                  <Navigate to="/#services" replace />
+                )
+              } />
+
+              <Route path="/admin" element={
+                (isStaff || isAdmin) ? (
+                  <Navigate to="/admin/dashboard" replace />
+                ) : <Navigate to="/" replace />
+              } />
+
+              <Route path="/profile" element={
+                (isStaff || isAdmin) ? (
+                  <Navigate to="/admin/dashboard" replace />
+                ) : user ? (
+                  <Navigate to="/member/profile" replace />
+                ) : (
+                  <Navigate to="/" replace />
+                )
               } />
 
               <Route path="/admin/*" element={

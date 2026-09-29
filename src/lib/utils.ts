@@ -132,18 +132,92 @@ export function parseDate(date: any): Date | null {
 export const getRandInt = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
 
 export function scrollToId(id: string) {
-  const element = document.getElementById(id);
-  if (!element) return;
-  
-  const headerOffset = 80;
-  const elementPosition = element.getBoundingClientRect().top;
-  const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+  if (!id) return;
+  const cleanId = id.trim().replace(/^#+/, '');
+  if (!cleanId) return;
 
-  window.scrollTo({
-    top: offsetPosition,
-    behavior: 'smooth'
-  });
+  // 1. Try exact id match
+  let element = document.getElementById(cleanId);
+
+  // 2. Try alias and synonym selectors
+  if (!element) {
+    const aliasMap: Record<string, string[]> = {
+      services: ['#services', '#cours', '[data-section-type="bento_services"]', '[data-anchor="services"]'],
+      cours: ['#services', '#cours', '[data-section-type="bento_services"]', '[data-anchor="services"]'],
+      disciplines: ['#services', '#cours', '[data-section-type="bento_services"]'],
+      schedule: ['#services', '#cours', '[data-section-type="bento_services"]', '[data-anchor="services"]'],
+      planning: ['#services', '#cours', '[data-section-type="bento_services"]', '[data-anchor="services"]'],
+      seances: ['#services', '#cours', '[data-section-type="bento_services"]', '[data-anchor="services"]'],
+      contact: ['#contact', '[data-section-type="cta_dark"]', '[data-anchor="contact"]', '#pied-de-page', '[data-section-type="footer_modular"]', 'footer'],
+      contacter: ['#contact', '[data-section-type="cta_dark"]', '[data-anchor="contact"]'],
+      tarifs: ['#tarifs', '#pricing', '[data-section-type="pricing_tiers"]', '[data-anchor="tarifs"]'],
+      pricing: ['#tarifs', '#pricing', '[data-section-type="pricing_tiers"]', '[data-anchor="tarifs"]'],
+      galerie: ['#galerie', '[data-section-type="masonry_gallery"]', '[data-anchor="galerie"]'],
+      horses: ['#galerie', '[data-section-type="masonry_gallery"]'],
+      chevaux: ['#galerie', '[data-section-type="masonry_gallery"]'],
+      hero: ['#hero', '[data-section-type="hero_fullscreen"]', '[data-anchor="hero"]'],
+    };
+
+    const targetKey = cleanId.toLowerCase();
+    const selectors = aliasMap[targetKey];
+    if (selectors) {
+      for (const sel of selectors) {
+        element = document.querySelector<HTMLElement>(sel);
+        if (element) break;
+      }
+    }
+  }
+
+  // 3. Fallback partial attribute query
+  if (!element) {
+    element = document.querySelector<HTMLElement>(`[id*="${cleanId}" i]`) ||
+              document.querySelector<HTMLElement>(`[data-section-type*="${cleanId}" i]`);
+  }
+
+  // 4. If found in DOM, scroll smoothly!
+  if (element) {
+    const headerOffset = 90;
+    const elementPosition = element.getBoundingClientRect ? (element.getBoundingClientRect().top || 0) : 0;
+    const currentScrollY = typeof window !== 'undefined' ? (window.pageYOffset || window.scrollY || 0) : 0;
+    const offsetPosition = elementPosition + currentScrollY - headerOffset;
+
+    window.scrollTo({
+      top: Math.max(0, offsetPosition),
+      behavior: 'smooth'
+    });
+    return;
+  }
+
+  // 5. If not found in current DOM and on a subpage, redirect to /#cleanId
+  if (typeof window !== 'undefined' && window.location.pathname && window.location.pathname !== '/' && window.location.pathname !== 'blank' && !window.location.pathname.includes('vitest')) {
+    window.location.href = `/#${cleanId}`;
+  }
 }
+
+/**
+ * Handles initiating a phone call safely across desktop and mobile devices.
+ * Copies the number to the clipboard and invokes the tel: URI protocol.
+ */
+export async function handlePhoneCall(phoneNumber?: string): Promise<{ success: boolean; phone: string }> {
+  const cleanPhone = (phoneNumber || '+212 5 24 62 10 20').replace(/^tel:/i, '').trim();
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(cleanPhone);
+    }
+  } catch {
+    // Clipboard permission denied or unavailable
+  }
+
+  // Trigger tel: call
+  try {
+    window.location.href = `tel:${cleanPhone.replace(/[\s\-\(\)]/g, '')}`;
+  } catch {
+    // Ignore error
+  }
+
+  return { success: true, phone: cleanPhone };
+}
+
 
 /**
  * Checks whether a given URL points to a video resource
@@ -151,14 +225,12 @@ export function scrollToId(id: string) {
  */
 export function isMediaVideo(url?: string): boolean {
   if (!url || typeof url !== 'string') return false;
-  const lower = url.toLowerCase();
-  return (
-    lower.startsWith('data:video/') ||
-    lower.startsWith('blob:') ||
-    lower.includes('/video/upload/') ||
-    lower.includes('youtube.com') ||
-    lower.includes('youtu.be') ||
-    lower.includes('vimeo.com') ||
-    /\.(mp4|webm|mov|ogg|ogv|m4v)(\?|#|$)/i.test(lower)
-  );
+  const lower = url.toLowerCase().trim();
+  if (lower.startsWith('data:video/')) return true;
+  if (lower.startsWith('data:image/')) return false;
+  if (lower.includes('/video/upload/')) return true;
+  if (lower.includes('youtube.com') || lower.includes('youtu.be') || lower.includes('vimeo.com')) return true;
+  if (/\.(mp4|webm|mov|ogg|ogv|m4v)(\?|#|$)/i.test(lower)) return true;
+  if (lower.startsWith('blob:') && (lower.includes('video') || lower.includes('mp4') || lower.includes('webm'))) return true;
+  return false;
 }

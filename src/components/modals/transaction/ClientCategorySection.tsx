@@ -86,9 +86,31 @@ export const ClientCategorySection: React.FC<ClientCategorySectionProps> = ({
                   }}
                 >
                   <option value="">{t('modals.selectHorse')}</option>
-                  {horses.map(h => (
-                    <option key={h.id} value={h.id}>{h.name}</option>
-                  ))}
+                  {(() => {
+                    const targetMemberUid = formData.memberUid || formData.userId;
+                    const clientHorses = targetMemberUid ? horses.filter((h: any) => h.ownerId === targetMemberUid) : [];
+                    const otherHorses = targetMemberUid ? horses.filter((h: any) => h.ownerId !== targetMemberUid) : horses;
+                    
+                    if (clientHorses.length > 0) {
+                      return (
+                        <>
+                          <optgroup label="★ Chevaux de l'adhérent">
+                            {clientHorses.map((h: any) => (
+                              <option key={h.id} value={h.id}>★ {h.name} ({h.breed || 'Propriétaire'})</option>
+                            ))}
+                          </optgroup>
+                          <optgroup label="Autres chevaux du centre">
+                            {otherHorses.map((h: any) => (
+                              <option key={h.id} value={h.id}>{h.name}</option>
+                            ))}
+                          </optgroup>
+                        </>
+                      );
+                    }
+                    return horses.map((h: any) => (
+                      <option key={h.id} value={h.id}>{h.name}</option>
+                    ));
+                  })()}
                 </select>
                 <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-olive/20 pointer-events-none" />
               </div>

@@ -65,6 +65,63 @@ describe('multilingual utils', () => {
       expect('another' in out).toBe(false);
     });
 
+    it('gère gracieusement la valeur null (racine et champ individuel)', () => {
+      expect(initMultilingual(null)).toEqual(emptyField);
+      expect(initMultilingualContent(mlFields, null)).toEqual(expectedEmpty);
+      expect(initMultilingualContent(['title'], { title: null })).toEqual({
+        title: emptyField,
+      });
+    });
+
+    it('gère gracieusement les valeurs scalaires non objet (racine et champs individuels)', () => {
+      // Donnée source entière scalaire
+      expect(initMultilingualContent(mlFields, 'chaine_scalaire' as any)).toEqual(expectedEmpty);
+      expect(initMultilingualContent(mlFields, 12345 as any)).toEqual(expectedEmpty);
+      expect(initMultilingualContent(mlFields, true as any)).toEqual(expectedEmpty);
+
+      // Champs individuels scalaires (non-objets) ignorés au profit d'une structure multilingue vide
+      const scalarFieldsInput = {
+        title: 'Titre brut scalaire',
+        subtitle: 42,
+      };
+      expect(initMultilingualContent(mlFields, scalarFieldsInput as any)).toEqual(expectedEmpty);
+    });
+
+    it('permet un merge explicite conservant ctaLink et items sans altération', () => {
+      const rawSource = {
+        ctaLink: '#contact',
+        cta2Link: '#tarifs',
+        items: [
+          { id: '1', name: 'Item 1' },
+          { id: '2', name: 'Item 2' },
+        ],
+        title: { fr: 'Mon titre', en: 'My title' },
+        subtitle: { fr: 'Sous-titre' },
+      };
+      const fields = ['title', 'subtitle'] as const;
+      const mlResult = initMultilingualContent(fields, rawSource);
+
+      // Seuls les champs listés sont présents dans le résultat multilingue
+      expect(Object.keys(mlResult)).toEqual(['title', 'subtitle']);
+      expect('ctaLink' in mlResult).toBe(false);
+      expect('items' in mlResult).toBe(false);
+
+      // Merge explicite garantissant la préservation structurelle
+      const mergedContent = {
+        ctaLink: rawSource.ctaLink,
+        cta2Link: rawSource.cta2Link,
+        items: rawSource.items,
+        ...mlResult,
+      };
+
+      expect(mergedContent.ctaLink).toBe('#contact');
+      expect(mergedContent.cta2Link).toBe('#tarifs');
+      expect(mergedContent.items).toHaveLength(2);
+      expect(mergedContent.items[0]).toEqual({ id: '1', name: 'Item 1' });
+      expect(mergedContent.title).toEqual({ fr: 'Mon titre', en: 'My title', es: '', ar: '' });
+      expect(mergedContent.subtitle).toEqual({ fr: 'Sous-titre', en: '', es: '', ar: '' });
+    });
+
     it('renvoie un objet vide lorsqu’on passe undefined ou un objet sans champs pertinents', () => {
       expect(initMultilingualContent(mlFields, undefined)).toEqual(expectedEmpty);
       expect(initMultilingualContent(mlFields, { unrelated: 1 })).toEqual(

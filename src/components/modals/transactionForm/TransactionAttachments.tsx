@@ -26,7 +26,7 @@ export const TransactionAttachments: React.FC<AttachmentsProps> = ({ notes, atta
           <HelpIcon text={t('modals.internalNotesHelp') || "Commentaires internes pour l'équipe."} />
         </div>
         <textarea
-          placeholder={t('modals.internalNotesPlaceholder')}
+          placeholder={t('modals.internalNotesPlaceholder') || "Précisions ou notes internes..."}
           className="w-full bg-[#FAFAF8] rounded-2xl border-none focus:ring-2 focus:ring-gold py-4 px-6 font-medium text-olive min-h-[120px] text-sm leading-relaxed"
           value={notes || ''}
           onChange={e => onChange({ notes: e.target.value })}

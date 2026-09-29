@@ -7,7 +7,7 @@ import {
   LayoutDashboard, Calendar, Trophy as HorseIcon,
   CloudOff, CloudRain, RefreshCw
 } from 'lucide-react';
-import { cn } from '../../lib/utils';
+import { cn, scrollToId } from '../../lib/utils';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
 import { useAvailableLanguages } from '../../hooks/useAvailableLanguages';
@@ -33,7 +33,55 @@ export const Navbar: React.FC<NavbarProps> = ({ onLoginClick, showNav, setShowNa
   const location = useLocation();
   const navigate = useNavigate();
 
-  const activeTab = location.pathname === '/' ? 'home' : location.pathname.substring(1).split('/')[0];
+  const isHome = location.pathname === '/';
+  const [activeSection, setActiveSection] = useState<string>('home');
+
+  useEffect(() => {
+    if (!isHome) return;
+
+    const handleScrollSpy = () => {
+      const sections = [
+        { id: 'schedule', selector: '#services, #cours, [data-section-type="bento_services"]' },
+        { id: 'horses', selector: '#galerie, [data-section-type="masonry_gallery"]' },
+        { id: 'home', selector: '#hero, [data-section-type="hero_fullscreen"]' },
+      ];
+      const scrollPos = window.scrollY + 250;
+      for (const sec of sections) {
+        const el = document.querySelector<HTMLElement>(sec.selector);
+        if (el) {
+          const top = el.getBoundingClientRect().top + window.scrollY;
+          if (scrollPos >= top) {
+            setActiveSection(sec.id);
+            return;
+          }
+        }
+      }
+      setActiveSection('home');
+    };
+
+    window.addEventListener('scroll', handleScrollSpy, { passive: true });
+    handleScrollSpy();
+    return () => window.removeEventListener('scroll', handleScrollSpy);
+  }, [isHome]);
+
+  const hasAdminRole = React.useMemo(() => {
+    const adminRoles = ['admin', 'manager', 'staff'];
+    const email = (user?.email || '').toLowerCase().trim();
+    const isSpecialAdmin = email.includes('dauofz') || email === 'admin@ces-safi.ma' || email === 'contact@ces-safi.ma';
+    return isAdmin || isStaff || isSpecialAdmin || member?.roles?.some((r: string) => adminRoles.includes(r));
+  }, [isAdmin, isStaff, user?.email, member?.roles]);
+
+  const activeTab = React.useMemo(() => {
+    if (isHome) return activeSection;
+    const p = location.pathname;
+    if (p === '/') return 'home';
+    if (p.includes('/horses')) return 'horses';
+    if (p.includes('/schedule') || p.includes('/planning')) return 'schedule';
+    if (p.includes('/dashboard')) return hasAdminRole ? 'admin' : 'dashboard';
+    if (p.startsWith('/admin')) return 'admin';
+    if (p.includes('/profile')) return 'profile';
+    return p.substring(1).split('/')[0];
+  }, [location.pathname, isHome, hasAdminRole, activeSection]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -60,32 +108,46 @@ export const Navbar: React.FC<NavbarProps> = ({ onLoginClick, showNav, setShowNa
     return () => unsub();
   }, [user]);
 
-  const navItems = [
-    { id: 'home', path: '/', label: t('home'), icon: LayoutDashboard },
-    { id: 'dashboard', path: '/dashboard', label: t('dashboard.title'), icon: LayoutDashboard },
-    { id: 'horses', path: '/horses', label: t('horses.title'), icon: HorseIcon },
-    { id: 'schedule', path: '/schedule', label: t('planningModule', { ns: 'planning' }), icon: Calendar },
-    { id: 'profile', path: '/profile', label: t('profile'), icon: UserIcon },
-    { id: 'admin', path: '/admin', label: t('management'), icon: ShieldCheck },
-  ];
-
   const filteredNavItems = React.useMemo(() => {
     if (!user) {
-      return navItems.filter(item => ['home', 'horses', 'schedule'].includes(item.id));
+      return [
+        { id: 'home', path: '/#hero', anchor: 'hero', label: t('home'), icon: LayoutDashboard },
+        { id: 'horses', path: '/#galerie', anchor: 'galerie', label: t('horses.title'), icon: HorseIcon },
+        { id: 'schedule', path: '/#services', anchor: 'services', label: t('planningModule', { ns: 'planning' }), icon: Calendar },
+      ];
     }
-    const items = [];
-    items.push(navItems.find(i => i.id === 'dashboard')!);
-    items.push(navItems.find(i => i.id === 'schedule')!);
-    items.push(navItems.find(i => i.id === 'horses')!);
-
-    const adminRoles = ['admin', 'manager'];
-    const hasAdminRole = isAdmin || member?.roles?.some((r: string) => adminRoles.includes(r));
 
     if (hasAdminRole) {
-      items.push(navItems.find(i => i.id === 'admin')!);
+      return [
+        { id: 'home', path: '/#hero', anchor: 'hero', label: t('home'), icon: LayoutDashboard },
+        { id: 'schedule', path: '/admin/planning', label: t('planningModule', { ns: 'planning' }), icon: Calendar },
+        { id: 'admin', path: '/admin/dashboard', label: t('management'), icon: ShieldCheck },
+        { id: 'horses', path: '/admin/horses', label: t('horses.title'), icon: HorseIcon },
+      ];
     }
-    return items;
-  }, [user, member, isAdmin, i18n.language]);
+
+    return [
+      { id: 'home', path: '/#hero', anchor: 'hero', label: t('home'), icon: LayoutDashboard },
+      { id: 'dashboard', path: '/member/dashboard', label: t('dashboard.title'), icon: LayoutDashboard },
+      { id: 'schedule', path: '/member/planning', label: t('planningModule', { ns: 'planning' }), icon: Calendar },
+      { id: 'horses', path: '/member/horses', label: t('horses.title'), icon: HorseIcon },
+    ];
+  }, [user, hasAdminRole, i18n.language, t]);
+
+  const handleNavClick = (e: React.MouseEvent, item: { id: string; path: string; anchor?: string }) => {
+    if (item.anchor) {
+      if (isHome) {
+        e.preventDefault();
+        setActiveSection(item.id);
+        scrollToId(item.anchor);
+        try {
+          window.history.pushState(null, '', `/#${item.anchor}`);
+        } catch {
+          // ignore
+        }
+      }
+    }
+  };
 
   const activeLanguages = React.useMemo(() => {
     const isPanel = activeTab === 'admin' || activeTab === 'members' || activeTab === 'horses';
@@ -109,8 +171,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onLoginClick, showNav, setShowNa
     navigate('/');
   };
 
-  const isHome = location.pathname === '/';
-
   return (
     <>
       <header className={cn(
@@ -132,7 +192,18 @@ export const Navbar: React.FC<NavbarProps> = ({ onLoginClick, showNav, setShowNa
               : "bg-stone-950/75 backdrop-blur-xl border border-white/15 shadow-2xl shadow-black/40 rounded-full"
           )}>
             <div className="flex-1 flex items-center justify-start min-w-[200px]">
-              <Link to="/" className="flex items-center gap-4 cursor-pointer" onClick={() => isHome && window.scrollTo({ top: 0, behavior: 'smooth' })}>
+              <Link
+                to="/"
+                className="flex items-center gap-4 cursor-pointer"
+                onClick={(e) => {
+                  if (isHome) {
+                    e.preventDefault();
+                    setActiveSection('home');
+                    scrollToId('hero');
+                    try { window.history.pushState(null, '', '/'); } catch {}
+                  }
+                }}
+              >
                 <div className={cn(
                   "w-10 h-10 rounded-xl flex items-center justify-center text-cream shadow-inner transition-transform hover:rotate-6 overflow-hidden",
                   (!isScrolled && isHome) ? "bg-gold/20 text-gold border border-gold/30" : "bg-olive text-cream",
@@ -163,6 +234,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onLoginClick, showNav, setShowNa
                 <Link
                   key={item.id}
                   to={item.path}
+                  onClick={(e) => handleNavClick(e, item)}
                   className={cn(
                     'text-[14px] font-display uppercase tracking-[0.15em] font-black transition-all relative group py-2 active:scale-95',
                     activeTab === item.id 
@@ -212,13 +284,18 @@ export const Navbar: React.FC<NavbarProps> = ({ onLoginClick, showNav, setShowNa
               {user ? (
                 <div className="flex items-center gap-3">
                   <Link 
-                    to="/profile" 
+                    to={hasAdminRole ? "/admin/dashboard" : "/member/profile"} 
+                    title={hasAdminRole ? "Panneau Admin (Administration)" : "Mon Profil"}
                     className={cn(
                       "w-10 h-10 rounded-full flex items-center justify-center transition-all group",
                       (!isScrolled && isHome) ? "bg-white/10 border border-white/15 hover:border-gold" : "bg-olive/5 border border-olive/10 hover:border-gold"
                     )}
                   >
-                    <UserIcon className={cn("w-5 h-5 group-hover:text-gold transition-colors", (!isScrolled && isHome) ? "text-white" : "text-olive")} />
+                    {hasAdminRole ? (
+                      <ShieldCheck className={cn("w-5 h-5 transition-colors", (!isScrolled && isHome) ? "text-gold group-hover:text-gold-light" : "text-olive group-hover:text-gold")} />
+                    ) : (
+                      <UserIcon className={cn("w-5 h-5 group-hover:text-gold transition-colors", (!isScrolled && isHome) ? "text-white" : "text-olive")} />
+                    )}
                   </Link>
                   <button onClick={handleLogout} className="hidden md:flex flex-col items-center group">
                     <LogOut className={cn("w-5 h-5 transition-colors", (!isScrolled && isHome) ? "text-white/60 group-hover:text-rose-400" : "text-olive/40 group-hover:text-rose-500")} />
@@ -297,7 +374,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onLoginClick, showNav, setShowNa
                   <Link
                     key={item.id}
                     to={item.path}
-                    onClick={() => setIsMenuOpen(false)}
+                    onClick={(e) => {
+                      handleNavClick(e, item);
+                      setIsMenuOpen(false);
+                    }}
                     className={cn(
                       'w-full flex items-center gap-4 py-4 px-5 rounded-2xl text-[12px] font-black uppercase tracking-widest transition-all',
                       activeTab === item.id

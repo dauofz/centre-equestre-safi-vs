@@ -106,52 +106,6 @@ describe('Showcase Cards Media Support (Photos, Videos & No Default Leaks)', () 
       expect(video?.src).toContain('user-video.mp4');
     });
 
-    it('renders multiple slides in carousel mode', () => {
-      const section: any = {
-        heading: 'Bienvenue',
-        layout: { bgType: 'dark' },
-        effects: {},
-        media: {
-          type: 'carousel',
-          urls: [
-            'https://res.cloudinary.com/dzr6lpztb/image/upload/slide1.jpg',
-            'https://res.cloudinary.com/dzr6lpztb/image/upload/slide2.jpg',
-          ],
-        },
-      };
-
-      const { container } = render(<HeroFullscreen section={section} isPreview />);
-      const imgs = container.querySelectorAll('img');
-      expect(imgs.length).toBe(2);
-      expect(imgs[0].src).toContain('slide1.jpg');
-      expect(imgs[1].src).toContain('slide2.jpg');
-    });
-
-    it('renders video elements when slides contain video URLs in carousel mode', () => {
-      const section: any = {
-        heading: 'Hero Mixte',
-        layout: { bgType: 'dark' },
-        effects: {},
-        media: {
-          type: 'carousel',
-          urls: [
-            'https://example.com/slide1.jpg',
-            'https://example.com/video1.mp4',
-          ],
-        },
-      };
-
-      const { container } = render(<HeroFullscreen section={section} isPreview />);
-      const vids = container.querySelectorAll('video');
-      expect(vids.length).toBeGreaterThan(0);
-      const mainVid = Array.from(vids).find(v => v.src.includes('video1.mp4'));
-      expect(mainVid).toBeDefined();
-
-      const imgs = container.querySelectorAll('img');
-      expect(imgs.length).toBe(1);
-      expect(imgs[0].src).toContain('slide1.jpg');
-    });
-
     it('does NOT render default hero placeholder image when media URL is empty', () => {
       const section: any = {
         heading: 'Sans Image',
@@ -168,33 +122,37 @@ describe('Showcase Cards Media Support (Photos, Videos & No Default Leaks)', () 
       expect(img).toBeNull();
     });
 
-    it('supports fit="smart" with ambient blur backdrop and uncropped object-contain foreground', () => {
+    it('supports fit="smart" with an ambient background and foreground image with object-contain', () => {
       const section: any = {
         heading: 'Cavalier',
         layout: { bgType: 'dark' },
         effects: {},
         media: {
-          type: 'carousel',
+          type: 'image',
           fit: 'smart',
-          urls: [
-            'https://res.cloudinary.com/dzr6lpztb/image/upload/jumping.jpg',
-          ],
+          url: 'https://res.cloudinary.com/dzr6lpztb/image/upload/jumping.jpg',
         },
       };
 
       const { container } = render(<HeroFullscreen section={section} isPreview />);
+      // Ambient background div should be present for smart/contain
       const backdrop = container.querySelector('div[aria-hidden="true"]');
       expect(backdrop).not.toBeNull();
-      expect(backdrop?.className).toContain('blur-');
+      expect(backdrop?.className).toContain('absolute inset-0');
+      expect(backdrop?.className).toContain('scale-110');
+      expect(backdrop?.className).toContain('bg-cover');
+      expect(backdrop?.className).toContain('bg-center');
+      expect(backdrop?.className).toContain('blur-2xl');
+      // Foreground image
       const foregroundImg = container.querySelector('img');
       expect(foregroundImg).not.toBeNull();
       expect(foregroundImg?.className).toContain('object-contain');
       expect(foregroundImg?.src).toContain('jumping.jpg');
     });
 
-    it('supports fit="contain" without cropping the photo', () => {
+    it('supports fit="contain" with an ambient background and foreground image with object-contain', () => {
       const section: any = {
-        heading: 'Saut d’obstacle',
+        heading: 'Saut d\’obstacle',
         layout: { bgType: 'dark' },
         effects: {},
         media: {
@@ -205,9 +163,19 @@ describe('Showcase Cards Media Support (Photos, Videos & No Default Leaks)', () 
       };
 
       const { container } = render(<HeroFullscreen section={section} isPreview />);
+      // Ambient background div should be present for smart/contain
+      const backdrop = container.querySelector('div[aria-hidden="true"]');
+      expect(backdrop).not.toBeNull();
+      expect(backdrop?.className).toContain('absolute inset-0');
+      expect(backdrop?.className).toContain('scale-110');
+      expect(backdrop?.className).toContain('bg-cover');
+      expect(backdrop?.className).toContain('bg-center');
+      expect(backdrop?.className).toContain('blur-2xl');
+      // Foreground image
       const img = container.querySelector('img');
       expect(img).not.toBeNull();
       expect(img?.className).toContain('object-contain');
+      expect(img?.src).toContain('horse.jpg');
     });
 
     it('supports position="top" to prevent cutting off heads in cover mode', () => {
@@ -228,75 +196,10 @@ describe('Showcase Cards Media Support (Photos, Videos & No Default Leaks)', () 
       expect(img).not.toBeNull();
       expect(img?.className).toContain('object-cover');
       expect(img?.className).toContain('object-top');
-    });
-
-    it('renders Prev and Next interactive navigation buttons in carousel mode', () => {
-      const section: any = {
-        heading: 'Carrousel Hero',
-        layout: { bgType: 'dark' },
-        effects: {},
-        media: {
-          type: 'carousel',
-          urls: [
-            'https://res.cloudinary.com/dzr6lpztb/image/upload/slideA.jpg',
-            'https://res.cloudinary.com/dzr6lpztb/image/upload/slideB.jpg',
-          ],
-        },
-      };
-
-      const { container } = render(<HeroFullscreen section={section} isPreview />);
-      const prevBtn = container.querySelector('button[aria-label="Diapositive précédente"]');
-      const nextBtn = container.querySelector('button[aria-label="Diapositive suivante"]');
-      expect(prevBtn).not.toBeNull();
-      expect(nextBtn).not.toBeNull();
-
-      // Check initial slide
-      const imgs = container.querySelectorAll('img');
-      expect(imgs[0].className).toContain('opacity-100');
-      expect(imgs[1].className).toContain('opacity-0');
-
-      // Click Next
-      fireEvent.click(nextBtn!);
-      expect(imgs[0].className).toContain('opacity-0');
-      expect(imgs[1].className).toContain('opacity-100');
-
-      // Click Prev
-      fireEvent.click(prevBtn!);
-      expect(imgs[0].className).toContain('opacity-100');
-      expect(imgs[1].className).toContain('opacity-0');
-    });
-
-    it('supports multiple transition effects (slide, zoom, blur, vertical, flip)', () => {
-      const transitions = ['slide', 'zoom', 'blur', 'vertical', 'flip'] as const;
-      for (const trans of transitions) {
-        const section: any = {
-          heading: `Carrousel ${trans}`,
-          layout: { bgType: 'dark' },
-          effects: {},
-          media: {
-            type: 'carousel',
-            transition: trans,
-            urls: [
-              'https://res.cloudinary.com/dzr6lpztb/image/upload/slideA.jpg',
-              'https://res.cloudinary.com/dzr6lpztb/image/upload/slideB.jpg',
-            ],
-          },
-        };
-
-        const { container } = render(<HeroFullscreen section={section} isPreview />);
-        const imgs = container.querySelectorAll('img');
-        expect(imgs.length).toBe(2);
-        expect(imgs[0].className).toContain('opacity-100');
-        expect(imgs[1].className).toContain('opacity-0');
-
-        if (trans === 'slide') {
-          expect(imgs[0].className).toContain('translate-x-0');
-        } else if (trans === 'vertical') {
-          expect(imgs[0].className).toContain('translate-y-0');
-        } else if (trans === 'blur') {
-          expect(imgs[0].className).toContain('blur-0');
-        }
-      }
+      expect(img?.src).toContain('rider.jpg');
+      // No ambient background for cover mode
+      const backdrop = container.querySelector('div[aria-hidden="true"]');
+      expect(backdrop).toBeNull();
     });
   });
 
@@ -388,7 +291,7 @@ describe('Showcase Cards Media Support (Photos, Videos & No Default Leaks)', () 
       const { container } = render(<HeritageSplit section={section} isPreview />);
       const imgs = container.querySelectorAll('img');
       expect(imgs.length).toBeGreaterThanOrEqual(1);
-      const mainImg = Array.from(imgs).find(i => i.src.includes('heritage.jpg'));
+      const mainImg = Array.from(imgs).find(i => i.src.includes('heritage.jpg') && !i.className.includes('blur-2xl'));
       expect(mainImg).toBeDefined();
       // Verifies the photo adapts to the allocated container surface with object-cover by default
       expect(mainImg?.className).toContain('object-cover');

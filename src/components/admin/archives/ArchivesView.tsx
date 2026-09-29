@@ -78,7 +78,7 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
         sortBy={sortBy}
         setSortBy={setSortBy}
         sortOptions={sortOptions}
-        placeholder={t('searchInArchives')}
+        placeholder={t('searchInArchives') || 'Rechercher dans les archives...'}
         count={filteredData.length}
         countLabel={t('items')}
       />

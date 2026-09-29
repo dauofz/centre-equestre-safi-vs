@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { ActiveSection } from '../../types/showcase';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '../../lib/utils';
-import { X, ChevronLeft, ChevronRight, Maximize2 } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, Maximize2, Play } from 'lucide-react';
 import { DEFAULT_MEDIA, MOTION_EASINGS } from '../../constants/showcase';
 
 const MasonryGallery: React.FC<{ section: ActiveSection; isPreview?: boolean }> = ({ section, isPreview }) => {
@@ -12,34 +12,63 @@ const MasonryGallery: React.FC<{ section: ActiveSection; isPreview?: boolean }> 
   const prefersReducedMotion = useReducedMotion();
   const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null);
   const [loadedImages, setLoadedImages] = useState<Record<number, boolean>>({});
+  const modalVideoRef = useRef<HTMLVideoElement>(null);
 
   const isRTL = i18n.language === 'ar';
   const easing = MOTION_EASINGS.includes(effects.easing || '') ? effects.easing : 'easeOut';
   const items = content.items || [];
 
-  // Lightbox Navigation
+  // Stop video playback and sound completely
+  const stopModalVideo = useCallback(() => {
+    if (modalVideoRef.current) {
+      try {
+        modalVideoRef.current.pause();
+        modalVideoRef.current.currentTime = 0;
+        modalVideoRef.current.removeAttribute('src');
+        modalVideoRef.current.load();
+      } catch {
+        // ignore
+      }
+    }
+  }, []);
+
+  const closeModal = useCallback(() => {
+    stopModalVideo();
+    setSelectedImageIndex(null);
+  }, [stopModalVideo]);
+
+  // Lightbox Navigation with audio cutoff
   const nextImage = useCallback(() => {
+    stopModalVideo();
     if (selectedImageIndex === null) return;
     setSelectedImageIndex((selectedImageIndex + 1) % items.length);
-  }, [selectedImageIndex, items.length]);
+  }, [selectedImageIndex, items.length, stopModalVideo]);
 
   const prevImage = useCallback(() => {
+    stopModalVideo();
     if (selectedImageIndex === null) return;
     setSelectedImageIndex((selectedImageIndex - 1 + items.length) % items.length);
-  }, [selectedImageIndex, items.length]);
+  }, [selectedImageIndex, items.length, stopModalVideo]);
 
   // Keyboard events for Lightbox
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (selectedImageIndex === null || isPreview) return;
-      if (e.key === 'Escape') setSelectedImageIndex(null);
+      if (e.key === 'Escape') closeModal();
       if (e.key === 'ArrowRight') isRTL ? prevImage() : nextImage();
       if (e.key === 'ArrowLeft') isRTL ? nextImage() : prevImage();
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedImageIndex, nextImage, prevImage, isRTL, isPreview]);
+  }, [selectedImageIndex, nextImage, prevImage, closeModal, isRTL, isPreview]);
+
+  // Clean up any playing video when component unmounts
+  useEffect(() => {
+    return () => {
+      stopModalVideo();
+    };
+  }, [stopModalVideo]);
 
   // Prevent scroll when lightbox is open
   useEffect(() => {
@@ -166,20 +195,31 @@ const MasonryGallery: React.FC<{ section: ActiveSection; isPreview?: boolean }> 
                   onClick={() => setSelectedImageIndex(idx)}
                 >
                   {item.type === 'video' || (item.imageUrl && item.imageUrl.startsWith('blob:') && item.imageUrl.includes('video')) ? (
-                    <video
-                      key={item.imageUrl}
-                      src={item.imageUrl}
-                      className={cn(
-                        "w-full h-auto object-cover transition-all duration-700 block",
-                        effects.hoverEffect === 'scale' ? "group-hover:scale-110" : "",
-                        effects.hoverEffect === 'lift' ? "group-hover:-translate-y-1" : ""
-                      )}
-                      onLoadedData={() => setLoadedImages(prev => ({ ...prev, [idx]: true }))}
-                      autoPlay
-                      muted
-                      loop
-                      playsInline
-                    />
+                    <div className="relative w-full h-full">
+                      <video
+                        key={item.imageUrl}
+                        src={item.imageUrl}
+                        className={cn(
+                          "w-full h-auto object-cover transition-all duration-700 block",
+                          effects.hoverEffect === 'scale' ? "group-hover:scale-110" : "",
+                          effects.hoverEffect === 'lift' ? "group-hover:-translate-y-1" : ""
+                        )}
+                        onLoadedData={() => setLoadedImages(prev => ({ ...prev, [idx]: true }))}
+                        autoPlay
+                        muted
+                        loop
+                        playsInline
+                      />
+                      <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-white border border-white/20 text-[10px] font-bold group-hover:scale-105 transition-transform shadow-md">
+                        <Play className="w-3 h-3 fill-white text-white" />
+                        <span>Vidéo</span>
+                      </div>
+                      <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
+                        <div className="w-12 h-12 rounded-full bg-black/60 backdrop-blur-md border border-white/30 flex items-center justify-center text-white shadow-xl">
+                          <Play className="w-5 h-5 fill-white ml-0.5" />
+                        </div>
+                      </div>
+                    </div>
                   ) : (
                     <img
                       key={item.imageUrl}
@@ -246,12 +286,12 @@ const MasonryGallery: React.FC<{ section: ActiveSection; isPreview?: boolean }> 
             className="fixed inset-0 z-[100] flex items-center justify-center bg-stone-950/95 backdrop-blur-xl p-4 md:p-10"
             role="dialog"
             aria-modal="true"
-            onClick={() => setSelectedImageIndex(null)}
+            onClick={closeModal}
           >
             {/* Close Button */}
             <button 
               className="absolute top-8 right-8 z-[110] w-12 h-12 rounded-full bg-white/10 hover:bg-white text-white hover:text-olive flex items-center justify-center transition-all duration-300"
-              onClick={(e) => { e.stopPropagation(); setSelectedImageIndex(null); }}
+              onClick={(e) => { e.stopPropagation(); closeModal(); }}
             >
               <X size={24} />
             </button>
@@ -291,10 +331,13 @@ const MasonryGallery: React.FC<{ section: ActiveSection; isPreview?: boolean }> 
             >
               {items[selectedImageIndex].type === 'video' || (items[selectedImageIndex].imageUrl && items[selectedImageIndex].imageUrl.includes('video')) ? (
                 <video
+                  ref={modalVideoRef}
+                  key={items[selectedImageIndex].imageUrl}
                   src={items[selectedImageIndex].imageUrl}
                   className="max-w-full max-h-[85vh] object-contain rounded-2xl shadow-2xl"
                   controls
                   autoPlay
+                  playsInline
                 />
               ) : (
                 <img

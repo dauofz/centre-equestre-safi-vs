@@ -70,7 +70,7 @@ export const TransactionCompanySection: React.FC<CompanySectionProps> = ({ formD
               "w-full bg-white rounded-2xl border-none p-4 text-sm font-bold shadow-sm focus:ring-2 focus:ring-gold transition-all",
               !formData.companyName ? "ring-2 ring-rose-500/20 bg-rose-50/10 placeholder:text-rose-300" : "bg-white"
             )}
-            placeholder={t('modals.companyNamePlaceholder')}
+            placeholder={t('modals.companyNamePlaceholder') || "Ex : SARL Équestre, Fournisseur Alimentation..."}
             value={formData.companyName || ''}
             onChange={e => {
               const name = e.target.value;
@@ -114,7 +114,7 @@ export const TransactionCompanySection: React.FC<CompanySectionProps> = ({ formD
           </div>
           <input
             className="w-full bg-white rounded-2xl border-none p-4 text-sm font-bold shadow-sm focus:ring-2 focus:ring-gold"
-            placeholder={t('taxIdPlaceholder')} value={formData.taxId || ''}
+            placeholder={t('taxIdPlaceholder') || "ICE / SIREN / N° Fiscal"} value={formData.taxId || ''}
             onChange={e => onChange({ ...formData, taxId: e.target.value })} />
         </div>
 
@@ -126,23 +126,23 @@ export const TransactionCompanySection: React.FC<CompanySectionProps> = ({ formD
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
             <div className="md:col-span-3">
               <input className="w-full bg-white rounded-xl border-none p-4 text-sm font-bold shadow-sm"
-                placeholder={t('modals.streetNumber')} value={formData.companyStreetNumber || ''}
+                placeholder={t('modals.streetNumber') || "N°"} value={formData.companyStreetNumber || ''}
                 onChange={e => onChange({ ...formData, companyStreetNumber: e.target.value })} />
             </div>
             <div className="md:col-span-9">
               <input className="w-full bg-white rounded-xl border-none p-4 text-sm font-bold shadow-sm"
-                placeholder={t('modals.streetName')} value={formData.companyStreetName || ''}
+                placeholder={t('modals.streetName') || "Rue / Boulevard / Quartier..."} value={formData.companyStreetName || ''}
                 onChange={e => onChange({ ...formData, companyStreetName: e.target.value })} />
             </div>
             <div className="md:col-span-4">
               <input className="w-full bg-white rounded-xl border-none p-4 text-sm font-bold shadow-sm"
-                placeholder={t('modals.postalCode')} value={formData.companyPostalCode || ''}
+                placeholder={t('modals.postalCode') || "Code postal (Ex: 46000)"} value={formData.companyPostalCode || ''}
                 onChange={e => handlePostalCodeChange(e.target.value)} />
             </div>
             <div className="md:col-span-8 relative">
               <input className={cn("w-full bg-white rounded-xl border-none p-4 text-sm font-bold shadow-sm transition-all",
                 MOROCCO_CITIES[formData.companyPostalCode || ''] ? "ring-2 ring-gold/20" : "")}
-                placeholder={t('modals.city')} value={formData.companyCity || ''}
+                placeholder={t('modals.city') || "Ville (Ex: Safi)"} value={formData.companyCity || ''}
                 onChange={e => onChange({ ...formData, companyCity: e.target.value })} />
               {formData.companyPostalCode && MOROCCO_CITIES[formData.companyPostalCode] && formData.companyCity !== MOROCCO_CITIES[formData.companyPostalCode] && (
                 <div className="absolute top-full left-0 right-0 mt-1 z-10 bg-white border border-gold/20 rounded-xl shadow-xl p-1 animate-in slide-in-from-top-2">
@@ -177,13 +177,13 @@ export const TransactionCompanySection: React.FC<CompanySectionProps> = ({ formD
             <div className="space-y-2">
               <label className="text-[9px] uppercase font-black text-olive/40 tracking-[0.1em]">{t('modals.bankBranch')}</label>
               <input className="w-full bg-white rounded-2xl border-none p-4 text-sm font-bold shadow-sm focus:ring-2 focus:ring-gold"
-                placeholder={t('modals.bankBranchPlaceholder')} value={formData.companyBank || ''}
+                placeholder={t('modals.bankBranchPlaceholder') || "Ex : Agence Safi Médina"} value={formData.companyBank || ''}
                 onChange={e => onChange({ ...formData, companyBank: e.target.value })} />
             </div>
             <div className="space-y-2">
               <label className="text-[9px] uppercase font-black text-olive/40 tracking-[0.1em]">{t('modals.ibanLabel')}</label>
               <input className="w-full bg-white rounded-2xl border-none p-4 text-sm font-mono font-bold shadow-sm focus:ring-2 focus:ring-gold"
-                placeholder={t('modals.ibanPlaceholder')} value={formData.companyIban || ''}
+                placeholder={t('modals.ibanPlaceholder') || "RIB (24 chiffres au Maroc)"} value={formData.companyIban || ''}
                 onChange={e => onChange({ ...formData, companyIban: e.target.value })} />
             </div>
           </div>

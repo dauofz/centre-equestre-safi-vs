@@ -86,7 +86,7 @@ export const ClientIdentitySection: React.FC<ClientIdentitySectionProps> = ({
       ) : (
         <input 
           className="w-full bg-[#FAFAF8] rounded-2xl border-none p-4 text-sm font-bold shadow-sm focus:ring-2 focus:ring-gold"
-          placeholder={t('modals.companyNamePlaceholder')}
+          placeholder={t('modals.companyNamePlaceholder') || "Ex : SARL Équestre, Fournisseur Alimentation..."}
           value={formData.companyName || ''}
           onChange={e => setFormData({...formData, companyName: e.target.value})}
         />

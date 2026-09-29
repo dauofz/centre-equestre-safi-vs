@@ -101,9 +101,9 @@ const makeHero = (overrides: Partial<ResolvedHeroSection> = {}): ResolvedHeroSec
 
 describe('HeroFullscreen — Pipeline runtime validation', () => {
 
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ══════════════════════════════════════════════════════════════════════════════
   // POINT 1 : bgType agit sur le fond
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ══════════════════════════════════════════════════════════════════════════════
 
   describe('POINT 1 — bgType contrôle le fond', () => {
 
@@ -186,9 +186,9 @@ describe('HeroFullscreen — Pipeline runtime validation', () => {
     });
   });
 
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ══════════════════════════════════════════════════════════════════════════════
   // POINT 2 : containerWidth contrôle la largeur
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ══════════════════════════════════════════════════════════════════════════════
 
   describe('POINT 2 — containerWidth contrôle la largeur', () => {
 
@@ -248,9 +248,9 @@ describe('HeroFullscreen — Pipeline runtime validation', () => {
     });
   });
 
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ══════════════════════════════════════════════════════════════════════════════
   // POINT 3 : spacing contrôle l'espacement vertical
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ══════════════════════════════════════════════════════════════════════════════
 
   describe('POINT 3 — spacing contrôle l\'espacement vertical', () => {
 
@@ -311,9 +311,9 @@ describe('HeroFullscreen — Pipeline runtime validation', () => {
     });
   });
 
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ══════════════════════════════════════════════════════════════════════════════
   // POINT 4 : titre principal ne se propage pas dans le nom du centre
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ══════════════════════════════════════════════════════════════════════════════
 
   describe('POINT 4 — titre hero isolé du nom centre', () => {
 
@@ -334,9 +334,9 @@ describe('HeroFullscreen — Pipeline runtime validation', () => {
     });
   });
 
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ══════════════════════════════════════════════════════════════════════════════
   // POINT 5 : vérifié dans SectionEditor.test.tsx (tab Items masquée)
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ══════════════════════════════════════════════════════════════════════════════
 
   describe('POINT 5 — hero n\'a pas de champ items', () => {
 
@@ -352,9 +352,9 @@ describe('HeroFullscreen — Pipeline runtime validation', () => {
     });
   });
 
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ═══════════════════════════════════════════════════════════════════════════════
   // POINT 6 : aucune régression — rendu complet
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ══════════════════════════════════════════════════════════════════════════════
 
   describe('POINT 6 — aucune régression', () => {
 
@@ -448,7 +448,7 @@ describe('HeroFullscreen — Pipeline runtime validation', () => {
       expect(video?.src).toBe('https://example.com/hero-video.mp4');
     });
 
-    it('rend les diapositives et boutons de navigation quand media.type=carousel', () => {
+    it('rend un carrousel Glide.js quand media.type=carousel avec plusieurs slides', () => {
       const hero = makeHero({
         media: {
           type: 'carousel',
@@ -456,10 +456,39 @@ describe('HeroFullscreen — Pipeline runtime validation', () => {
         },
       });
       const { container } = render(<HeroFullscreen section={hero} />);
+      const glideContainer = container.querySelector('.glide');
+      expect(glideContainer).toBeTruthy();
+      expect(glideContainer?.classList.contains('max-w-[1800px]')).toBe(true);
+
+      const track = container.querySelector('.glide__track');
+      expect(track?.classList.contains('overflow-hidden')).toBe(true);
+
+      const frames = container.querySelectorAll('[data-ref="hero[el]"]');
+      expect(frames.length).toBeGreaterThanOrEqual(5);
+
+      // Verify hover zoom container is present
+      const hoverCards = container.querySelectorAll('.group.relative');
+      expect(hoverCards.length).toBeGreaterThanOrEqual(5);
+
       const imgs = container.querySelectorAll('img');
-      expect(imgs.length).toBe(2);
-      const dots = container.querySelectorAll('.bottom-16 button');
-      expect(dots.length).toBe(2);
+      expect(imgs.length).toBeGreaterThanOrEqual(2);
+      const srcs = Array.from(imgs).map(img => img.src);
+      expect(srcs).toContain('https://example.com/slide1.jpg');
+      expect(srcs).toContain('https://example.com/slide2.jpg');
+    });
+
+    it('rend les images et vidéos dans le carrousel Glide.js', () => {
+      const hero = makeHero({
+        media: {
+          type: 'carousel',
+          urls: ['https://example.com/slide1.jpg', 'https://example.com/video1.mp4'],
+        },
+      });
+      const { container } = render(<HeroFullscreen section={hero} />);
+      const imgs = container.querySelectorAll('img');
+      const videos = container.querySelectorAll('video');
+      expect(imgs.length).toBeGreaterThanOrEqual(1);
+      expect(videos.length).toBeGreaterThanOrEqual(1);
     });
 
     it('rend l\'indicateur de défilement vers le bas par défaut', () => {

@@ -89,7 +89,7 @@ export const ItemsTab: React.FC<ItemsTabProps> = ({
                     value={getField(item, 'title')}
                     onChange={(e) => handleItemChange(idx, 'title', e.target.value)}
                     className="w-full bg-white rounded-xl border border-stone-100 py-2.5 px-4 text-sm font-bold"
-                    placeholder={t('admin:vitrine.fieldItemTitle')}
+                    placeholder={t('admin:vitrine.fieldItemTitle') || "Titre de l'élément..."}
                   />
                 </Field>
 
@@ -98,7 +98,7 @@ export const ItemsTab: React.FC<ItemsTabProps> = ({
                     value={getField(item, 'description')}
                     onChange={(e) => handleItemChange(idx, 'description', e.target.value)}
                     className="w-full bg-white rounded-xl border border-stone-100 py-2.5 px-4 text-sm min-h-[80px]"
-                    placeholder={isNews ? t('admin:vitrine.placeholderItemDescriptionNews') : t('admin:vitrine.fieldItemDescription')}
+                    placeholder={isNews ? (t('admin:vitrine.placeholderItemDescriptionNews') || "Description ou extrait de l'actualité...") : (t('admin:vitrine.fieldItemDescription') || "Description détaillée...")}
                   />
                 </Field>
 
@@ -108,7 +108,7 @@ export const ItemsTab: React.FC<ItemsTabProps> = ({
                       value={getField(item, 'quote')}
                       onChange={(e) => handleItemChange(idx, 'quote', e.target.value)}
                       className="w-full bg-white rounded-xl border border-stone-100 py-3 px-4 text-sm italic font-serif"
-                      placeholder={t('admin:vitrine.placeholderQuote')}
+                      placeholder={t('admin:vitrine.placeholderQuote') || "Ex : Une expérience inoubliable..."}
                     />
                   </Field>
                 )}
@@ -122,7 +122,7 @@ export const ItemsTab: React.FC<ItemsTabProps> = ({
                         handleItemChange(idx, 'features', lines);
                       }}
                       className="w-full bg-white rounded-xl border border-stone-100 py-2.5 px-4 text-sm min-h-[120px]"
-                      placeholder={t('admin:vitrine.onePerLine')}
+                      placeholder={t('admin:vitrine.onePerLine') || "Une caractéristique par ligne..."}
                     />
                   </Field>
                 )}
@@ -237,7 +237,7 @@ export const ItemsTab: React.FC<ItemsTabProps> = ({
                         value={item.authorRole || ''}
                         onChange={(e) => handleItemChange(idx, 'authorRole', e.target.value)}
                         className="w-full bg-white rounded-xl border border-stone-100 py-2.5 px-4 text-sm"
-                        placeholder={t('admin:vitrine.placeholderAuthorRole')}
+                        placeholder={t('admin:vitrine.placeholderAuthorRole') || "Ex : Cavalier G7, Client..."}
                       />
                     </Field>
                   </div>
@@ -306,7 +306,7 @@ export const ItemsTab: React.FC<ItemsTabProps> = ({
                   value={item.credit || ''}
                   onChange={(e) => handleItemChange(idx, 'credit', e.target.value)}
                   className="w-full bg-white rounded-xl border border-stone-100 py-2.5 px-4 text-sm font-mono"
-                  placeholder={t('admin:vitrine.placeholderPhotoCredit')}
+                  placeholder={t('admin:vitrine.placeholderPhotoCredit') || "Ex : © Photographe 2024"}
                 />
               </Field>
             </div>

@@ -138,7 +138,7 @@ export function MemberProfile({ onLogout, onUpdate, onCancelBooking }: MemberPro
                   type="text" 
                   value={profileData.phoneNumber || ''}
                   onChange={e => setProfileData({...profileData, phoneNumber: e.target.value})}
-                  placeholder={t('members.phonePlaceholder') || "+212 ..."}
+                  placeholder={t('members.phonePlaceholder') || "+212 6..."}
                   className="w-full bg-cream border-transparent focus:border-olive focus:ring-0 rounded-2xl px-6 py-4 transition-all"
                 />
               </div>
@@ -197,7 +197,7 @@ export function MemberProfile({ onLogout, onUpdate, onCancelBooking }: MemberPro
                     type="email" 
                     value={profileData.email || ''}
                     onChange={e => setProfileData({...profileData, email: e.target.value})}
-                    placeholder={t('members.emailPlaceholder')}
+                    placeholder={t('members.emailPlaceholder') || "exemple@email.com"}
                     className="w-full bg-cream border-transparent focus:border-olive focus:ring-0 rounded-2xl px-6 py-4 transition-all"
                   />
                   <p className="text-[9px] text-ink/40 ml-4 italic leading-tight">
@@ -218,7 +218,7 @@ export function MemberProfile({ onLogout, onUpdate, onCancelBooking }: MemberPro
                     type="text" 
                     value={profileData.address || ''}
                     onChange={e => setProfileData({...profileData, address: e.target.value})}
-                    placeholder={t('members.addressPlaceholder')}
+                    placeholder={t('members.addressPlaceholder') || "N° et nom de rue, quartier..."}
                     className="w-full bg-cream border-transparent focus:border-olive focus:ring-0 rounded-2xl px-6 py-4 transition-all"
                   />
                 </div>
@@ -228,7 +228,7 @@ export function MemberProfile({ onLogout, onUpdate, onCancelBooking }: MemberPro
                     type="text" 
                     value={profileData.postalCode || ''}
                     onChange={e => setProfileData({...profileData, postalCode: e.target.value})}
-                    placeholder={t('members.zipCodePlaceholder')}
+                    placeholder={t('members.zipCodePlaceholder') || "Ex : 46000"}
                     className="w-full bg-cream border-transparent focus:border-olive focus:ring-0 rounded-2xl px-6 py-4 transition-all"
                   />
                 </div>
@@ -238,7 +238,7 @@ export function MemberProfile({ onLogout, onUpdate, onCancelBooking }: MemberPro
                     type="text" 
                     value={profileData.city || ''}
                     onChange={e => setProfileData({...profileData, city: e.target.value})}
-                    placeholder={t('members.cityPlaceholder')}
+                    placeholder={t('members.cityPlaceholder') || "Ex : Safi"}
                     className="w-full bg-cream border-transparent focus:border-olive focus:ring-0 rounded-2xl px-6 py-4 transition-all"
                   />
                 </div>

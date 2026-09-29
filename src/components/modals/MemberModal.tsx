@@ -12,6 +12,7 @@ import { useNotifications } from '../../context/NotificationContext';
 import { useData } from '../../context/DataContext';
 import { invitationService } from '../../services/invitationService';
 import { HorseForm } from './HorseForm';
+import { HorseOwnershipService } from '../../services/horseOwnershipService';
 
 interface MemberModalProps {
   isOpen: boolean;
@@ -106,10 +107,10 @@ export function MemberModal({ isOpen, onClose, data }: MemberModalProps) {
 
     if (isAddingHorse) {
       try {
-        const horseData = { ...formData, updatedAt: serverTimestamp(), status: formData.status || 'Active' };
-        const docRef = await addDoc(collection(db, 'horses'), { ...horseData, createdAt: serverTimestamp() });
+        const horseData = { ...formData, status: formData.status || 'Active' };
+        const horseId = await HorseOwnershipService.saveHorse(db, undefined, horseData);
         queryClient.invalidateQueries({ queryKey: ['horses'] });
-        setFormData({ ...memberFormBackup, ownedHorses: [...(memberFormBackup.ownedHorses || []), docRef.id] });
+        setFormData({ ...memberFormBackup, ownedHorses: [...(memberFormBackup.ownedHorses || []), horseId] });
         setIsAddingHorse(false);
         setMemberFormBackup(null);
         showNotification({ message: t('modals.saveSuccess') || 'Cheval ajouté' });
@@ -177,28 +178,26 @@ export function MemberModal({ isOpen, onClose, data }: MemberModalProps) {
         ? { name: formData.tutor1?.name || '', email: formData.tutor1?.email || '', phone: formData.tutor1?.phone || '' }
         : { name: formData.displayName || '', email: formData.email || '', phone: formData.phone || '' };
 
-      if (data?.uid || formData.uid) {
-        const uid = data?.uid || formData.uid;
-        await setDoc(doc(db, 'members', uid), memberData, { merge: true });
-        if (formData.createMemberAccess) {
-          const recipient = getRecipient();
-          if (recipient.email) {
-            await invitationService.createInvitation(uid, recipient, formData.roles || ['rider']);
-            showNotification({ message: "Invitation d'activation envoyée." });
-          } else {
-            showNotification({ message: "Email manquant pour l'activation.", type: 'error' });
-          }
-        }
-      } else {
-        const docRef = await addDoc(collection(db, 'members'), memberData);
-        if (formData.createMemberAccess) {
-          const recipient = getRecipient();
-          if (recipient.email) {
-            await invitationService.createInvitation(docRef.id, recipient, formData.roles || ['rider']);
-            showNotification({ message: "Invitation d'activation envoyée." });
-          }
+      const memberIdToSave = data?.uid || formData.uid;
+      const savedMemberId = await HorseOwnershipService.saveMember(
+        db,
+        memberIdToSave,
+        memberData,
+        data?.ownedHorses || []
+      );
+
+      if (formData.createMemberAccess) {
+        const recipient = getRecipient();
+        if (recipient.email) {
+          await invitationService.createInvitation(savedMemberId, recipient, formData.roles || ['rider']);
+          showNotification({ message: "Invitation d'activation envoyée." });
+        } else {
+          showNotification({ message: "Email manquant pour l'activation.", type: 'error' });
         }
       }
+
+      queryClient.invalidateQueries({ queryKey: ['horses'] });
+      queryClient.invalidateQueries({ queryKey: ['members'] });
 
       setIsSuccess(true);
       setTimeout(() => { onClose(); setIsSuccess(false); }, 1000);
@@ -232,10 +231,15 @@ export function MemberModal({ isOpen, onClose, data }: MemberModalProps) {
       onConfirm: async () => {
         setLoading(true);
         try {
-          await deleteDoc(doc(db, 'members', data.uid));
+          await HorseOwnershipService.deleteMember(db, data.uid);
+          queryClient.invalidateQueries({ queryKey: ['horses'] });
+          queryClient.invalidateQueries({ queryKey: ['members'] });
           showNotification({ message: t('deleteSuccess') });
           onClose();
-        } catch (err) { handleFirestoreError(err, OperationType.DELETE, 'member'); }
+        } catch (err: any) {
+          setError(err.message || "Erreur lors de la suppression");
+          handleFirestoreError(err, OperationType.DELETE, 'member');
+        }
         finally { setLoading(false); }
       }
     });

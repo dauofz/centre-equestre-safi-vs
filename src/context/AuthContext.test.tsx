@@ -471,4 +471,38 @@ describe('AuthContext', () => {
       expect.objectContaining({ uid: 'fail-uid' })
     );
   });
+
+  it("reconnaît dauofz@gmailcom sans point et lui accorde tous les accès administrateur", async () => {
+    const basicMember = {
+      id: 'dauofz-uid',
+      exists: () => true,
+      data: () => ({
+        uid: 'dauofz-uid',
+        displayName: 'Dauofz Admin',
+        email: 'dauofz@gmailcom',
+        roles: ['rider'],
+        status: 'active',
+      }),
+    };
+    vi.mocked(firestore.getDoc).mockResolvedValueOnce(basicMember as any);
+
+    renderWithProviders(<TestConsumer />);
+
+    authCallback.current!({
+      uid: 'dauofz-uid',
+      email: 'dauofz@gmailcom',
+    });
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('loading')).toBeNull();
+    });
+
+    expect(screen.getByTestId('is-admin').textContent).toBe('true');
+    expect(screen.getByTestId('is-staff').textContent).toBe('true');
+    const modules = JSON.parse(screen.getByTestId('permissions-modules').textContent || '[]');
+    expect(modules).toContain('dashboard');
+    expect(modules).toContain('horses');
+    expect(modules).toContain('planning');
+    expect(modules).toContain('members');
+  });
 });

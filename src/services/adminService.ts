@@ -3,18 +3,17 @@ import {
   doc, 
   setDoc, 
   addDoc, 
-  deleteDoc, 
   serverTimestamp, 
-  writeBatch
 } from 'firebase/firestore';
 import { db, handleFirestoreError } from '../lib/firebase';
 import { OperationType, Horse, Member, StockItem, TransactionData } from '../types';
 import { COLLECTIONS } from '../constants/firestore';
+import { HorseOwnershipService } from './horseOwnershipService';
 
 export const adminService = {
   async updateMember(uid: string, data: Partial<Member>) {
     try {
-      await setDoc(doc(db, COLLECTIONS.MEMBERS, uid), { ...data, updatedAt: serverTimestamp() }, { merge: true });
+      await HorseOwnershipService.saveMember(db, uid, data as any);
     } catch (e) {
       handleFirestoreError(e, OperationType.WRITE, `${COLLECTIONS.MEMBERS}/${uid}`);
       throw e;
@@ -23,7 +22,7 @@ export const adminService = {
 
   async deleteMember(uid: string) {
     try {
-      await deleteDoc(doc(db, COLLECTIONS.MEMBERS, uid));
+      await HorseOwnershipService.deleteMember(db, uid);
     } catch (e) {
       handleFirestoreError(e, OperationType.DELETE, `${COLLECTIONS.MEMBERS}/${uid}`);
       throw e;
@@ -32,7 +31,7 @@ export const adminService = {
 
   async updateHorse(id: string, data: Partial<Horse>) {
     try {
-      await setDoc(doc(db, COLLECTIONS.HORSES, id), { ...data, updatedAt: serverTimestamp() }, { merge: true });
+      await HorseOwnershipService.saveHorse(db, id, data as any);
     } catch (e) {
       handleFirestoreError(e, OperationType.WRITE, `${COLLECTIONS.HORSES}/${id}`);
       throw e;
@@ -41,8 +40,7 @@ export const adminService = {
 
   async createHorse(data: Partial<Horse>) {
     try {
-      const docRef = await addDoc(collection(db, COLLECTIONS.HORSES), { ...data, createdAt: serverTimestamp() });
-      return docRef.id;
+      return await HorseOwnershipService.saveHorse(db, undefined, data as any);
     } catch (e) {
       handleFirestoreError(e, OperationType.CREATE, COLLECTIONS.HORSES);
       throw e;
