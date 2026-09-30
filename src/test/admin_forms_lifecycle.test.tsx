@@ -18,7 +18,20 @@ vi.mock('firebase/firestore', () => ({
   collection: vi.fn((_db, name) => `col-${name}`),
   runTransaction: vi.fn(async (_db: any, cb: any) => {
     const tx = {
-      get: vi.fn().mockResolvedValue({ exists: () => false, data: () => ({}) }),
+      get: vi.fn().mockImplementation(async (ref: any) => {
+        const isExisting = Boolean(ref && ref.id && ref.id !== 'mock-doc-id');
+        return {
+          exists: () => isExisting,
+          data: () => ({
+            title: 'Perfectionnement Saut & Galop 4',
+            sessionType: 'group',
+            discipline: 'dressage',
+            status: 'scheduled',
+            riderIds: [],
+            createdAt: 'MOCK_TIMESTAMP',
+          }),
+        };
+      }),
       set: vi.fn((ref: any, data: any, opts: any) => {
         if (ref.id === 'mock-doc-id' || !ref.id) {
           mockAddDoc(ref, data);
@@ -498,12 +511,23 @@ describe('Admin Forms Complete Lifecycle Tests (Create -> Validate -> Verify Fie
 
     const lessonPayload = mockAddDoc.mock.calls[0][1];
     expect(lessonPayload.title).toBe('Perfectionnement Saut & Galop 4');
-    expect(lessonPayload.date).toBe('2026-10-15');
-    expect(lessonPayload.time).toBe('15:30');
-    expect(lessonPayload.duration).toBe(90);
-    expect(lessonPayload.capacity).toBe(6);
-    expect(lessonPayload.minLevel).toBe(4);
+    expect(lessonPayload.sessionType).toBe('group');
+    expect(lessonPayload.discipline).toBe('dressage');
+    expect(lessonPayload.maxRiders).toBe(6);
+    expect(lessonPayload.levelRequired).toBe(4);
+    expect(lessonPayload.status).toBe('scheduled');
+    expect(lessonPayload.riderIds).toEqual([]);
+    expect(lessonPayload.createdAt).toBe('MOCK_TIMESTAMP');
     expect(lessonPayload.updatedAt).toBe('MOCK_TIMESTAMP');
+    expect(lessonPayload.start instanceof Date).toBe(true);
+    expect(lessonPayload.end instanceof Date).toBe(true);
+    expect(lessonPayload.end.getTime() - lessonPayload.start.getTime()).toBe(90 * 60 * 1000);
+    // Vérification de l'absence des champs legacy / interdits
+    expect(lessonPayload.date).toBeUndefined();
+    expect(lessonPayload.time).toBeUndefined();
+    expect(lessonPayload.duration).toBeUndefined();
+    expect(lessonPayload.capacity).toBeUndefined();
+    expect(lessonPayload.minLevel).toBeUndefined();
 
     unmount();
 
@@ -537,9 +561,19 @@ describe('Admin Forms Complete Lifecycle Tests (Create -> Validate -> Verify Fie
 
     const updatedLesson = mockSetDoc.mock.calls[0][1];
     expect(updatedLesson.title).toBe('Perfectionnement Saut & Galop 4 - Groupe A');
-    expect(updatedLesson.duration).toBe(75);
-    expect(updatedLesson.capacity).toBe(6);
-    expect(updatedLesson.minLevel).toBe(4);
+    expect(updatedLesson.maxRiders).toBe(6);
+    expect(updatedLesson.levelRequired).toBe(4);
+    expect(updatedLesson.status).toBe('scheduled');
+    expect(updatedLesson.riderIds).toEqual([]);
+    expect(updatedLesson.createdAt).toBe('MOCK_TIMESTAMP');
+    expect(updatedLesson.updatedAt).toBe('MOCK_TIMESTAMP');
+    expect(updatedLesson.end.getTime() - updatedLesson.start.getTime()).toBe(75 * 60 * 1000);
+    // Vérification de l'absence des champs legacy / interdits
+    expect(updatedLesson.date).toBeUndefined();
+    expect(updatedLesson.time).toBeUndefined();
+    expect(updatedLesson.duration).toBeUndefined();
+    expect(updatedLesson.capacity).toBeUndefined();
+    expect(updatedLesson.minLevel).toBeUndefined();
   });
 
   // ──────────────────────────────────────────────────────────────────────────
