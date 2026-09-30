@@ -22,6 +22,8 @@ import { useNotifications } from '../context/NotificationContext';
 import { useData } from '../context/DataContext';
 import { invitationService } from '../services/invitationService';
 import { HorseOwnershipService } from '../services/horseOwnershipService';
+import { PlanningService } from '../services/planning/planningService';
+import { mapFormDataToLessonWriteInput, mapLessonToFormData } from '../services/planning/lessonFormMapper';
 
 interface ManagementModalsProps {
   type: 'member' | 'horse' | 'transaction' | 'stock' | 'lesson';
@@ -41,6 +43,9 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
   const [error, setError] = useState<string | null>(null);
   const [isAddingHorse, setIsAddingHorse] = useState(false);
   const [memberFormBackup, setMemberFormBackup] = useState<any>(null);
+  const [isCancellingLesson, setIsCancellingLesson] = useState(false);
+  const [cancelReason, setCancelReason] = useState('');
+  const [cancelError, setCancelError] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const isMemberOrLesson = type === 'member' || type === 'lesson';
   const needsHorses = type === 'member' || type === 'lesson' || type === 'transaction';
@@ -87,25 +92,32 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
       setError(null);
       setIsAddingHorse(false);
       setMemberFormBackup(null);
+      setIsCancellingLesson(false);
+      setCancelReason('');
+      setCancelError(null);
       document.body.style.overflow = 'hidden';
       document.body.classList.add('modal-open');
       if (data) {
-        // Flatten nested objects for form compatibility
-        const flattened = { ...data };
-        if (data.companyDetails) {
-          flattened.companyName = data.companyDetails.name;
-          flattened.taxId = data.companyDetails.taxId;
-          flattened.companyAddress = data.companyDetails.address;
-          flattened.companyIban = data.companyDetails.iban;
-          flattened.companyBank = data.companyDetails.bank;
-          flattened.companyCountry = data.companyDetails.country;
-          flattened.companyType = data.companyDetails.type;
-          flattened.companyEmail = data.companyDetails.email;
-          flattened.companyPhone = data.companyDetails.phone;
-          flattened.companyWhatsapp = data.companyDetails.isWhatsapp;
-          flattened.isCompany = true;
+        if (type === 'lesson') {
+          setFormData(mapLessonToFormData(data));
+        } else {
+          // Flatten nested objects for form compatibility
+          const flattened = { ...data };
+          if (data.companyDetails) {
+            flattened.companyName = data.companyDetails.name;
+            flattened.taxId = data.companyDetails.taxId;
+            flattened.companyAddress = data.companyDetails.address;
+            flattened.companyIban = data.companyDetails.iban;
+            flattened.companyBank = data.companyDetails.bank;
+            flattened.companyCountry = data.companyDetails.country;
+            flattened.companyType = data.companyDetails.type;
+            flattened.companyEmail = data.companyDetails.email;
+            flattened.companyPhone = data.companyDetails.phone;
+            flattened.companyWhatsapp = data.companyDetails.isWhatsapp;
+            flattened.isCompany = true;
+          }
+          setFormData(flattened);
         }
-        setFormData(flattened);
       } else {
         if (type === 'transaction') {
           setFormData({ 
@@ -160,6 +172,7 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
   const handleClose = () => {
     onClose();
     setIsDirty(false);
+    setIsCancellingLesson(false);
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, field: string) => {
@@ -364,9 +377,8 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
         if (data?.id) await setDoc(doc(db, 'stocks', data.id), stockData, { merge: true });
         else await addDoc(collection(db, 'stocks'), stockData);
       } else if (type === 'lesson') {
-        const lessonData = { ...formData, updatedAt: serverTimestamp() };
-        if (data?.id) await setDoc(doc(db, 'lessons', data.id), lessonData, { merge: true });
-        else await addDoc(collection(db, 'lessons'), lessonData);
+        const lessonInput = mapFormDataToLessonWriteInput(formData);
+        await PlanningService.saveLesson(db, data?.id, lessonInput);
       } else if (type === 'horse') {
         const horseData = { ...formData, status: formData.status || 'Active' };
         await HorseOwnershipService.saveHorse(
@@ -392,10 +404,17 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
   };
 
   const handleArchive = async () => {
+    if (type === 'lesson') {
+      // Les séances ne supportent pas l'archivage direct : rediriger vers l'annulation avec motif
+      setIsCancellingLesson(true);
+      setCancelReason('');
+      setCancelError(null);
+      return;
+    }
     if (!data?.id && !data?.uid) return;
     setLoading(true);
     try {
-      const coll = type === 'member' ? 'members' : type === 'horse' ? 'horses' : type === 'stock' ? 'stocks' : type === 'transaction' ? 'transactions' : 'lessons';
+      const coll = type === 'member' ? 'members' : type === 'horse' ? 'horses' : type === 'stock' ? 'stocks' : 'transactions';
       await setDoc(doc(db, coll, data.id || data.uid), { status: 'Archived', updatedAt: serverTimestamp() }, { merge: true });
       setIsSuccess(true);
       setTimeout(() => { onClose(); setIsSuccess(false); }, 1000);
@@ -403,7 +422,39 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
     finally { setLoading(false); }
   };
 
+  const handleExecuteCancelLesson = async () => {
+    const trimmed = cancelReason.trim();
+    if (trimmed.length < 3) {
+      setCancelError("Le motif d'annulation doit comporter au moins 3 caractères.");
+      return;
+    }
+
+    setLoading(true);
+    setCancelError(null);
+    try {
+      await PlanningService.cancelLesson(db, data?.id || data?.uid, trimmed);
+      showNotification({ message: t('planning:modals.cancelSuccess', { defaultValue: 'Séance annulée avec succès.' }) });
+      setIsSuccess(true);
+      setTimeout(() => {
+        onClose();
+        setIsSuccess(false);
+        setIsCancellingLesson(false);
+      }, 1000);
+    } catch (err: any) {
+      setCancelError(err.message || "Une erreur est survenue lors de l'annulation.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const confirmDelete = () => {
+    if (type === 'lesson') {
+      setIsCancellingLesson(true);
+      setCancelReason('');
+      setCancelError(null);
+      return;
+    }
+
     showConfirm({
       title: t('confirmDeleteTitle'),
       message: t('confirmDeleteText'),
@@ -417,7 +468,7 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
           } else if (type === 'member') {
             await HorseOwnershipService.deleteMemberWithHorses(db, data.id || data.uid);
           } else {
-            const coll = type === 'stock' ? 'stocks' : type === 'transaction' ? 'transactions' : 'lessons';
+            const coll = type === 'stock' ? 'stocks' : 'transactions';
             await deleteDoc(doc(db, coll, data.id || data.uid));
           }
           queryClient.invalidateQueries({ queryKey: ['horses'] });
@@ -547,6 +598,72 @@ export default function ManagementModals({ type, isOpen, onClose, data }: Manage
                     <p className="text-xs font-bold leading-relaxed whitespace-pre-line opacity-80">{error.startsWith('modals.') ? t(error) : error}</p>
                   </div>
                 </motion.div>
+              )}
+
+              {/* Dialogue d'annulation de séance avec saisie réelle du motif */}
+              {isCancellingLesson && (
+                <div className="mb-6 p-5 rounded-3xl bg-rose-50 border-2 border-rose-200 space-y-4">
+                  <div className="flex items-center justify-between text-rose-800">
+                    <div className="flex items-center gap-2">
+                      <AlertTriangle className="w-5 h-5 text-rose-600" />
+                      <h4 className="font-bold text-sm uppercase tracking-wide">
+                        {t('planning:modals.cancelConfirmTitle', { defaultValue: "Annuler cette séance" })}
+                      </h4>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setIsCancellingLesson(false)}
+                      className="p-1 hover:bg-rose-100 rounded-full text-rose-600"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <p className="text-xs text-rose-700">
+                    {t('planning:modals.cancelWarning', { defaultValue: "L'annulation est définitive mais conserve l'historique des cavaliers inscrits. Veuillez indiquer un motif obligatoire (≥ 3 caractères)." })}
+                  </p>
+
+                  <div className="space-y-2">
+                    <label className="text-[10px] uppercase font-black tracking-widest text-rose-800/80">
+                      {t('planning:modals.cancelReasonLabel', { defaultValue: "Motif d'annulation *" })}
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      minLength={3}
+                      placeholder={t('planning:modals.cancelReasonPlaceholder', { defaultValue: "Ex : Météo défavorable, indisponibilité moniteur..." })}
+                      className="w-full bg-white rounded-xl border border-rose-300 focus:ring-2 focus:ring-rose-500 py-2.5 px-3 text-sm font-semibold text-rose-950"
+                      value={cancelReason}
+                      onChange={e => {
+                        setCancelReason(e.target.value);
+                        if (cancelError && e.target.value.trim().length >= 3) {
+                          setCancelError(null);
+                        }
+                      }}
+                    />
+                    {cancelError && (
+                      <p className="text-xs text-rose-600 font-bold">{cancelError}</p>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-end gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setIsCancellingLesson(false)}
+                      className="px-4 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 rounded-xl"
+                    >
+                      {t('common:cancel', { defaultValue: "Abandonner" })}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={loading || cancelReason.trim().length < 3}
+                      onClick={handleExecuteCancelLesson}
+                      className="px-5 py-2 text-xs font-black uppercase tracking-wider bg-rose-600 hover:bg-rose-700 text-white rounded-xl disabled:opacity-50 shadow-md transition-all"
+                    >
+                      {loading ? t('common:loading', { defaultValue: "Traitement..." }) : t('planning:modals.confirmCancelAction', { defaultValue: "Confirmer l'annulation" })}
+                    </button>
+                  </div>
+                </div>
               )}
               <form id="management-form" noValidate onSubmit={handleSubmit} className="space-y-8">{renderForm()}</form>
             </div>

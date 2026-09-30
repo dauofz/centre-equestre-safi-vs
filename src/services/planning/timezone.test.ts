@@ -44,8 +44,8 @@ describe('timezone - Africa/Casablanca conversion', () => {
     const utc = casablancaCivilToUTC(originalDateStr, originalTimeStr);
     const civil = utcToCasablancaCivil(utc);
 
-    expect(civil.dateStr).toBe(originalDateStr);
-    expect(civil.timeStr).toBe(originalTimeStr);
+    expect(civil.date).toBe(originalDateStr);
+    expect(civil.time).toBe(originalTimeStr);
   });
 
   it('formate une date UTC dans le fuseau Africa/Casablanca indépendamment du système hôte', () => {

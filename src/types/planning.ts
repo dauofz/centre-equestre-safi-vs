@@ -11,13 +11,22 @@ export type Discipline =
   | 'promenade' 
   | 'theory';
 
-export type LessonStatus = 'scheduled' | 'cancelled' | 'archived';
+export type LessonStatus = 'scheduled' | 'cancelled';
+
+/**
+ * Contrat unique de représentation civile dans le fuseau Africa/Casablanca.
+ * Exclut tout format hybride dateStr/timeStr.
+ */
+export interface CasablancaCivilTime {
+  date: string; // 'YYYY-MM-DD'
+  time: string; // 'HH:mm'
+}
 
 /**
  * 1. Représentation Firestore persistée en base (UTC)
+ * - Sans le champ 'id' (qui est l'identifiant du document dans la collection).
  */
 export interface LessonRecord {
-  id: string;
   title: string;
   description?: string;
   sessionType: SessionType;

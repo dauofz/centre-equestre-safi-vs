@@ -96,9 +96,9 @@ describe('lessonAdapter - normalizeLesson', () => {
     expect(normalizedMalformed.riderIds).toEqual([]);
   });
 
-  it('gère correctement les statuts legacy et canoniques', () => {
-    const archived = normalizeLesson({ status: 'Archived' }, 'l_archived');
-    expect(archived.status).toBe('archived');
+  it('gère correctement les statuts canoniques et effectue un fallback défensif vers scheduled', () => {
+    const fallbackStatus = normalizeLesson({ status: 'other_unknown' }, 'l_unknown');
+    expect(fallbackStatus.status).toBe('scheduled');
 
     const cancelled = normalizeLesson({
       status: 'cancelled',

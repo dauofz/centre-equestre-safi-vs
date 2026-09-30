@@ -1,4 +1,4 @@
-import { Discipline, LessonStatus, LessonView, SessionType } from '../../types/planning';
+import { Discipline, LessonRecord, LessonStatus, LessonView, SessionType } from '../../types/planning';
 import { casablancaCivilToUTC } from './timezone';
 
 const VALID_SESSION_TYPES: Set<SessionType> = new Set(['group', 'private', 'event', 'stage']);
@@ -11,7 +11,7 @@ const VALID_DISCIPLINES: Set<Discipline> = new Set([
   'promenade',
   'theory'
 ]);
-const VALID_STATUSES: Set<LessonStatus> = new Set(['scheduled', 'cancelled', 'archived']);
+const VALID_STATUSES: Set<LessonStatus> = new Set(['scheduled', 'cancelled']);
 
 function toDateSafe(val: unknown): Date | null {
   if (!val) return null;
@@ -183,4 +183,12 @@ export function normalizeLesson(raw: unknown, id: string): LessonView {
     level: levelRequired,
     instructorName
   };
+}
+
+/**
+ * Adaptateur officiel LessonRecord (Firestore UTC sans id) -> LessonView (normalisée UI).
+ * Reçoit id séparément depuis le chemin de document Firestore.
+ */
+export function recordToView(id: string, record: LessonRecord): LessonView {
+  return normalizeLesson(record, id);
 }
