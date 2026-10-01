@@ -13,6 +13,7 @@
     "test:ui": "vitest --ui",
     "test:e2e": "playwright test",
     "test:e2e:emulator:admin": "node scripts/run_e2e_emulator_admin.cjs",
+    "test:e2e:emulator:showcase": "node scripts/run_e2e_emulator_showcase.cjs",
     "check:slugs": "node scripts/check_technical_slugs.cjs",
     "prepare": "husky",
     "analyze": "source-map-explorer 'dist/assets/*.js'",
