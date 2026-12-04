@@ -1,7 +1,7 @@
 export const CASABLANCA_TIMEZONE = 'Africa/Casablanca';
 
 export class InvalidCasablancaTimeError extends Error {
-  constructor(message = "L'heure spécifiée n'existe pas dans le fuseau Africa/Casablanca (changement d'heure).") {
+  constructor(message = "Heure inexistante ou invalide sous Africa/Casablanca : l'heure spécifiée n'existe pas dans le fuseau Africa/Casablanca (changement d'heure).") {
     super(message);
     this.name = 'InvalidCasablancaTimeError';
   }
@@ -98,15 +98,21 @@ export function casablancaCivilToUTC(dateStr: string, timeStr: string): Date {
   return matchingCandidates[0];
 }
 
+export type CasablancaCivilTime = {
+  date: string;
+  time: string;
+};
+
 /**
- * Convertit une Date UTC en représentation civile Africa/Casablanca { dateStr: 'YYYY-MM-DD', timeStr: 'HH:mm' }
+ * Convertit une Date UTC en représentation civile Africa/Casablanca { date: 'YYYY-MM-DD', time: 'HH:mm' }
+ * Contrat unique P1A-P1D : aucun dateStr/timeStr.
  */
-export function utcToCasablancaCivil(date: Date): { dateStr: string; timeStr: string } {
+export function utcToCasablancaCivil(date: Date): CasablancaCivilTime {
   const parts = getCasablancaWallParts(date);
   const pad = (n: number) => n.toString().padStart(2, '0');
   const dateStr = `${parts.year}-${pad(parts.month)}-${pad(parts.day)}`;
   const timeStr = `${pad(parts.hour)}:${pad(parts.minute)}`;
-  return { dateStr, timeStr };
+  return { date: dateStr, time: timeStr };
 }
 
 /**
