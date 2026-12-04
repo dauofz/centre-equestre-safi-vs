@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, setPersistence, browserLocalPersistence, type User } from 'firebase/auth';
-import { getFirestore, doc, getDocFromServer, enableIndexedDbPersistence } from 'firebase/firestore';
+import { getAuth, setPersistence, browserLocalPersistence, connectAuthEmulator, type User } from 'firebase/auth';
+import { getFirestore, doc, getDocFromServer, enableIndexedDbPersistence, connectFirestoreEmulator } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 import firebaseConfigJSON from '@/firebase-applet-config.json';
 import { OperationType } from '../types';
@@ -20,6 +20,16 @@ const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const db = getFirestore(app, firebaseConfigJSON.firestoreDatabaseId);
 export const storage = getStorage(app);
+
+const useFirebaseEmulators = import.meta.env.VITE_USE_EMULATORS === 'true';
+
+if (useFirebaseEmulators) {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', {
+    disableWarnings: true,
+  });
+
+  connectFirestoreEmulator(db, '127.0.0.1', 8080);
+}
 
 // Enable offline persistence for better UX
 if (typeof window !== 'undefined') {

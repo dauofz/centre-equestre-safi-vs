@@ -48,8 +48,8 @@ test.describe('Showcase — Homepage public rendering', () => {
     await expect(page.locator('main').first()).toBeVisible();
 
     // Verify sections are rendered
-    const sections = page.locator('section:first-of-type');
-    await expect(sections).toBeVisible();
+    const heroSection = page.locator('main [data-section-type="hero_fullscreen"]');
+    await expect(heroSection).toBeVisible();
 
     // Check that the title tag contains meaningful content
     const pageTitle = await page.title();

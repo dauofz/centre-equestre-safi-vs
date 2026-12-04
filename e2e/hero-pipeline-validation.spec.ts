@@ -214,8 +214,9 @@ test.describe('VALIDATION RUNTIME — Hero Pipeline', () => {
     // Vérifier le DataContext: la clé heroTitle n'est plus écrasée par footer
     // On vérifie que le hero heading affiche le titre du hero, pas celui du footer
     const heroH1 = page.locator('section').first().locator('h1');
+    let heroText = '';
     if ((await heroH1.count()) > 0) {
-      const heroText = await heroH1.first().textContent() || '';
+      heroText = await heroH1.first().textContent() || '';
       console.log('Texte hero heading:', heroText.substring(0, 60));
 
       // Le hero heading ne devrait PAS contenir le nom du centre (qui est dans le footer)
